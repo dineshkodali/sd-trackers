@@ -25,6 +25,7 @@
   },
   "exclude": [
     "node_modules",
+    "repository-cleanup/review-before-deletion",
     "dist",
     "build",
     "application-map",
