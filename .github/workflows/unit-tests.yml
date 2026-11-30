@@ -28,7 +28,7 @@ jobs:
       component_passed: ${{ steps.comp_sum.outputs.passed }}
       component_failed: ${{ steps.comp_sum.outputs.failed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
