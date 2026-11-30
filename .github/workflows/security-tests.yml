@@ -67,44 +67,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@v0.33.1
-        env:
-          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
-          TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          skip-dirs: node_modules,application-map,design
-          format: table
-          output: trivy-fs.txt
-          exit-code: "0"
-      - name: Gate on CRITICAL findings
-        uses: aquasecurity/trivy-action@v0.33.1
-        env:
-          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
-          TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret
-          severity: CRITICAL
-          ignore-unfixed: true
-          skip-dirs: node_modules,application-map,design
-          exit-code: "1"
-      - if: always()
-        run: |
-          echo "### Trivy filesystem scan (HIGH and CRITICAL, fixed vulnerabilities only)" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          head -c 6000 trivy-fs.txt >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Trivy filesystem scan (official container; CRITICAL findings fail the job)
+        id: trivy
+        run: bash scripts/ci/trivy.sh fs . trivy-fs.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: security-trivy-fs
-          path: trivy-fs.txt
+          path: |
+            trivy-fs.txt
+            trivy.err
+            trivy-gate.txt
+          if-no-files-found: ignore
           retention-days: 30
 
   dependency-review:
