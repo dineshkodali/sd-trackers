@@ -67,6 +67,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
+      pull-requests: read
 
   report:
     name: Execution Report and Release Gate
