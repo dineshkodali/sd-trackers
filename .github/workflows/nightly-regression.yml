@@ -28,8 +28,6 @@ jobs:
     uses: ./.github/workflows/security-tests.yml
     permissions:
       contents: read
-      security-events: write
-      actions: read
       pull-requests: read
   performance:
     uses: ./.github/workflows/performance-tests.yml

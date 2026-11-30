@@ -48,7 +48,7 @@ jobs:
         if: always()
         run: docker logs sdtracker-test > docker-runtime.log 2>&1 || true
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: sdtracker:test
           severity: HIGH,CRITICAL
@@ -57,7 +57,7 @@ jobs:
           output: trivy-image.txt
           exit-code: "0"
       - name: Gate on CRITICAL image vulnerabilities
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: sdtracker:test
           severity: CRITICAL

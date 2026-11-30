@@ -67,7 +67,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.33.1
         with:
           scan-type: fs
           scan-ref: .
@@ -79,7 +79,7 @@ jobs:
           output: trivy-fs.txt
           exit-code: "0"
       - name: Gate on CRITICAL findings
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           scan-type: fs
           scan-ref: .
@@ -114,17 +114,5 @@ jobs:
         with:
           fail-on-severity: high
 
-  codeql:
-    name: CodeQL (JavaScript/TypeScript)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: javascript-typescript
-      - uses: github/codeql-action/analyze@v3
+  # CodeQL is intentionally not run here: the repository has GitHub's CodeQL "default setup" enabled, and GitHub rejects
+  # results from a second (advanced) configuration. Default setup already scans on push and pull request.
