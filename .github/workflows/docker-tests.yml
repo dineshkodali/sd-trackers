@@ -49,6 +49,9 @@ jobs:
         run: docker logs sdtracker-test > docker-runtime.log 2>&1 || true
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@v0.33.1
+        env:
+          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
+          TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1
         with:
           image-ref: sdtracker:test
           severity: HIGH,CRITICAL
@@ -58,6 +61,9 @@ jobs:
           exit-code: "0"
       - name: Gate on CRITICAL image vulnerabilities
         uses: aquasecurity/trivy-action@v0.33.1
+        env:
+          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db:2
+          TRIVY_JAVA_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-java-db:1
         with:
           image-ref: sdtracker:test
           severity: CRITICAL
