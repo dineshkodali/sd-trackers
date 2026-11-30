@@ -34,7 +34,7 @@ jobs:
       - id: sum
         if: always()
         run: node scripts/ci/summarize.mjs "Database Tests" node-test-log test-results/database.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: database-test-reports

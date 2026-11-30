@@ -46,7 +46,7 @@ jobs:
       - id: sum
         if: always()
         run: node scripts/ci/summarize.mjs "Playwright E2E" playwright-json test-results/playwright-results.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playwright-report

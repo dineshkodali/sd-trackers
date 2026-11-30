@@ -39,7 +39,7 @@ jobs:
         run: |
           node scripts/ci/summarize.mjs "Accessibility (axe, WCAG 2.x A/AA)" playwright-json test-results/playwright-results.json || true
           echo "- Authenticated pages (about 50): NOT CONFIGURED, need a test backend and synthetic users" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: accessibility-report

@@ -27,7 +27,7 @@ jobs:
         run: |
           npm audit --omit=dev --json > security-results/npm-audit.json || true
           node scripts/ci/audit-gate.mjs security-results/npm-audit.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: security-npm-audit
@@ -51,7 +51,7 @@ jobs:
           semgrep scan --config p/javascript --config p/typescript --config p/react --config p/secrets \
             --exclude node_modules --exclude dist --exclude application-map --exclude design --exclude .testing --exclude docs \
             --json --output security-results/semgrep.json || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: security-semgrep
@@ -70,7 +70,7 @@ jobs:
       - name: Trivy filesystem scan (official container; CRITICAL findings fail the job)
         id: trivy
         run: bash scripts/ci/trivy.sh fs . trivy-fs.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: security-trivy-fs
