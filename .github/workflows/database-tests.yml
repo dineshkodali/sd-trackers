@@ -1,0 +1,42 @@
+name: SDTracker - Database Tests
+run-name: "Database tests - ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      status: { value: "${{ jobs.database.outputs.status }}" }
+      passed: { value: "${{ jobs.database.outputs.passed }}" }
+      failed: { value: "${{ jobs.database.outputs.failed }}" }
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Schema, migrations and RLS (in-process Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      status: ${{ steps.sum.outputs.status }}
+      passed: ${{ steps.sum.outputs.passed }}
+      failed: ${{ steps.sum.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p test-results
+      - name: Apply schema.sql and every migration to a throwaway database, then test RLS
+        run: set -o pipefail; npm run test:database 2>&1 | tee test-results/database.log
+      - id: sum
+        if: always()
+        run: node scripts/ci/summarize.mjs "Database Tests" node-test-log test-results/database.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-test-reports
+          path: test-results/
+          retention-days: 14

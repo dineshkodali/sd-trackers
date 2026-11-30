@@ -1,0 +1,50 @@
+name: SDTracker - Supabase Security Audit
+run-name: "Supabase/RLS audit - ${{ github.ref_name }}"
+
+# Safe on pull requests: uses only a throwaway in-process Postgres built from db/schema.sql. No secrets, no network.
+on:
+  pull_request:
+    paths: ["db/**", "tests/database/**", "tests/security/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rls:
+    name: RLS matrix and database security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p test-results
+      - name: Database tests (includes the anon-exposure ratchet)
+        run: set -o pipefail; npm run test:database 2>&1 | tee test-results/database.log
+      - name: RLS matrix with synthetic rows
+        if: always()
+        run: node tests/security/rls-matrix.mjs
+      - name: Summary
+        if: always()
+        run: |
+          node scripts/ci/summarize.mjs "Supabase RLS / database security" node-test-log test-results/database.log || true
+          if [ -f security-assessment/testing-evidence/rls-matrix.md ]; then cat security-assessment/testing-evidence/rls-matrix.md >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "- Authenticated role tests against a real Supabase project: NOT CONFIGURED" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supabase-security
+          path: |
+            test-results/
+            security-assessment/testing-evidence/rls-matrix.*
+          retention-days: 30

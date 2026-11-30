@@ -1,0 +1,60 @@
+name: SDTracker - Unit Tests
+run-name: "Unit tests - ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      unit_status: { value: "${{ jobs.unit.outputs.unit_status }}" }
+      unit_passed: { value: "${{ jobs.unit.outputs.unit_passed }}" }
+      unit_failed: { value: "${{ jobs.unit.outputs.unit_failed }}" }
+      component_status: { value: "${{ jobs.unit.outputs.component_status }}" }
+      component_passed: { value: "${{ jobs.unit.outputs.component_passed }}" }
+      component_failed: { value: "${{ jobs.unit.outputs.component_failed }}" }
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit and Component Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      unit_status: ${{ steps.unit_sum.outputs.status }}
+      unit_passed: ${{ steps.unit_sum.outputs.passed }}
+      unit_failed: ${{ steps.unit_sum.outputs.failed }}
+      component_status: ${{ steps.comp_sum.outputs.status }}
+      component_passed: ${{ steps.comp_sum.outputs.passed }}
+      component_failed: ${{ steps.comp_sum.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p test-results
+      - name: Unit tests (node:test, 50+ files)
+        run: set -o pipefail; npm run test:unit 2>&1 | tee test-results/unit.log
+      - name: Component tests with coverage (Vitest)
+        run: npm run test:components 2>&1 | tee test-results/vitest.log
+      - name: Unit summary
+        id: unit_sum
+        if: always()
+        run: node scripts/ci/summarize.mjs "Unit Tests (node:test)" node-test-log test-results/unit.log
+      - name: Component summary
+        id: comp_sum
+        if: always()
+        run: node scripts/ci/summarize.mjs "Component Tests (Vitest)" junit test-results/vitest-junit.xml
+      - name: Coverage summary
+        if: always()
+        run: node scripts/ci/coverage-summary.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-reports
+          path: |
+            test-results/
+            coverage/
+          retention-days: 14

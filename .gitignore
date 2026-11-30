@@ -1,0 +1,155 @@
+# =====================================================================
+# SDTracker WebCRM — Production .gitignore
+# =====================================================================
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build Outputs & Bundles
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secret Protection (NEVER COMMIT SECRETS)
+.env
+.env.local
+.env.*.local
+!.env.example
+*.pem
+*.key
+*.cert
+
+# Testing & QA Directories (Hidden from root & ignored on GitHub)
+.cloudflare-tests/
+.testing/
+testing/
+test-results/
+playwright-report/
+"QA Testing & Results/test-results/"
+"QA Testing & Results/playwright-report/"
+"html results/"
+
+# Agent, Claude, Codex, Swarm & Automation Directories (NEVER COMMIT)
+.agents/
+.claude/
+.swarm/
+.swarn/
+.claude-flow/
+.calude-flow/
+.codex
+.codex/
+.codex*
+.playwright
+.playwright/
+.playwright*
+.playwright-mcp/
+.md
+.md/
+
+# Vite, Turbo & Build Caches
+.vite/
+.turbo/
+.cache/
+.parcel-cache/
+.npm/
+
+# Scratch & Temporary Runtime Artifacts
+scratch/
+temp/
+tmp/
+brag-output/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+*.pdf
+*.bak
+*.bak*
+
+# OS & Editor Metadata
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+*.sublime-workspace
+*.sublime-project
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Security audit run output (local only)
+.claude-cloudflare-tests/
+
+# Runtime data written by the server (finance, HO reports, master data). Recreated on first use.
+server/data/
+
+# ---------------------------------------------------------------------
+# Hidden (dot) folders & tool configs stay on this machine only.
+# Allowed in git: .gitignore, .gitattributes, .dockerignore, .env.example, .github/
+# ---------------------------------------------------------------------
+.*/
+!.github/
+.mcp.json
+.md/
+
+# Sensitive / personal material is kept ONLY in local/ (never pushed):
+# audit & test-result reports, seed scripts with real people, exports, backups
+local/
+*.local.*
+*-results.html
+
+# Local documentation pack (kept out of git)
+.document-pack/
+
+# Local AI-tooling lock file (not part of the application)
+skills-lock.json
+
+# Local-only documentation / tooling (not pushed)
+/application-map/
+/sdtracker-skill/
+
+# ---------------------------------------------------------------------
+# Added by the repository cleanup (see repository-cleanup/). Existing rules above are unchanged.
+# ---------------------------------------------------------------------
+# Environment: every variant is private; only the placeholder templates are shared
+.env.*
+!.env.example
+!.env.template
+
+# Keys, certificates and private material
+*.p12
+*.pfx
+*.crt
+*.cer
+*.keystore
+secrets/
+credentials/
+private/
+
+# Logs and temporary files
+logs/
+*.old
+
+# Local test output and caches (reports meant to be kept live in security-assessment/ and tests/)
+playwright/.cache/
+.nyc_output/
+.lighthouseci/
+artifacts/
+.sandbox/
+sdtracker-sandbox-*/
+
+# Files held back by the cleanup until a human decides (may contain operational data)
+repository-cleanup/review-before-deletion/scratch/

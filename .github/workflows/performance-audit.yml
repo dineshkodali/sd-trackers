@@ -1,0 +1,49 @@
+name: SDTracker - Performance Audit
+run-name: "Performance audit - ${{ github.ref_name }}"
+
+# Lighthouse (lab metrics) + k6 smoke against a locally started production build. Manual and weekly; never targets production.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "51 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: Lighthouse and k6 smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: grafana/setup-k6-action@v1
+      - name: Start isolated app
+        run: |
+          PORT=3024 node scripts/ci/start-isolated.mjs > app.log 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3024/api/health >/dev/null && break; sleep 1; done
+      - name: Lighthouse (sign-in page, the only page reachable without credentials)
+        run: |
+          mkdir -p security-assessment/testing-evidence test-results
+          npx --yes lighthouse@12 http://127.0.0.1:3024/ --quiet --chrome-flags="--headless=new --no-sandbox" \
+            --output=json --output=html --output-path=security-assessment/testing-evidence/lighthouse-signin
+          node scripts/ci/lighthouse-summary.mjs security-assessment/testing-evidence/lighthouse-signin.report.json
+      - name: k6 smoke
+        run: k6 run -e PROFILE=smoke -e BASE_URL=http://127.0.0.1:3024 tests/performance/k6-smoke.js
+      - name: k6 summary
+        if: always()
+        run: node scripts/ci/summarize.mjs "k6 smoke" k6-json test-results/k6-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-audit
+          path: |
+            security-assessment/testing-evidence/lighthouse-*
+            test-results/k6-summary.json
+          retention-days: 30

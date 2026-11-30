@@ -1,0 +1,132 @@
+name: SDTracker - CI
+run-name: "SDTracker CI - ${{ github.ref_name }}"
+
+# One entry point for every push and pull request. The individual test workflows are reusable and are called from
+# here, so nothing runs twice. Each can also be started on its own with "Run workflow".
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dependency consistency (lockfile matches package.json)
+        run: npm ls --depth=0 > /dev/null
+      - name: Type check (tsc --noEmit)
+        run: npm run lint
+      - name: ESLint (errors fail the build; legacy debt is reported as warnings)
+        run: npm run lint:eslint
+      - name: Prettier (files owned by the test and CI toolchain)
+        run: npm run format:check
+      - name: Production build
+        run: npm run build
+
+  unit:
+    name: Unit and Component Tests
+    uses: ./.github/workflows/unit-tests.yml
+
+  integration:
+    name: API Integration Tests
+    uses: ./.github/workflows/integration-tests.yml
+
+  database:
+    name: Database Tests
+    uses: ./.github/workflows/database-tests.yml
+
+  e2e:
+    name: Playwright E2E
+    uses: ./.github/workflows/e2e-tests.yml
+
+  docker:
+    name: Docker Validation
+    uses: ./.github/workflows/docker-tests.yml
+    permissions:
+      contents: read
+
+  security:
+    name: Security Scan
+    uses: ./.github/workflows/security-tests.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+  report:
+    name: Execution Report and Release Gate
+    if: always()
+    needs: [quality, unit, integration, database, e2e, docker, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Write report
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          UNIT: ${{ needs.unit.outputs.unit_status }}
+          UNIT_P: ${{ needs.unit.outputs.unit_passed }}
+          UNIT_F: ${{ needs.unit.outputs.unit_failed }}
+          COMP: ${{ needs.unit.outputs.component_status }}
+          COMP_P: ${{ needs.unit.outputs.component_passed }}
+          COMP_F: ${{ needs.unit.outputs.component_failed }}
+          INTEG: ${{ needs.integration.outputs.status }}
+          INTEG_P: ${{ needs.integration.outputs.passed }}
+          INTEG_F: ${{ needs.integration.outputs.failed }}
+          DB: ${{ needs.database.outputs.status }}
+          DB_P: ${{ needs.database.outputs.passed }}
+          DB_F: ${{ needs.database.outputs.failed }}
+          E2E: ${{ needs.e2e.outputs.status }}
+          E2E_P: ${{ needs.e2e.outputs.passed }}
+          E2E_F: ${{ needs.e2e.outputs.failed }}
+          E2E_S: ${{ needs.e2e.outputs.skipped }}
+          DOCKER: ${{ needs.docker.result }}
+          SEC: ${{ needs.security.result }}
+        run: |
+          res() { case "$1" in success) echo PASS;; failure) echo FAIL;; *) echo "NOT RUN";; esac; }
+          st() { if [ -n "$1" ]; then echo "$1"; else echo "NOT RUN"; fi; }
+          Q=$(res "$QUALITY"); D=$(res "$DOCKER"); S=$(res "$SEC")
+          U=$(st "$UNIT"); C=$(st "$COMP"); I=$(st "$INTEG"); B=$(st "$DB"); E=$(st "$E2E")
+          {
+            echo "# SDTracker Test Execution Report"
+            echo
+            echo "| Test Category | Result | Passed | Failed |"
+            echo "|---|---|---:|---:|"
+            echo "| Code Quality (tsc, ESLint, Prettier, build) | $Q | - | - |"
+            echo "| Unit Tests (node:test) | $U | ${UNIT_P:-0} | ${UNIT_F:-0} |"
+            echo "| Component Tests (Vitest) | $C | ${COMP_P:-0} | ${COMP_F:-0} |"
+            echo "| Integration / API Tests | $I | ${INTEG_P:-0} | ${INTEG_F:-0} |"
+            echo "| Database Tests | $B | ${DB_P:-0} | ${DB_F:-0} |"
+            echo "| E2E Tests (${E2E_S:-0} authenticated journeys skipped: NOT CONFIGURED) | $E | ${E2E_P:-0} | ${E2E_F:-0} |"
+            echo "| Security | $S | - | - |"
+            echo "| Docker | $D | - | - |"
+            echo "| Performance | NOT RUN (manual or nightly) | - | - |"
+            echo
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Branch: \`${GITHUB_REF_NAME}\`"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- Executed: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          ok=1
+          for v in "$Q" "$U" "$C" "$I" "$B" "$E" "$D" "$S"; do [ "$v" = "PASS" ] || ok=0; done
+          if [ "$ok" = 1 ]; then
+            echo "- **Release eligibility: ELIGIBLE** (authenticated E2E journeys are NOT CONFIGURED, see docs/CI-CD/testing-strategy.md)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- **Release eligibility: NOT ELIGIBLE** (a required category failed or did not run)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

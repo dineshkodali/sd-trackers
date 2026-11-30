@@ -1,0 +1,47 @@
+name: SDTracker - API Integration Tests
+run-name: "Integration tests - ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      status: { value: "${{ jobs.integration.outputs.status }}" }
+      passed: { value: "${{ jobs.integration.outputs.passed }}" }
+      failed: { value: "${{ jobs.integration.outputs.failed }}" }
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: API contract and authorisation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      status: ${{ steps.sum.outputs.status }}
+      passed: ${{ steps.sum.outputs.passed }}
+      failed: ${{ steps.sum.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: mkdir -p test-results
+      - name: Boot the production bundle and run anonymous API tests (no database required)
+        run: set -o pipefail; npm run test:integration:api 2>&1 | tee test-results/integration.log
+      - id: sum
+        if: always()
+        run: node scripts/ci/summarize.mjs "API Integration Tests" node-test-log test-results/integration.log
+      - name: Note on tests that need a real backend
+        run: |
+          echo "### Authenticated API / Supabase integration: NOT CONFIGURED" >> "$GITHUB_STEP_SUMMARY"
+          echo "tests/documentBuilderApi.test.ts and .testing/procedures need an isolated test database (see docs/CI-CD/testing-strategy.md)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-test-reports
+          path: test-results/
+          retention-days: 14

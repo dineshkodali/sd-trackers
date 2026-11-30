@@ -1,0 +1,11 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sdtracker-app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3020}:3020"
+    env_file:
+      - .env

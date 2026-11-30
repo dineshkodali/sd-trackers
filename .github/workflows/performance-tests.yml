@@ -1,0 +1,53 @@
+name: SDTracker - Performance Tests
+run-name: "Performance (${{ inputs.profile || 'smoke' }}) - ${{ github.ref_name }}"
+
+# Manual or called by the nightly regression. Never runs on push, and never targets production.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "k6 profile"
+        type: choice
+        options: [smoke, baseline, load]
+        default: smoke
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    name: k6 against a locally started production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: grafana/setup-k6-action@v1
+      - name: Start the app (placeholder backend, anonymous endpoints only)
+        run: |
+          PORT=3022 node scripts/ci/start-isolated.mjs > app.log 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3022/api/health >/dev/null && break; sleep 1; done
+      - run: mkdir -p test-results
+      - name: Run k6
+        run: k6 run -e PROFILE=${{ inputs.profile || 'smoke' }} -e BASE_URL=http://127.0.0.1:3022 tests/performance/k6-smoke.js
+      - name: Report
+        if: always()
+        run: node scripts/ci/summarize.mjs "Performance (k6 ${{ inputs.profile || 'smoke' }})" k6-json test-results/k6-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-report
+          path: |
+            test-results/k6-summary.json
+            app.log
+          retention-days: 30

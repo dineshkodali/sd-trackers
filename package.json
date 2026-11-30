@@ -20,7 +20,15 @@
     "test:unit": "tsx --test server/schemaAdapter.test.ts src/services/legacyLocalDataMigration.test.ts server/finance.test.ts server/fieldOptionsEndToEnd.test.ts tests/incidentReportBuilder.test.ts tests/financeWorkflow.test.ts tests/financeWorkflowRoutes.test.ts tests/roomManagement.test.ts tests/notificationScope.test.ts tests/dynamicFlow.test.ts tests/checksLogic.test.ts tests/securityScope.test.ts tests/leadOfficerSync.test.ts tests/roomAllocation.test.ts tests/placementSelection.test.ts tests/repositoryDocuments.test.ts tests/attendanceLogic.test.ts tests/suTrackers.test.ts tests/suEnhancements.test.ts tests/notificationRegistry.test.ts tests/auditQuery.test.ts tests/fundingWorkflow.test.ts tests/oysterCards.test.ts tests/pagePermissions.test.ts tests/dashboardWidgets.test.ts tests/recordLifecycle.test.ts tests/registerGuestStats.test.ts tests/reportHistory.test.ts tests/maintenanceSla.test.ts tests/operationsDashboard.test.ts tests/operationsDepartments.test.ts tests/operationsTasks.test.ts tests/operationsRecords.test.ts tests/registerCounts.test.ts tests/arrivalProfileAndAttendance.test.ts tests/arrivalFormRules.test.ts tests/attendanceMerge.test.ts tests/navigationIntent.test.ts tests/recoveryFlow.test.ts tests/maintenanceTimer.test.ts tests/maintenanceEvidence.test.ts tests/serviceUserProfile.test.ts tests/checkObligations.test.ts tests/tableStandard.test.ts tests/formValidation.test.ts tests/writeValidation.test.ts tests/pageRoutes.test.ts tests/closureRules.test.ts",
     "test:qa:report": "tsx scripts/qa/generate-qa-report.ts",
     "db:coverage": "tsx scripts/db/verify-db-coverage.ts",
-    "db:migrate": "tsx scripts/db/db-migrate.ts"
+    "db:migrate": "tsx scripts/db/db-migrate.ts",
+    "lint:eslint": "eslint . --max-warnings=100",
+    "format": "prettier --write tests/components tests/unit tests/e2e tests/integration tests/database tests/performance tests/security vitest.config.ts playwright.config.ts eslint.config.js",
+    "format:check": "prettier --check tests/components tests/unit tests/e2e tests/integration tests/database tests/performance tests/security vitest.config.ts playwright.config.ts eslint.config.js",
+    "test:components": "vitest run --coverage",
+    "test:integration:api": "node --test tests/integration/api-contract.test.mjs",
+    "test:database": "node --test tests/database/database.test.mjs",
+    "test:e2e": "playwright test",
+    "test:perf:smoke": "k6 run -e PROFILE=smoke tests/performance/k6-smoke.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",
@@ -44,14 +52,28 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.25.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
-    "typescript": "~5.8.2"
+    "typescript": "~5.8.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,83 @@
+name: SDTracker - Application Security Audit
+run-name: "Application security audit - ${{ github.ref_name }}"
+
+# Safe for pull requests (no secrets, read-only). Complements security-tests.yml (npm audit, Semgrep, Trivy, CodeQL)
+# with secret scanning, an HTTP security probe and an OWASP ZAP baseline against a locally started, isolated app.
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appsec-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Gitleaks (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact --report-format json --report-path /repo/gitleaks.json --exit-code 0
+          n=$(node -e "console.log(JSON.parse(require('fs').readFileSync('gitleaks.json','utf8')).length)")
+          echo "### Gitleaks: $n finding(s) in history (values redacted)" >> "$GITHUB_STEP_SUMMARY"
+          [ "$n" = "0" ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gitleaks
+          path: gitleaks.json
+          retention-days: 30
+
+  web:
+    name: HTTP probe and OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start isolated app
+        run: |
+          PORT=3025 node scripts/ci/start-isolated.mjs > app.log 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3025/api/health >/dev/null && break; sleep 1; done
+      - name: HTTP security probe (headers, CORS, caching, traversal, error leakage)
+        run: BASE_URL=http://127.0.0.1:3025 node tests/security/http-probe.mjs | tee probe.log
+      - name: Probe summary
+        if: always()
+        run: |
+          echo "### HTTP security probe" >> "$GITHUB_STEP_SUMMARY"
+          tail -1 probe.log >> "$GITHUB_STEP_SUMMARY"
+      - name: OWASP ZAP baseline (passive; local target only)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://127.0.0.1:3025
+          allow_issue_writing: false
+          fail_action: false
+          cmd_options: -a
+          docker_name: ghcr.io/zaproxy/zaproxy:stable
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-security
+          path: |
+            security-assessment/testing-evidence/http-probe.json
+            report_html.html
+            report_json.json
+            report_md.md
+            app.log
+          if-no-files-found: ignore
+          retention-days: 30

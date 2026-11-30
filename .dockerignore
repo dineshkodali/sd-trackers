@@ -1,0 +1,49 @@
+# Build context exclusions. The production build needs only: package*.json, index.html, vite/tsconfig, src, server, public, db, status.
+node_modules
+dist
+.git
+.github
+
+# Secrets and private material: never in an image
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.mcp.json
+
+# Runtime business data written by the server: must never be baked into an image
+server/data
+local
+
+# Tests, reports and generated output
+coverage
+test-results
+playwright-report
+tests
+.testing
+security-assessment
+repository-cleanup
+*.log
+npm-debug.log
+QA Testing & Results
+
+# Documentation, design and local tooling
+docs
+design
+application-map
+sdtracker-skill
+scratch
+.document-pack
+.agents
+.claude
+.claude-flow
+.swarm
+.codex
+.md
+.playwright
+.playwright-mcp
+.sandbox
+.DS_Store

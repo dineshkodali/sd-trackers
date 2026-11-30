@@ -1,0 +1,130 @@
+name: SDTracker - Security Scan
+run-name: "Security scan - ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm audit (production dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p security-results
+      - name: Audit (fails on high or critical)
+        run: |
+          npm audit --omit=dev --json > security-results/npm-audit.json || true
+          node scripts/ci/audit-gate.mjs security-results/npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-npm-audit
+          path: security-results/
+          retention-days: 30
+
+  semgrep:
+    name: Semgrep (community rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan
+        run: |
+          mkdir -p security-results
+          semgrep scan --config p/javascript --config p/typescript --config p/react --config p/secrets \
+            --exclude node_modules --exclude dist --exclude application-map --exclude design --exclude .testing --exclude docs \
+            --sarif --output security-results/semgrep.sarif --error --severity ERROR || echo "SEMGREP_FAILED=1" >> "$GITHUB_ENV"
+          semgrep scan --config p/javascript --config p/typescript --config p/react --config p/secrets \
+            --exclude node_modules --exclude dist --exclude application-map --exclude design --exclude .testing --exclude docs \
+            --json --output security-results/semgrep.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-semgrep
+          path: security-results/
+          retention-days: 30
+      - name: Fail on ERROR-severity findings
+        if: env.SEMGREP_FAILED == '1'
+        run: echo "Semgrep reported ERROR-severity findings; see the artifact." && exit 1
+
+  trivy-fs:
+    name: Trivy (dependencies, secrets, misconfiguration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          skip-dirs: node_modules,application-map,design
+          format: table
+          output: trivy-fs.txt
+          exit-code: "0"
+      - name: Gate on CRITICAL findings
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL
+          ignore-unfixed: true
+          skip-dirs: node_modules,application-map,design
+          exit-code: "1"
+      - if: always()
+        run: |
+          echo "### Trivy filesystem scan (HIGH and CRITICAL, fixed vulnerabilities only)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          head -c 6000 trivy-fs.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-trivy-fs
+          path: trivy-fs.txt
+          retention-days: 30
+
+  dependency-review:
+    name: Dependency review (pull requests)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  codeql:
+    name: CodeQL (JavaScript/TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3

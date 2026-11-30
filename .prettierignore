@@ -1,0 +1,13 @@
+dist
+coverage
+node_modules
+package-lock.json
+application-map
+design
+status
+public
+.testing
+local
+scratch
+db
+*.md

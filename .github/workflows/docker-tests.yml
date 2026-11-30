@@ -1,0 +1,74 @@
+name: SDTracker - Docker Validation
+run-name: "Docker validation - ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    name: Build, start, probe and scan the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (nothing is pushed)
+        run: docker build -t sdtracker:test . 2>&1 | tee docker-build.log
+      - name: Image facts
+        run: |
+          {
+            echo "### Docker image"
+            echo "- Size: $(docker image inspect sdtracker:test --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1048576}')"
+            echo "- Runtime user: \`$(docker image inspect sdtracker:test --format '{{.Config.User}}')\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$(docker image inspect sdtracker:test --format '{{.Config.User}}')" = "node"
+      - name: Start container with placeholder configuration
+        run: |
+          docker run -d --name sdtracker-test -p 3020:3020 \
+            -e SUPABASE_URL=http://127.0.0.1:9 -e SUPABASE_SERVICE_ROLE_KEY=placeholder -e SUPABASE_ANON_KEY=placeholder \
+            sdtracker:test
+      - name: Health, static assets and SPA refresh
+        run: |
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3020/api/health >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3020/api/health
+          curl -fsS http://127.0.0.1:3020/ | grep -qi "<div id=\"root\""
+          curl -fsS -o /dev/null http://127.0.0.1:3020/su-users
+          asset=$(curl -fsS http://127.0.0.1:3020/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -fsS -o /dev/null "http://127.0.0.1:3020${asset}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3020/api/db/service_users); test "$code" = "401"
+      - name: No development dependencies or secrets in the image
+        run: |
+          if docker exec sdtracker-test sh -c 'test -d node_modules/typescript || test -d node_modules/vitest'; then echo 'dev dependencies found in image'; exit 1; fi
+          if docker exec sdtracker-test sh -c 'test -f .env'; then echo '.env found in image'; exit 1; fi
+      - name: Container logs
+        if: always()
+        run: docker logs sdtracker-test > docker-runtime.log 2>&1 || true
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sdtracker:test
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          output: trivy-image.txt
+          exit-code: "0"
+      - name: Gate on CRITICAL image vulnerabilities
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sdtracker:test
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-validation
+          path: |
+            docker-build.log
+            docker-runtime.log
+            trivy-image.txt
+          retention-days: 14
