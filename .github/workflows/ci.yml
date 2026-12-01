@@ -121,6 +121,7 @@ jobs:
             echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo "- Executed: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Gate inputs::quality=$Q unit=$U component=$C integration=$I database=$B e2e=$E docker=$D security=$S"
           ok=1
           for v in "$Q" "$U" "$C" "$I" "$B" "$E" "$D" "$S"; do [ "$v" = "PASS" ] || ok=0; done
           if [ "$ok" = 1 ]; then
