@@ -11,9 +11,9 @@ try {
   if (fs.existsSync(file) && fs.statSync(file).size > 0) {
     const text = fs.readFileSync(file, 'utf8');
     if (kind === 'node-test-log') {
-      const n = (k) => [...text.matchAll(new RegExp(`^ℹ ${k} ([0-9]+)`, 'gm'))].reduce((a, m) => a + Number(m[1]), 0);
+      const n = (k) => [...text.matchAll(new RegExp(`^(?:ℹ|#) ${k} ([0-9]+)`, 'gm'))].reduce((a, m) => a + Number(m[1]), 0);
       passed = n('pass'); failed = n('fail'); skipped = n('skipped');
-      const names = [...text.matchAll(/^✖ (.+?) \(\d/gm)].map((m) => m[1]);
+      const names = [...text.matchAll(/^✖ (.+?) \(\d/gm), ...text.matchAll(/^\s*not ok [0-9]+ - (.+)$/gm)].map((m) => m[1]);
       detail = [...new Set(names)].slice(0, 20).map((x) => `- ${x}`).join('\n');
       if (passed + failed + skipped > 0) status = failed ? 'FAIL' : 'PASS';
     } else if (kind === 'junit') {
