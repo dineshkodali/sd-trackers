@@ -1,0 +1,8 @@
+# Reviewed exceptions for Trivy. One entry per line; each needs a reason and an expiry (exp:YYYY-MM-DD) so it is re-reviewed.
+#
+# CVE-2025-68121: Go crypto/tls certificate validation flaw, reported against the Go runtime (1.23.12) embedded in
+# esbuild 0.25.12, which vite 6 requires at run time (server/index.ts imports vite). esbuild is a local bundler: it never
+# opens TLS connections, so the flaw is not reachable. Overriding esbuild to 0.28.2 (Go 1.26.5) was tried and breaks the
+# vite 6 build ("Transforming destructuring ... is not supported"). Remove when vite is upgraded to a release that accepts
+# a current esbuild.
+CVE-2025-68121 exp:2027-03-01
