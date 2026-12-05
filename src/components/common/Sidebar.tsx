@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { IconCompass as Compass, IconFolderHeart as FolderHeart, IconFolder as FolderArchive, IconHeartHandshake as HeartHandshake, IconAlertTriangle as AlertTriangle, IconWaveSine as Waves, IconSoup as Soup, IconAlarm as Siren, IconFolderLock as FolderLock, IconHelmet as HardHat, IconFileText as ScrollText, IconCloudUpload as CloudUpload, IconFingerprint as Fingerprint, IconBuildingBank as Landmark, IconUsersGroup as UsersRound, IconKey as KeyRound, IconAdjustmentsHorizontal as SlidersHorizontal, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconMessageDots as MessageSquareQuote, IconFilter as ListFilter, IconBus as Bus, IconShieldCheck as ShieldCheck, IconStethoscope as Stethoscope, IconUserCheck as UserCheck, IconPlaneDeparture as PlaneTakeoff, IconBook as BookOpen, IconHeartHandshake as HandHeart, IconBellRinging as BellRing, IconReceipt as Receipt, IconCreditCard as CreditCard, IconTruck as Truck, IconScale as Scale, IconBuilding as Building2, IconClipboardList as ClipboardList, IconTrash as Trash2, IconX as X, IconFilePlus as FilePlus, IconTool as Wrench, IconSparkles as Sparkles, IconShieldExclamation as ShieldAlert, IconToolsKitchen2 as Utensils, IconAccessible as Accessibility, IconCalendarCheck as CalendarCheck } from '@tabler/icons-react';
 
 import { useApp } from '../../context/AppContext';
+import { useUnreadBadges } from '../../hooks/useUnreadBadges';
 import { Logo } from './Logo';
 
 interface NavItemProps {
@@ -77,6 +78,7 @@ export const Sidebar: React.FC = () => {
     maintenanceRecords,
     spcdRecords,
     users,
+    currentUserName,
     currentUserRole,
     canAccessPage,
     dataChangeRequests,
@@ -161,16 +163,16 @@ export const Sidebar: React.FC = () => {
   const scopedCompliance = complianceRecords.filter(siteFilterPredicate);
   const scopedChangeRequests = (dataChangeRequests || []).filter(siteFilterPredicate);
 
-  const openReferrals = scopedReferrals.filter(r => r.status !== 'Archived').length;
-  const archivedReferrals = scopedReferrals.filter(r => r.status === 'Archived').length;
-  const openVulnerable = scopedVulnerable.filter(v => v.status !== 'Archived').length;
-  const archivedVulnerable = scopedVulnerable.filter(v => v.status === 'Archived').length;
-  const openChallenging = scopedChallenging.filter(c => c.status !== 'Archived').length;
-  const archivedChallenging = scopedChallenging.filter(c => c.status === 'Archived').length;
-  const activeEscalations = scopedEscalations.filter(e => e.status !== 'Resolved').length;
-  const openMaintenance = scopedMaintenance.filter(m => m.defectStatus !== 'Completed').length;
-  const cat1Count = scopedMaintenance.filter(m => m.priority === 'CAT 1' && m.defectStatus !== 'Completed').length;
-  const spcdCount = scopedSpcd.filter(s => !s.isArchived).length;
+  // Menu badges mean "new or changed since you last opened this page" (read / unread), never a running total.
+  const { unread } = useUnreadBadges(authProfile?.id || currentUserName, activePage, [currentUserName, authProfile?.email, authProfile?.id]);
+
+  const openReferrals = unread('referrals', scopedReferrals, r => r.status !== 'Archived');
+  const openVulnerable = unread('vulnerable', scopedVulnerable, v => v.status !== 'Archived');
+  const openChallenging = unread('challenging', scopedChallenging, c => c.status !== 'Archived');
+  const activeEscalations = unread('escalations', scopedEscalations, e => e.status !== 'Resolved');
+  const openMaintenance = unread('maintenance', scopedMaintenance, m => m.defectStatus !== 'Completed');
+  const cat1Count = unread('maintenance', scopedMaintenance, m => m.priority === 'CAT 1' && m.defectStatus !== 'Completed');
+  const spcdCount = unread('spcd', scopedSpcd, s => !s.isArchived);
 
   const userSiteFilter = (b: any) => {
     if (canAccessAllSites()) return true;
@@ -184,13 +186,12 @@ export const Sidebar: React.FC = () => {
   };
 
   const scopedBills = (financeBills || []).filter(userSiteFilter);
-  const vendorInvoicesCount = scopedBills.filter(b => b.billType === 'vendor_invoice').length;
-  const creditCardBillsCount = scopedBills.filter(b => b.billType === 'credit_card_expense' || b.billType === 'other_expense').length;
-  const deliveryNotesCount = scopedBills.filter(b => b.billType === 'delivery_note').length;
-  const myFinanceTasks = (financeBills || []).filter(b => taskForUser({ id: authProfile?.id, role: currentUserRole }, b) !== null).length;
+  const vendorInvoicesCount = unread('finance', scopedBills, b => b.billType === 'vendor_invoice');
+  const creditCardBillsCount = unread('financeCreditCards', scopedBills, b => b.billType === 'credit_card_expense' || b.billType === 'other_expense');
+  const deliveryNotesCount = unread('financeDeliveryNotes', scopedBills, b => b.billType === 'delivery_note');
   const financeApprovalsCount = isFinanceUser()
-    ? scopedBills.filter(b => b.status === 'awaiting_approval' || b.status === 'submitted' || b.status === 'under_review').length
-    : myFinanceTasks;
+    ? unread('financeApprovals', scopedBills, b => b.status === 'awaiting_approval' || b.status === 'submitted' || b.status === 'under_review')
+    : unread('financeApprovals', financeBills || [], b => taskForUser({ id: authProfile?.id, role: currentUserRole }, b) !== null);
 
   const isNavActive = (page: string) => activePage === page;
 
@@ -246,7 +247,7 @@ export const Sidebar: React.FC = () => {
             </div>
             <NavItem id="nav-dashboard" page="dashboard" label="Dashboard" icon={Compass} iconColor="text-[#0d9488]" badge={isNavActive('dashboard') ? 'ACTIVE' : null} badgeClass="bg-white/20 text-white text-[9px] font-semibold" active={isNavActive('dashboard')} onClick={handleNavClick} />
             <NavItem id="nav-operations" page="operations" label="Operations Dashboard" icon={ClipboardList} iconColor="text-[#a4262c]" active={isNavActive('operations')} onClick={handleNavClick} />
-            <NavItem id="nav-daily-registers" page="dailyRegisters" label="Live Daily Registers" icon={Building2} iconColor="text-blue-600" badge={scopedDailyRegisters.length || null} badgeClass="bg-blue-50 text-blue-800" active={isNavActive('dailyRegisters')} onClick={handleNavClick} />
+            <NavItem id="nav-daily-registers" page="dailyRegisters" label="Live Daily Registers" icon={Building2} iconColor="text-blue-600" badge={unread('dailyRegisters', scopedDailyRegisters) || null} badgeClass="bg-blue-50 text-blue-800" active={isNavActive('dailyRegisters')} onClick={handleNavClick} />
           </div>
 
           {/* 2. Service Users & Properties */}
@@ -296,11 +297,11 @@ export const Sidebar: React.FC = () => {
                     <FolderHeart className={`w-4 h-4 shrink-0 ${isNavActive('referrals') ? 'text-white' : 'text-teal-600'}`} />
                     <span className="truncate">SG Referrals</span>
                   </div>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
+                  {openReferrals > 0 && (<span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
                     isNavActive('referrals') ? 'bg-white/20 text-white' : 'bg-[#eef3f7] text-[#0f766e]'
                   }`}>
                     {openReferrals}
-                  </span>
+                  </span>)}
                 </button>
                 <button
                   onClick={(e) => toggleGroup('referrals', e)}
@@ -313,7 +314,7 @@ export const Sidebar: React.FC = () => {
 
               {openGroups.referrals && (
                 <div className="pl-6 pt-0.5 space-y-0.5">
-                  <NavItem id="nav-referrals-archive" page="referralsArchive" label="Archived Referrals" icon={FolderArchive} iconColor="text-neutral-500" badge={archivedReferrals || null} badgeClass="bg-neutral-200 text-neutral-700" active={isNavActive('referralsArchive')} onClick={handleNavClick} />
+                  <NavItem id="nav-referrals-archive" page="referralsArchive" label="Archived Referrals" icon={FolderArchive} iconColor="text-neutral-500" active={isNavActive('referralsArchive')} onClick={handleNavClick} />
                 </div>
               )}
             </div>
@@ -334,11 +335,11 @@ export const Sidebar: React.FC = () => {
                     <HeartHandshake className={`w-4 h-4 shrink-0 ${isNavActive('vulnerable') ? 'text-white' : 'text-amber-600'}`} />
                     <span className="truncate">Vulnerable SUs</span>
                   </div>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
+                  {openVulnerable > 0 && (<span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
                     isNavActive('vulnerable') ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200'
                   }`}>
                     {openVulnerable}
-                  </span>
+                  </span>)}
                 </button>
                 <button
                   onClick={(e) => toggleGroup('vulnerable', e)}
@@ -351,7 +352,7 @@ export const Sidebar: React.FC = () => {
 
               {openGroups.vulnerable && (
                 <div className="pl-6 pt-0.5 space-y-0.5">
-                  <NavItem id="nav-vulnerable-archive" page="vulnerableArchive" label="Archived Vulnerable" icon={FolderArchive} iconColor="text-neutral-500" badge={archivedVulnerable || null} badgeClass="bg-neutral-200 text-neutral-700" active={isNavActive('vulnerableArchive')} onClick={handleNavClick} />
+                  <NavItem id="nav-vulnerable-archive" page="vulnerableArchive" label="Archived Vulnerable" icon={FolderArchive} iconColor="text-neutral-500" active={isNavActive('vulnerableArchive')} onClick={handleNavClick} />
                 </div>
               )}
             </div>
@@ -372,11 +373,11 @@ export const Sidebar: React.FC = () => {
                     <AlertTriangle className={`w-4 h-4 shrink-0 ${isNavActive('challenging') ? 'text-white' : 'text-purple-600'}`} />
                     <span className="truncate">Challenging SUs</span>
                   </div>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
+                  {openChallenging > 0 && (<span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ml-1.5 ${
                     isNavActive('challenging') ? 'bg-white/20 text-white' : 'bg-purple-50 text-purple-900 border border-purple-200'
                   }`}>
                     {openChallenging}
-                  </span>
+                  </span>)}
                 </button>
                 <button
                   onClick={(e) => toggleGroup('challenging', e)}
@@ -389,16 +390,16 @@ export const Sidebar: React.FC = () => {
 
               {openGroups.challenging && (
                 <div className="pl-6 pt-0.5 space-y-0.5">
-                  <NavItem id="nav-challenging-archive" page="challengingArchive" label="Archived Incidents" icon={FolderArchive} iconColor="text-neutral-500" badge={archivedChallenging || null} badgeClass="bg-neutral-200 text-neutral-700" active={isNavActive('challengingArchive')} onClick={handleNavClick} />
+                  <NavItem id="nav-challenging-archive" page="challengingArchive" label="Archived Incidents" icon={FolderArchive} iconColor="text-neutral-500" active={isNavActive('challengingArchive')} onClick={handleNavClick} />
                 </div>
               )}
             </div>
             )}
 
-            <NavItem id="nav-welfare-checks" page="welfareChecks" label="Welfare Checks" icon={HeartHandshake} iconColor="text-rose-600" badge={scopedWelfareChecks.length || null} badgeClass="bg-rose-50 text-rose-800" active={isNavActive('welfareChecks')} onClick={handleNavClick} />
-            <NavItem id="nav-rfa-welfare" page="rfaWelfare" label="RFA Welfare Checks" icon={UserCheck} iconColor="text-rose-600" badge={scopedRfaWelfare.length || null} badgeClass="bg-rose-50 text-rose-800" active={isNavActive('rfaWelfare')} onClick={handleNavClick} />
-            <NavItem id="nav-mh-complaint" page="mhComplaintWelfare" label="MH-Complaint Welfare" icon={ShieldAlert} iconColor="text-rose-600" badge={scopedMhComplaint.length || null} badgeClass="bg-rose-50 text-rose-800 font-semibold" active={isNavActive('mhComplaintWelfare')} onClick={handleNavClick} />
-            <NavItem id="nav-gp-appointments" page="gpAppointments" label="GP Appointments" icon={Stethoscope} iconColor="text-blue-600" badge={scopedGpAppointments.length || null} badgeClass="bg-blue-50 text-blue-800" active={isNavActive('gpAppointments')} onClick={handleNavClick} />
+            <NavItem id="nav-welfare-checks" page="welfareChecks" label="Welfare Checks" icon={HeartHandshake} iconColor="text-rose-600" badge={unread('welfareChecks', scopedWelfareChecks) || null} badgeClass="bg-rose-50 text-rose-800" active={isNavActive('welfareChecks')} onClick={handleNavClick} />
+            <NavItem id="nav-rfa-welfare" page="rfaWelfare" label="RFA Welfare Checks" icon={UserCheck} iconColor="text-rose-600" badge={unread('rfaWelfare', scopedRfaWelfare) || null} badgeClass="bg-rose-50 text-rose-800" active={isNavActive('rfaWelfare')} onClick={handleNavClick} />
+            <NavItem id="nav-mh-complaint" page="mhComplaintWelfare" label="MH-Complaint Welfare" icon={ShieldAlert} iconColor="text-rose-600" badge={unread('mhComplaintWelfare', scopedMhComplaint) || null} badgeClass="bg-rose-50 text-rose-800 font-semibold" active={isNavActive('mhComplaintWelfare')} onClick={handleNavClick} />
+            <NavItem id="nav-gp-appointments" page="gpAppointments" label="GP Appointments" icon={Stethoscope} iconColor="text-blue-600" badge={unread('gpAppointments', scopedGpAppointments) || null} badgeClass="bg-blue-50 text-blue-800" active={isNavActive('gpAppointments')} onClick={handleNavClick} />
             <NavItem id="nav-peep-tracker" page="peepTracker" label="PEEP Tracker" icon={Accessibility} iconColor="text-rose-600" active={isNavActive('peepTracker')} onClick={handleNavClick} />
             <NavItem id="nav-escalations" page="escalations" label="Escalations Log" icon={Siren} iconColor="text-red-600" badge={activeEscalations || null} badgeClass="bg-red-100 text-red-800 font-bold" active={isNavActive('escalations')} onClick={handleNavClick} />
           </div>
@@ -410,18 +411,18 @@ export const Sidebar: React.FC = () => {
             </div>
 
             <NavItem id="nav-maintenance" page="maintenance" label="Maintenance Tracker" icon={HardHat} iconColor="text-amber-700" extraBadge={cat1Count > 0 ? (<span className="text-[9px] font-bold bg-red-100 text-red-800 px-1 py-0.5 rounded">{cat1Count} CAT 1</span>) : null} badge={openMaintenance || null} badgeClass="bg-amber-50 text-amber-900 border border-amber-200" active={isNavActive('maintenance')} onClick={handleNavClick} />
-            <NavItem id="nav-room-checks" page="roomChecks" label="Room Checks" icon={Building2} iconColor="text-cyan-700" badge={scopedRoomChecks.length || null} badgeClass="bg-cyan-50 text-cyan-800" active={isNavActive('roomChecks')} onClick={handleNavClick} />
-            <NavItem id="nav-housekeeping" page="housekeeping" label="Housekeeping Log" icon={Sparkles} iconColor="text-emerald-700" badge={scopedHousekeeping.length || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('housekeeping')} onClick={handleNavClick} />
+            <NavItem id="nav-room-checks" page="roomChecks" label="Room Checks" icon={Building2} iconColor="text-cyan-700" badge={unread('roomChecks', scopedRoomChecks) || null} badgeClass="bg-cyan-50 text-cyan-800" active={isNavActive('roomChecks')} onClick={handleNavClick} />
+            <NavItem id="nav-housekeeping" page="housekeeping" label="Housekeeping Log" icon={Sparkles} iconColor="text-emerald-700" badge={unread('housekeeping', scopedHousekeeping) || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('housekeeping')} onClick={handleNavClick} />
             <NavItem id="nav-spcd" page="spcd" label="SPCD Tracker" icon={ScrollText} iconColor="text-emerald-700" badge={spcdCount || null} badgeClass="bg-emerald-50 text-emerald-900 border border-emerald-200" active={isNavActive('spcd')} onClick={handleNavClick} />
-            <NavItem id="nav-ir-tracker" page="irTracker" label="IR Tracker" icon={ClipboardList} iconColor="text-teal-700" badge={scopedIrRecords.length || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('irTracker')} onClick={handleNavClick} />
-            <NavItem id="nav-transport" page="publicTransport" label="Public Transport" icon={Bus} iconColor="text-teal-700" badge={scopedTransport.length || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('publicTransport')} onClick={handleNavClick} />
-            <NavItem id="nav-dispersal" page="dispersal" label="Dispersal Sheet" icon={PlaneTakeoff} iconColor="text-indigo-700" badge={(scopedDispersal.length + scopedEvictions.length) || null} badgeClass="bg-indigo-50 text-indigo-800" active={isNavActive('dispersal')} onClick={handleNavClick} />
-            <NavItem id="nav-booklets" page="booklets" label="Booklet Inventory" icon={BookOpen} iconColor="text-amber-700" badge={scopedBooklets.length || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('booklets')} onClick={handleNavClick} />
+            <NavItem id="nav-ir-tracker" page="irTracker" label="IR Tracker" icon={ClipboardList} iconColor="text-teal-700" badge={unread('irTracker', scopedIrRecords) || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('irTracker')} onClick={handleNavClick} />
+            <NavItem id="nav-transport" page="publicTransport" label="Public Transport" icon={Bus} iconColor="text-teal-700" badge={unread('publicTransport', scopedTransport) || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('publicTransport')} onClick={handleNavClick} />
+            <NavItem id="nav-dispersal" page="dispersal" label="Dispersal Sheet" icon={PlaneTakeoff} iconColor="text-indigo-700" badge={unread('dispersal', [...scopedDispersal, ...scopedEvictions]) || null} badgeClass="bg-indigo-50 text-indigo-800" active={isNavActive('dispersal')} onClick={handleNavClick} />
+            <NavItem id="nav-booklets" page="booklets" label="Booklet Inventory" icon={BookOpen} iconColor="text-amber-700" badge={unread('booklets', scopedBooklets) || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('booklets')} onClick={handleNavClick} />
             <NavItem id="nav-laundry" page="laundry" label="Laundry Support" icon={Waves} iconColor="text-cyan-700" active={isNavActive('laundry')} onClick={handleNavClick} />
             <NavItem id="nav-food" page="food" label="Hot Meals Tracker" icon={Soup} iconColor="text-emerald-600" active={isNavActive('food')} onClick={handleNavClick} />
-            <NavItem id="nav-food-consumption" page="foodConsumption" label="Food Consumption Log" icon={Utensils} iconColor="text-amber-700" badge={scopedFoodConsumption.length || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('foodConsumption')} onClick={handleNavClick} />
-            <NavItem id="nav-food-surveys" page="foodSurveys" label="Food Surveys" icon={Soup} iconColor="text-emerald-600" badge={scopedFoodSurveys.length || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('foodSurveys')} onClick={handleNavClick} />
-            <NavItem id="nav-food-wastage" page="foodWastage" label="Food Wastage Tracker" icon={Trash2} iconColor="text-amber-700" badge={scopedFoodWastage.length || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('foodWastage')} onClick={handleNavClick} />
+            <NavItem id="nav-food-consumption" page="foodConsumption" label="Food Consumption Log" icon={Utensils} iconColor="text-amber-700" badge={unread('foodConsumption', scopedFoodConsumption) || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('foodConsumption')} onClick={handleNavClick} />
+            <NavItem id="nav-food-surveys" page="foodSurveys" label="Food Surveys" icon={Soup} iconColor="text-emerald-600" badge={unread('foodSurveys', scopedFoodSurveys) || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('foodSurveys')} onClick={handleNavClick} />
+            <NavItem id="nav-food-wastage" page="foodWastage" label="Food Wastage Tracker" icon={Trash2} iconColor="text-amber-700" badge={unread('foodWastage', scopedFoodWastage) || null} badgeClass="bg-amber-50 text-amber-800" active={isNavActive('foodWastage')} onClick={handleNavClick} />
             <NavItem id="nav-documents" page="documents" label="Proof Documents" icon={FolderLock} iconColor="text-slate-600" active={isNavActive('documents')} onClick={handleNavClick} />
           </div>
 
@@ -449,7 +450,7 @@ export const Sidebar: React.FC = () => {
               Compliance &amp; Quality Assurance
             </div>
 
-            <NavItem id="nav-compliance" page="compliance" label="SD-Compliance Tracker" icon={ShieldCheck} iconColor="text-emerald-700" badge={scopedCompliance.length || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('compliance')} onClick={handleNavClick} />
+            <NavItem id="nav-compliance" page="compliance" label="SD-Compliance Tracker" icon={ShieldCheck} iconColor="text-emerald-700" badge={unread('compliance', scopedCompliance) || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('compliance')} onClick={handleNavClick} />
             <NavItem id="nav-document-builder" page="documentBuilder" label="HO Report Generator" icon={FilePlus} iconColor="text-[#0d9488]" active={isNavActive('documentBuilder')} onClick={handleNavClick} />
             <NavItem id="nav-reports" page="reports" label="Reports & SharePoint" icon={CloudUpload} iconColor="text-[#0d9488]" active={isNavActive('reports')} onClick={handleNavClick} />
           </div>
@@ -460,8 +461,8 @@ export const Sidebar: React.FC = () => {
               Requests &amp; Community
             </div>
 
-            <NavItem id="nav-vcs" page="vcsDirectory" label="SD VCS Directory" icon={HandHeart} iconColor="text-teal-700" badge={scopedVcsAgencies.length || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('vcsDirectory')} onClick={handleNavClick} />
-            <NavItem id="nav-requests" page="requests" label="Requests & Approvals" icon={MessageSquareQuote} iconColor="text-blue-600" badge={scopedChangeRequests.filter(r => r.status === 'Pending').length || null} badgeClass="bg-amber-100 text-amber-800 font-bold" active={isNavActive('requests')} onClick={handleNavClick} />
+            <NavItem id="nav-vcs" page="vcsDirectory" label="SD VCS Directory" icon={HandHeart} iconColor="text-teal-700" badge={unread('vcsDirectory', scopedVcsAgencies) || null} badgeClass="bg-teal-50 text-teal-800" active={isNavActive('vcsDirectory')} onClick={handleNavClick} />
+            <NavItem id="nav-requests" page="requests" label="Requests & Approvals" icon={MessageSquareQuote} iconColor="text-blue-600" badge={unread('requests', scopedChangeRequests, r => r.status === 'Pending') || null} badgeClass="bg-amber-100 text-amber-800 font-bold" active={isNavActive('requests')} onClick={handleNavClick} />
           </div>
 
           {/* 8. Security & Audit (open to every role by default; restricted per user in Page Access Management) */}
