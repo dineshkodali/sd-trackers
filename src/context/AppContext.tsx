@@ -1,7 +1,6 @@
 import { APP_PAGES_REGISTRY } from '../config/pageRegistry';
 import { clearProfileCache } from '../utils/profileCache';
 import { pageForPath, pathForPage } from '../config/pageRoutes';
-import { isLifecycleEditor } from '../config/recordLifecycle';
 import { evaluateOverride, type PageAction, type UserPagePermissions } from '../config/pagePermissionsConfig';
 import { pageAccessService } from '../services/pageAccessService';
 import React, { createContext, useContext, useState, useRef, useEffect, useMemo, useCallback } from 'react';
@@ -279,6 +278,10 @@ interface AppContextType {
   canManageFiles: () => boolean;
   canManageProperties: () => boolean;
   canManageUsers: () => boolean;
+  /** Full control of the Service Users Master page (RBAC matrix: "SU Users"). */
+  canManageSuUsers: () => boolean;
+  /** Add and modify data (rooms, facilities, assets, compliance, details) of one property. Everyone, for their assigned properties only. */
+  canEditPropertyData: (siteIdOrName?: string | null) => boolean;
   /** Users / Properties pages: Super Admin and Admin as before, plus Staff, General Manager and Area Manager (scoped by the server). */
   canAccessUsersPage: () => boolean;
   canAccessPropertiesPage: () => boolean;
@@ -2276,19 +2279,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const list = Array.from(siteSet);
 
-    // Frontline staff: retain all assigned sites if assigned to multiple sites; otherwise fallback to single site
-    if (currentUserRole === 'Staff') {
-      if (list.length > 0) return list;
-      if (assignedSite && assignedSite !== 'All Sites' && assignedSite !== 'Pending Assignment') {
-        const parsed = assignedSite.split(',').map(s => s.trim()).filter(Boolean);
-        return parsed.length > 0 ? parsed : ['Brit Hotel'];
-      }
-      return uniqueAllSites.length > 0 ? [uniqueAllSites[0]] : ['Brit Hotel'];
-    }
-
-    if (list.length > 0) return list;
-    if (assignedSite && assignedSite !== 'All Sites' && assignedSite !== 'Pending Assignment') return [assignedSite];
-    return uniqueAllSites;
+    // Everyone except Super Admin, Admin, Regional Manager (or an explicit All Sites assignment) sees only the
+    // properties assigned to them. No assignment means no properties, never "all" or "the first one".
+    return list;
   }, [currentUserRole, authProfile?.assignedSites, authProfile?.id, authProfile?.email, users, assignedSite, sites]);
 
   // A person's assigned sites never include a property that has been archived or deleted.
@@ -2336,7 +2329,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // When role changes or allowed sites change, keep assignedSite and selectedSite valid
   useEffect(() => {
     if (!canAccessAllSites() && (allowedSites || []).length <= 1) {
-      const singleSite = (allowedSites && allowedSites.length > 0 ? allowedSites[0] : (sites[0]?.name || ''));
+      // No assigned property means nothing is selected (never fall back to the first site in the list).
+      const singleSite = (allowedSites && allowedSites.length > 0 ? allowedSites[0] : '');
       if (singleSite && assignedSite !== singleSite) {
         setAssignedSiteState(singleSite);
       }
@@ -2417,17 +2411,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return rolePermissions[currentUserRole]?.canCreateRecords ?? true;
   }, [currentUserRole, rolePermissions, canPageAction, activePage]);
 
-  const canManageSettings = useCallback(() => {
-    const isAdmin = currentUserRole === 'Super Admin' || currentUserRole === 'Admin';
-    if (!isAdmin) return false;
-    return rolePermissions[currentUserRole]?.canManageSettings ?? true;
-  }, [currentUserRole, rolePermissions]);
+  // Admin & Governance pages (settings, roles / RBAC, field options, notifications, users, properties directory)
+  // belong to the Super Admin alone.
+  const canManageSettings = useCallback(() => currentUserRole === 'Super Admin', [currentUserRole]);
 
-  const canManageRoles = useCallback(() => {
-    const isAdmin = currentUserRole === 'Super Admin' || currentUserRole === 'Admin';
-    if (!isAdmin) return false;
-    return rolePermissions[currentUserRole]?.canManageUsers ?? true;
-  }, [currentUserRole, rolePermissions]);
+  const canManageRoles = useCallback(() => currentUserRole === 'Super Admin', [currentUserRole]);
 
   const canManageFiles = useCallback(() => {
     return rolePermissions[currentUserRole]?.canManageFiles ?? ['Super Admin', 'Admin', 'Regional Manager'].includes(currentUserRole);
@@ -2461,9 +2449,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return rolePermissions[currentUserRole]?.canManageUsers ?? true;
   }, [currentUserRole, rolePermissions]);
 
-  const isScopedLifecycleRole = currentUserRole !== 'Super Admin' && currentUserRole !== 'Admin' && isLifecycleEditor(currentUserRole);
-  const canAccessUsersPage = useCallback(() => canManageUsers() || isScopedLifecycleRole, [canManageUsers, isScopedLifecycleRole]);
-  const canAccessPropertiesPage = useCallback(() => canManageProperties() || isScopedLifecycleRole, [canManageProperties, isScopedLifecycleRole]);
+  // Service Users Master: every role has full control until a Super Admin switches it off for that role in the RBAC matrix.
+  const canManageSuUsers = useCallback(() => {
+    if (currentUserRole === 'Super Admin') return true;
+    return rolePermissions[currentUserRole]?.canManageSuUsers ?? true;
+  }, [currentUserRole, rolePermissions]);
+
+  // Property Management: every role may add and change data on the properties assigned to them. Creating or deleting a
+  // property itself (the main Properties authority, canManageProperties) stays with Super Admin / Admin.
+  const canEditPropertyData = useCallback((siteIdOrName?: string | null) => {
+    if (!canPageAction('propertyManagement', 'edit')) return false;
+    if (canAccessAllSites()) return true;
+    if (!siteIdOrName) return false;
+    const key = String(siteIdOrName).trim().toLowerCase();
+    const site = (sites || []).find(s => String(s.id).toLowerCase() === key || String(s.name).trim().toLowerCase() === key);
+    return isSitePermitted(site?.name ?? String(siteIdOrName), 'all');
+  }, [canPageAction, canAccessAllSites, sites, isSitePermitted]);
+
+  const canAccessUsersPage = useCallback(() => currentUserRole === 'Super Admin', [currentUserRole]);
+  const canAccessPropertiesPage = useCallback(() => currentUserRole === 'Super Admin', [currentUserRole]);
 
   // Confirmation Request helper
   const requestConfirmation = useCallback((req: ConfirmationRequest) => {
@@ -6114,6 +6118,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       canManageFiles,
       canManageProperties,
       canManageUsers,
+      canManageSuUsers,
+      canEditPropertyData,
       canAccessUsersPage,
       canAccessPropertiesPage,
       canManageFinance,

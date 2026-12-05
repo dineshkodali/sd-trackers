@@ -322,19 +322,16 @@ function AppLayout() {
       case 'properties':
         return canAccessPropertiesPage()
           ? <PropertiesView />
-          : <AccessDeniedView pageName="Properties Directory" requiredRole="Super Admin or Admin" />;
+          : <AccessDeniedView pageName="Properties Directory" requiredRole="Super Admin" />;
       case 'users':
         return canAccessUsersPage()
           ? <UsersView />
-          : <AccessDeniedView pageName="Staff & User Accounts" requiredRole="Super Admin or Admin" />;
+          : <AccessDeniedView pageName="Staff & User Accounts" requiredRole="Super Admin" />;
       case 'reports':
-        return (rolePermissions[currentUserRole]?.canExportData || canManageSettings())
-          ? <ReportsView />
-          : <AccessDeniedView pageName="Reports & Compliance" requiredRole="Admin or Regional Manager" />;
+        // Open to every role by default; a Super Admin restricts it per user in Page Access Management.
+        return <ReportsView />;
       case 'audit':
-        return (currentUserRole === 'Super Admin' || currentUserRole === 'Admin')
-          ? <AuditView />
-          : <AccessDeniedView pageName="Audit Security Trail" requiredRole="Super Admin or Admin" />;
+        return <AuditView />;
       case 'requests':
         return <RequestsApprovalsView />;
       case 'roles':
@@ -348,7 +345,7 @@ function AppLayout() {
       case 'notifications':
         return canManageSettings()
           ? <NotificationsManagementView />
-          : <AccessDeniedView pageName="Email Notifications Management" requiredRole="Super Admin or Admin" />;
+          : <AccessDeniedView pageName="Email Notifications Management" requiredRole="Super Admin" />;
       case 'pageMaintenance':
         return currentUserRole === 'Super Admin'
           ? <PageMaintenanceManagerView />
@@ -356,7 +353,7 @@ function AppLayout() {
       case 'settings':
         return canManageSettings()
           ? <SettingsView />
-          : <AccessDeniedView pageName="System Settings & Preferences" requiredRole="Super Admin or Admin" />;
+          : <AccessDeniedView pageName="System Settings & Preferences" requiredRole="Super Admin" />;
       default:
         return <DashboardView />;
     }

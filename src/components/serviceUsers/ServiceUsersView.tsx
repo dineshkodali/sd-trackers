@@ -65,8 +65,8 @@ export const ServiceUsersView: React.FC = () => {
     irRecords, challengingSUs, referrals, welfareChecks, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords,
     fieldOptions,
-    sites, canAccessAllSites, assignedSite, allowedSites, defaultSiteFilter, isSitePermitted, canManageUsers, requestConfirmation } = useApp();
-  const canCRUD = canManageUsers();
+    sites, canAccessAllSites, assignedSite, allowedSites, defaultSiteFilter, isSitePermitted, canManageSuUsers, requestConfirmation } = useApp();
+  const canCRUD = canManageSuUsers();
   const [profileInitialTab, setProfileInitialTab] = useState<string | undefined>(undefined);
 
   const [disabilityOptionCategory, setDisabilityOptionCategory] = useState<'disabilityCategories' | 'disabilityTypes' | null>(null);

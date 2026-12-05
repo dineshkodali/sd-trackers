@@ -50,6 +50,8 @@ export interface RolePermissions {
   canManageUsers: boolean;
   canManageSettings: boolean;
   canManageFinance?: boolean;
+  /** Full control (create, edit, delete) of the Service Users Master page. On for every role until a Super Admin turns it off. */
+  canManageSuUsers?: boolean;
 }
 
 

@@ -31,8 +31,9 @@ const router = Router();
  *   append     - create only (any user); updates refused
  *   permission - governed by role_permissions.canDeleteRecords (deletes only)
  *   none       - not through this API
+ *   suMaster   - Service Users Master: governed by role_permissions.canManageSuUsers (default on for every role)
  */
-type Policy = 'any' | 'admin' | 'lifecycleEditor' | 'superadmin' | 'append' | 'permission' | 'none' | 'manager' | 'suEditor';
+type Policy = 'any' | 'admin' | 'lifecycleEditor' | 'superadmin' | 'append' | 'permission' | 'none' | 'manager' | 'suEditor' | 'suMaster';
 
 interface EntityDef {
   page: string;
@@ -155,16 +156,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
   room_check_items: { page: 'Room Check Items', table: 'room_check_items', alias: true },
 
   // Service User Master entities
-  serviceUsers: { page: 'Service Users Master', table: 'service_users' },
-  service_users: { page: 'Service Users Master', table: 'service_users', alias: true },
-  suContacts: { page: 'Service Users - Contacts', table: 'service_user_contacts' },
-  service_user_contacts: { page: 'Service Users - Contacts', table: 'service_user_contacts', alias: true },
-  suHousehold: { page: 'Service Users - Household', table: 'service_user_household' },
-  service_user_household: { page: 'Service Users - Household', table: 'service_user_household', alias: true },
-  suSupport: { page: 'Service Users - Support', table: 'service_user_support' },
-  service_user_support: { page: 'Service Users - Support', table: 'service_user_support', alias: true },
-  suDocuments: { page: 'Service Users - Documents', table: 'service_user_documents' },
-  service_user_documents: { page: 'Service Users - Documents', table: 'service_user_documents', alias: true },
+  serviceUsers: { page: 'Service Users Master', table: 'service_users', write: 'suMaster', remove: 'suMaster' },
+  service_users: { page: 'Service Users Master', table: 'service_users', write: 'suMaster', remove: 'suMaster', alias: true },
+  suContacts: { page: 'Service Users - Contacts', table: 'service_user_contacts', write: 'suMaster', remove: 'suMaster' },
+  service_user_contacts: { page: 'Service Users - Contacts', table: 'service_user_contacts', write: 'suMaster', remove: 'suMaster', alias: true },
+  suHousehold: { page: 'Service Users - Household', table: 'service_user_household', write: 'suMaster', remove: 'suMaster' },
+  service_user_household: { page: 'Service Users - Household', table: 'service_user_household', write: 'suMaster', remove: 'suMaster', alias: true },
+  suSupport: { page: 'Service Users - Support', table: 'service_user_support', write: 'suMaster', remove: 'suMaster' },
+  service_user_support: { page: 'Service Users - Support', table: 'service_user_support', write: 'suMaster', remove: 'suMaster', alias: true },
+  suDocuments: { page: 'Service Users - Documents', table: 'service_user_documents', write: 'suMaster', remove: 'suMaster' },
+  service_user_documents: { page: 'Service Users - Documents', table: 'service_user_documents', write: 'suMaster', remove: 'suMaster', alias: true },
   suReportHistory: { page: 'Service Users - Report History', table: 'service_user_report_history', read: 'suEditor', write: 'suEditor', remove: 'superadmin' },
   service_user_report_history: { page: 'Service Users - Report History', table: 'service_user_report_history', read: 'suEditor', write: 'suEditor', remove: 'superadmin', alias: true },
 
@@ -356,21 +357,38 @@ function tableMissing(res: Response, table: string) {
 // Authorization
 // ---------------------------------------------------------------------------
 
-let permissionCache: { at: number; canDelete: Map<string, boolean> } | null = null;
+let permissionCache: { at: number; canDelete: Map<string, boolean>; canManageSuUsers: Map<string, boolean> } | null = null;
+
+async function loadPermissionCache() {
+  if (!permissionCache || Date.now() - permissionCache.at > 60_000) {
+    const canDelete = new Map<string, boolean>();
+    const canManageSuUsers = new Map<string, boolean>();
+    const client = getSupabaseAdmin();
+    if (client) {
+      const { data } = await client.from('role_permissions').select('*');
+      for (const row of data || []) {
+        canDelete.set(row.id, row.can_delete_records === true);
+        // A row without the column yet (migration 041 not applied) keeps the default: allowed.
+        if (typeof row.can_manage_su_users === 'boolean') canManageSuUsers.set(row.id, row.can_manage_su_users);
+      }
+    }
+    permissionCache = { at: Date.now(), canDelete, canManageSuUsers };
+  }
+  return permissionCache;
+}
 
 async function roleMayDelete(role: string): Promise<boolean> {
   if (role === 'Super Admin') return true;
-  if (!permissionCache || Date.now() - permissionCache.at > 60_000) {
-    const canDelete = new Map<string, boolean>();
-    const client = getSupabaseAdmin();
-    if (client) {
-      const { data } = await client.from('role_permissions').select('id, can_delete_records');
-      for (const row of data || []) canDelete.set(row.id, row.can_delete_records === true);
-    }
-    permissionCache = { at: Date.now(), canDelete };
-  }
-  if (permissionCache.canDelete.has(role)) return permissionCache.canDelete.get(role)!;
+  const cache = await loadPermissionCache();
+  if (cache.canDelete.has(role)) return cache.canDelete.get(role)!;
   return (INITIAL_ROLE_PERMISSIONS as Record<string, any>)[role]?.canDeleteRecords === true;
+}
+
+/** Service Users Master: on for every role until a Super Admin switches it off in the RBAC matrix. */
+async function roleMayManageSuUsers(role: string): Promise<boolean> {
+  if (role === 'Super Admin') return true;
+  const cache = await loadPermissionCache();
+  return cache.canManageSuUsers.get(role) ?? true;
 }
 
 async function authorize(req: Request, res: Response, policy: Policy, operation: 'create' | 'update' | 'delete'): Promise<boolean> {
@@ -386,6 +404,7 @@ async function authorize(req: Request, res: Response, policy: Policy, operation:
     case 'none': allowed = false; break;
     case 'manager': allowed = SU_MANAGER_ROLES.includes(role); break;
     case 'suEditor': allowed = SU_EDITOR_ROLES.includes(role); break;
+    case 'suMaster': allowed = await roleMayManageSuUsers(role); break;
   }
   if (!allowed) {
     res.status(403).json({ success: false, error: 'Insufficient privileges for this operation' });
@@ -1338,6 +1357,13 @@ async function writeScopeError(client: SupabaseClient, req: Request, def: Entity
     }
   }
 
+  // Everyone may change data on the properties assigned to them; creating a new property record stays with Super Admin / Admin.
+  if (def.table === 'properties' && role !== 'Super Admin' && role !== 'Admin') {
+    for (const r of records) {
+      if (!existing.get(String(r?.id))) return 'A new property can only be added by a Super Admin or Admin.';
+    }
+  }
+
   if (def.table === 'sites') {
     for (const r of records) {
       const prev = existing.get(String(r?.id));
@@ -1554,7 +1580,7 @@ router.post('/sync/push', async (req: Request, res: Response) => {
     if (!def || !Array.isArray(records) || records.length === 0) continue;
     const policy = def.write || 'any';
     const role = req.user?.role || '';
-    const permitted = policy === 'any' || (policy === 'admin' && ADMIN_ROLES.includes(role)) || (policy === 'lifecycleEditor' && isLifecycleEditor(role)) || (policy === 'superadmin' && role === 'Super Admin');
+    const permitted = policy === 'any' || (policy === 'admin' && ADMIN_ROLES.includes(role)) || (policy === 'lifecycleEditor' && isLifecycleEditor(role)) || (policy === 'superadmin' && role === 'Super Admin') || (policy === 'suMaster' && await roleMayManageSuUsers(role));
     if (!permitted) {
       results[entity] = 'Error: insufficient privileges';
       continue;

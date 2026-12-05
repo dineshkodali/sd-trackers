@@ -340,7 +340,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: true,
     canManageUsers: true,
     canManageSettings: true,
-    canManageFinance: true
+    canManageFinance: true,
+    canManageSuUsers: true
   },
   'Admin': {
     canViewAllProperties: true,
@@ -353,7 +354,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: true,
     canManageUsers: true,
     canManageSettings: true,
-    canManageFinance: true
+    canManageFinance: true,
+    canManageSuUsers: true
   },
   'Regional Manager': {
     canViewAllProperties: true,
@@ -366,7 +368,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: true,
     canManageUsers: false,
     canManageSettings: false,
-    canManageFinance: false
+    canManageFinance: false,
+    canManageSuUsers: true
   },
   'General Manager': {
     canViewAllProperties: false,
@@ -379,7 +382,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: false,
     canManageUsers: false,
     canManageSettings: false,
-    canManageFinance: false
+    canManageFinance: false,
+    canManageSuUsers: true
   },
   'Area Manager': {
     canViewAllProperties: false,
@@ -392,7 +396,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: false,
     canManageUsers: false,
     canManageSettings: false,
-    canManageFinance: false
+    canManageFinance: false,
+    canManageSuUsers: true
   },
   'Staff': {
     canViewAllProperties: false,
@@ -405,7 +410,8 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canManageFiles: false,
     canManageUsers: false,
     canManageSettings: false,
-    canManageFinance: false
+    canManageFinance: false,
+    canManageSuUsers: true
   }
 };
 // 1. Initial Public Transport Records

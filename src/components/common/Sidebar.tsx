@@ -104,7 +104,6 @@ export const Sidebar: React.FC = () => {
     canManageUsers,
     canAccessUsersPage,
     canAccessPropertiesPage,
-    rolePermissions,
     isFinanceUser,
     financeBills,
     authProfile,
@@ -193,7 +192,6 @@ export const Sidebar: React.FC = () => {
     ? scopedBills.filter(b => b.status === 'awaiting_approval' || b.status === 'submitted' || b.status === 'under_review').length
     : myFinanceTasks;
 
-  const isAdminOrSuperAdmin = currentUserRole === 'Super Admin' || currentUserRole === 'Admin';
   const isNavActive = (page: string) => activePage === page;
 
   const handleNavClick = (pageId: string) => {
@@ -453,9 +451,7 @@ export const Sidebar: React.FC = () => {
 
             <NavItem id="nav-compliance" page="compliance" label="SD-Compliance Tracker" icon={ShieldCheck} iconColor="text-emerald-700" badge={scopedCompliance.length || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('compliance')} onClick={handleNavClick} />
             <NavItem id="nav-document-builder" page="documentBuilder" label="HO Report Generator" icon={FilePlus} iconColor="text-[#0d9488]" active={isNavActive('documentBuilder')} onClick={handleNavClick} />
-            {(rolePermissions[currentUserRole]?.canExportData || canManageSettings()) && (
-              <NavItem id="nav-reports" page="reports" label="Reports & SharePoint" icon={CloudUpload} iconColor="text-[#0d9488]" active={isNavActive('reports')} onClick={handleNavClick} />
-            )}
+            <NavItem id="nav-reports" page="reports" label="Reports & SharePoint" icon={CloudUpload} iconColor="text-[#0d9488]" active={isNavActive('reports')} onClick={handleNavClick} />
           </div>
 
           {/* 7. Requests & Community */}
@@ -468,19 +464,17 @@ export const Sidebar: React.FC = () => {
             <NavItem id="nav-requests" page="requests" label="Requests & Approvals" icon={MessageSquareQuote} iconColor="text-blue-600" badge={scopedChangeRequests.filter(r => r.status === 'Pending').length || null} badgeClass="bg-amber-100 text-amber-800 font-bold" active={isNavActive('requests')} onClick={handleNavClick} />
           </div>
 
-          {/* 8. Security & Audit (Super Admin & Admin only) */}
-          {isAdminOrSuperAdmin && (
-            <div className="space-y-1 not-has-[button]:hidden">
-              <div className="px-2 text-[10px] font-semibold text-[#8c8c8c] uppercase tracking-wider">
-                Security &amp; Audit
-              </div>
-
-              <NavItem id="nav-audit" page="audit" label="Audit Security Trail" icon={Fingerprint} iconColor="text-amber-700" active={isNavActive('audit')} onClick={handleNavClick} />
+          {/* 8. Security & Audit (open to every role by default; restricted per user in Page Access Management) */}
+          <div className="space-y-1 not-has-[button]:hidden">
+            <div className="px-2 text-[10px] font-semibold text-[#8c8c8c] uppercase tracking-wider">
+              Security &amp; Audit
             </div>
-          )}
 
-          {/* Section: Admin & Governance (Super Admin & Admin Only) */}
-          {(isAdminOrSuperAdmin || canAccessUsersPage() || canAccessPropertiesPage()) && (
+            <NavItem id="nav-audit" page="audit" label="Audit Security Trail" icon={Fingerprint} iconColor="text-amber-700" active={isNavActive('audit')} onClick={handleNavClick} />
+          </div>
+
+          {/* Section: Admin & Governance (Super Admin only) */}
+          {currentUserRole === 'Super Admin' && (
             <div className="space-y-1 pt-2 border-t border-[#ecebe8] not-has-[button]:hidden">
               <div className="px-2 flex items-center justify-between text-[10px] font-semibold text-[#8c8c8c] uppercase tracking-wider">
                 <span>Admin & Governance</span>

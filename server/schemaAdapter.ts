@@ -302,6 +302,7 @@ export const FIELD_SPECS: Record<string, Array<[string, string, ColType]>> = {
     ['canManageUsers', 'can_manage_users', 'bool'],
     ['canManageSettings', 'can_manage_settings', 'bool'],
     ['canManageFinance', 'can_manage_finance', 'bool'],
+    ['canManageSuUsers', 'can_manage_su_users', 'bool'],
   ],
   app_settings: [
     ['value', 'value', 'json'],

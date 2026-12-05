@@ -41,8 +41,8 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
   onEditProperty,
   onRefreshData
 }) => {
-  const { sites, maintenanceRecords, canManageProperties, requestConfirmation, documents: repositoryDocuments } = useApp();
-  const canCRUD = canManageProperties();
+  const { sites, maintenanceRecords, canEditPropertyData, requestConfirmation, documents: repositoryDocuments } = useApp();
+  const canCRUD = canEditPropertyData(property.siteId);
 
   const [activeTab, setActiveTab] = useState('overview');
   const [rooms, setRooms] = useState<PropertyRoom[]>([]);

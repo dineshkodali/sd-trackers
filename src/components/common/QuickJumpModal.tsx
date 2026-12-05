@@ -17,7 +17,6 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({ isOpen, onClose 
     canManageUsers,
     canAccessUsersPage,
     canAccessPropertiesPage,
-    rolePermissions,
     canAccessPage
   } = useApp();
   const [query, setQuery] = useState('');
@@ -64,8 +63,6 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({ isOpen, onClose 
     if (m.id === 'settings') return canManageSettings();
     if (m.id === 'properties') return canAccessPropertiesPage();
     if (m.id === 'users') return canAccessUsersPage();
-    if (m.id === 'audit') return currentUserRole === 'Super Admin' || currentUserRole === 'Admin';
-    if (m.id === 'reports') return rolePermissions[currentUserRole]?.canExportData || canManageSettings();
     return true;
   });
 

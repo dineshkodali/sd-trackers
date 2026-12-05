@@ -30,7 +30,7 @@ import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { belongsToInactiveSite } from '../../config/recordLifecycle';
 
 export const PropertyManagementView: React.FC = () => {
-  const { sites, canAccessAllSites, isSitePermitted, assignedSite, allowedSites, inactiveSiteKeys, canManageProperties, requestConfirmation } = useApp();
+  const { sites, canAccessAllSites, isSitePermitted, assignedSite, allowedSites, inactiveSiteKeys, canManageProperties, canEditPropertyData, requestConfirmation } = useApp();
   const canCRUD = canManageProperties();
 
   const [allProperties, setProperties] = useState<PropertyMaster[]>([]);
@@ -554,7 +554,7 @@ export const PropertyManagementView: React.FC = () => {
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          {canCRUD && (
+                          {canEditPropertyData(prop.siteId) && (
                             <button
                               type="button"
                               onClick={() => { setEditingProperty(prop); setIsFormOpen(true); }}

@@ -61,13 +61,13 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   onRefreshData
 }) => {
   const {
-    sites, welfareChecks, foodSurveys, roomChecks, canManageUsers, requestConfirmation, canAccessPage, dailyRegisterRecords,
+    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
-  const canCRUD = canManageUsers() && !isArchived;
+  const canCRUD = canManageSuUsers() && !isArchived;
 
   const [activeTab, setActiveTab] = useState<string>(initialTab || 'overview');
   const [contact, setContact] = useState<ServiceUserContact | null>(null);

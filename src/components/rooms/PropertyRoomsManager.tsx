@@ -36,8 +36,8 @@ interface Props {
 }
 
 export const PropertyRoomsManager: React.FC<Props> = ({ property, addSignal = 0, onChanged }) => {
-  const { canManageProperties, authProfile, currentUserName, requestConfirmation } = useApp();
-  const canManage = canManageProperties();
+  const { canEditPropertyData, authProfile, currentUserName, requestConfirmation } = useApp();
+  const canManage = canEditPropertyData(property.siteId);
   const actor = authProfile?.name || currentUserName || 'Staff Member';
   const { show, node } = useToast();
   const propertyId = property.id;

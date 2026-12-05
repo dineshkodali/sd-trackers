@@ -136,6 +136,12 @@ export const RolesView: React.FC = () => {
       desc: 'Move completed cases to archive registers or restore previously archived cases',
       category: 'Record & Case Management'
     },
+    {
+      key: 'canManageSuUsers',
+      label: 'SU Users (Service Users Master)',
+      desc: 'Full control of the Service Users Master page: add, edit, move, end placements and delete service users, households and support. On for every role until restricted here',
+      category: 'Record & Case Management'
+    },
     // Visibility & Compliance
     { 
       key: 'canViewAllProperties', 
