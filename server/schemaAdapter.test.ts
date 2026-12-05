@@ -1061,3 +1061,12 @@ test('uploaded files are stored once: not repeated in link columns or the data c
   assert.equal(back.attachments.length, 1);
   assert.equal(back.attachments[0].dataUrl, dataUrl);
 });
+
+test('document tables keep their stored file when read back (fileUrl is not wiped as "no attachments")', async () => {
+  const { fromDatabaseRow } = await import('./schemaAdapter.ts');
+  const url = 'data:application/pdf;base64,JVBERi0xLjQ=';
+  const prop = fromDatabaseRow('property_documents', { id: 'd1', property_id: 'p1', document_type: 'EPC', document_name: 'EPC', file_url: url, data: {}, created_at: '2026-01-01', updated_at: '2026-01-01' });
+  assert.equal(prop.fileUrl, url);
+  const su = fromDatabaseRow('service_user_documents', { id: 'd2', su_id: 's1', document_type: 'ID', document_name: 'ARC', file_url: url, data: { note: 'x' }, created_at: '2026-01-01', updated_at: '2026-01-01' });
+  assert.equal(su.fileUrl, url);
+});

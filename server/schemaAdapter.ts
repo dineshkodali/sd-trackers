@@ -2695,6 +2695,15 @@ function sanitizeRowAttachments(obj: any): any {
 /**
  * Converts a database row back into the rich frontend model.
  */
+/**
+ * Only tables that really carry an attachments list go through sanitizeRowAttachments. That step treats a missing list
+ * as "no files" and blanks fileUrl, which erased the stored file of tables that keep their file directly in file_url
+ * (Property and Service User documents), so their View / Download buttons never appeared.
+ */
+function tableHasAttachmentsList(tableName: string): boolean {
+  return (FIELD_SPECS[tableName] || []).some(([field]) => field === 'attachments') || TABLE_COLUMNS[tableName]?.has('attachments') === true;
+}
+
 export function fromDatabaseRow(tableName: string, row: any): any {
   if (!row || typeof row !== 'object') return row;
 
@@ -2720,12 +2729,12 @@ export function fromDatabaseRow(tableName: string, row: any): any {
         const combined = {
           ...fromData,
           ...typed,
-          attachments: Array.isArray(atts) ? atts : [],
           id: row.id,
           createdAt: fromData.createdAt ?? row.created_at,
           updatedAt: row.updated_at ?? fromData.updatedAt
         };
-        return sanitizeRowAttachments(combined);
+        if (!tableHasAttachmentsList(tableName) && fromData.attachments === undefined && row.attachments === undefined) return combined;
+        return sanitizeRowAttachments({ ...combined, attachments: Array.isArray(atts) ? atts : [] });
       }
       const rowAtts = typeof row.attachments === 'string' && row.attachments.trim().startsWith('[')
         ? (() => { try { return JSON.parse(row.attachments); } catch { return []; } })()
@@ -2754,13 +2763,14 @@ export function fromDatabaseRow(tableName: string, row: any): any {
         obj[field] = coerce(row[column], type);
       }
     }
+    obj.createdAt = row.created_at;
+    obj.updatedAt = row.updated_at;
+    if (!tableHasAttachmentsList(tableName) && row.attachments === undefined) return obj;
     let atts = obj.attachments;
     if (typeof atts === 'string' && atts.trim().startsWith('[')) {
       try { atts = JSON.parse(atts); } catch { atts = []; }
     }
     obj.attachments = Array.isArray(atts) ? atts : [];
-    obj.createdAt = row.created_at;
-    obj.updatedAt = row.updated_at;
     return sanitizeRowAttachments(obj);
   }
 
