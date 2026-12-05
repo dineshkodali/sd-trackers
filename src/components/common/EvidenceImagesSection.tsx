@@ -3,6 +3,7 @@ import { IconCloudUpload as UploadCloud, IconTrash as Trash2, IconX as X, IconPh
 import { RecordAttachment } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { compressImage, IMAGE_ACCEPT } from '../../utils/imageCompress';
+import { useFileDrop } from '../../hooks/useFileDrop';
 
 interface Props {
   /** Heading, e.g. "Before work" - this section never shows pictures from any other section */
@@ -38,7 +39,7 @@ export const EvidenceImagesSection: React.FC<Props> = ({
   const canEdit = !readOnly && !!onChange && !disabled;
   const src = (a: RecordAttachment) => a.url || a.dataUrl || '';
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0 || !onChange) return;
     setError(null);
     const room = maxImages - images.length;
@@ -85,8 +86,18 @@ export const EvidenceImagesSection: React.FC<Props> = ({
     });
   };
 
+  const { dragOver, dropProps } = useFileDrop(files => {
+    const pictures = files.filter(f => f.type.startsWith('image/'));
+    if (pictures.length < files.length) setError('Only pictures can be added here; other files were ignored.');
+    if (pictures.length > 0) void handleFiles(pictures);
+  }, { disabled: !canEdit || busy });
+
   return (
-    <section className="border border-[#e1dfdd] rounded-xs bg-white" aria-label={title}>
+    <section
+      {...(canEdit ? dropProps : {})}
+      className={`border rounded-xs bg-white transition-colors ${dragOver ? 'border-[#0d9488] border-dashed bg-teal-50/40' : 'border-[#e1dfdd]'}`}
+      aria-label={title}
+    >
       <header className="flex items-center justify-between px-3 py-2 border-b border-[#edebe9] bg-[#faf9f8]">
         <h4 className="text-xs font-bold text-[#323130] uppercase tracking-wider flex items-center gap-1.5">
           <ImageIcon className="w-3.5 h-3.5 text-[#0d9488]" aria-hidden="true" />

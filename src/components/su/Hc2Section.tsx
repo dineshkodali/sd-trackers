@@ -3,6 +3,7 @@ import { IconFileText as FileText, IconUpload as Upload, IconTrash as Trash2, Ic
 import { suEnhancementsService, type Hc2Details } from '../../services/suEnhancementsService';
 import { HC2_STATUSES, hc2DisplayStatus } from '../../utils/suEnhancementsLogic';
 import { todayIso } from '../../utils/attendanceLogic';
+import { useFileDrop } from '../../hooks/useFileDrop';
 import { Field, ErrorBanner, Notice, StatusPill, inputCls, primaryBtn, secondaryBtn, dangerBtn, useSuActor, fmtDate } from './suUi';
 
 const toneFor = (s: string) => (s === 'Active' || s === 'Issued' ? 'good' : s === 'Expired' || s === 'Rejected' ? 'bad' : s === 'Renewal due' ? 'warn' : 'neutral') as 'good' | 'bad' | 'warn' | 'neutral';
@@ -59,7 +60,10 @@ export const Hc2Section: React.FC<{ suId: string; readOnly: boolean }> = ({ suId
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (file) await uploadDoc(file);
+  };
+
+  const uploadDoc = async (file: File) => {
     setBusyDoc(true); setError(''); setMessage('');
     const res = await suEnhancementsService.uploadHc2Document(suId, file);
     setBusyDoc(false);

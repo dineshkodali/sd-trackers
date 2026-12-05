@@ -5,7 +5,7 @@ import { PropertyDocument } from '../../types/masterData';
 import { suPropertyDetailsService } from '../../services/suPropertyDetailsService';
 import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { useApp } from '../../context/AppContext';
-import { openStoredDocument } from '../../utils/openStoredDocument';
+import { openStoredDocument, isShareableLink } from '../../utils/openStoredDocument';
 
 interface PropertyDocumentsSectionProps {
   propertyId: string;
@@ -162,14 +162,14 @@ export const PropertyDocumentsSection: React.FC<PropertyDocumentsSectionProps> =
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
-                            <button
+                            {isShareableLink(d.fileUrl) && <button
                               type="button"
                               onClick={() => handleCopyLink(d.fileUrl!)}
                               className="p-1 text-[#605e5c] hover:text-[#0078d4] hover:bg-[#e5f3ff] rounded-xs transition-colors cursor-pointer"
                               title="Copy Link to Share"
                             >
                               <Link2 className="w-3.5 h-3.5" />
-                            </button>
+                            </button>}
                           </>
                         )}
                         {d.source !== 'repository' && (<><button

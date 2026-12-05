@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { IconHeartHandshake as HeartHandshake, IconFileText as FileText, IconCloudUpload as UploadCloud, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconShieldExclamation as ShieldAlert, IconFlame as Flame, IconStethoscope as Stethoscope } from '@tabler/icons-react';
+import { IconHeartHandshake as HeartHandshake, IconFileText as FileText, IconCloudUpload as UploadCloud, IconEye as Eye, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconShieldExclamation as ShieldAlert, IconFlame as Flame, IconStethoscope as Stethoscope } from '@tabler/icons-react';
 import { 
   ServiceUserDocument, 
   DISABILITY_CATEGORY_OPTIONS, 
@@ -11,6 +11,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import { getUserDropdownOptions } from '../../utils/userSelectOptions';
 import { OptionSelect } from '../common/OptionSelect';
+import { useFileDrop } from '../../hooks/useFileDrop';
+import { openStoredDocument } from '../../utils/openStoredDocument';
 
 const BulletListEditor: React.FC<{
   label: string;
@@ -372,10 +374,15 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
   const [docType, setDocType] = React.useState('Identification');
   const [docName, setDocName] = React.useState('');
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const [fileError, setFileError] = React.useState('');
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+  const processFile = (file: File) => {
+    if (file.size > MAX_FILE_BYTES) {
+      setFileError(`"${file.name}" is over 10 MB and was not attached. Please compress it or split it into smaller files.`);
+      return;
+    }
+    setFileError('');
     const reader = new FileReader();
     reader.onload = () => {
       const base64 = reader.result as string;
@@ -391,8 +398,17 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
       setDocName('');
       if (fileInputRef.current) fileInputRef.current.value = '';
     };
+    reader.onerror = () => setFileError(`"${file.name}" could not be read. Please try again.`);
     reader.readAsDataURL(file);
   };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  // Drop one or several files on the upload box; each becomes its own document with the chosen category.
+  const { dragOver, dropProps } = useFileDrop(files => files.forEach(processFile));
 
   const removeNewDoc = (idx: number) => {
     setNewDocs(prev => prev.filter((_, i) => i !== idx));
@@ -401,11 +417,15 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
   return (
     <div className="space-y-4">
       {/* Upload Box */}
-      <div className="p-3.5 bg-[#faf9f8] border border-[#e5e5e5] rounded-xs space-y-3">
+      <div
+        {...dropProps}
+        className={`p-3.5 border rounded-xs space-y-3 transition-colors ${dragOver ? 'bg-teal-50 border-[#0d9488] border-dashed' : 'bg-[#faf9f8] border-[#e5e5e5]'}`}
+      >
         <h4 className="font-bold text-xs text-[#242424] flex items-center gap-1.5 pb-2 border-b border-[#f0f0f0]">
           <FileText className="w-3.5 h-3.5 text-[#0d9488]" />
           <span>Upload Resident Documentation</span>
         </h4>
+        {fileError && <p role="alert" className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-xs px-2 py-1">{fileError}</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -451,6 +471,9 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
             </button>
           </div>
         </div>
+        <p className="text-[11px] text-neutral-500 text-center">
+          {dragOver ? 'Drop the file(s) to attach them' : 'or drag and drop files here'}
+        </p>
       </div>
 
       {/* Newly Attached Files */}
@@ -468,13 +491,24 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
                   <span className="text-[10px] px-1.5 py-0.5 bg-teal-100 text-teal-800 rounded font-medium">{doc.type}</span>
                   <span className="text-[10px] text-neutral-500 truncate max-w-xs">{doc.fileName}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeNewDoc(idx)}
-                  className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openStoredDocument(doc.fileUrl, doc.fileName || doc.name)}
+                    className="p-1 text-teal-700 hover:bg-teal-100 rounded cursor-pointer"
+                    title="View file"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeNewDoc(idx)}
+                    className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer"
+                    title="Remove"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -496,16 +530,28 @@ export const SUDocumentsUploadSection: React.FC<SUDocumentsUploadSectionProps> =
                   <span className="text-[10px] px-1.5 py-0.5 bg-neutral-100 text-neutral-600 rounded">{doc.documentType}</span>
                   <span className="text-[10px] text-neutral-400">Uploaded {doc.createdAt ? doc.createdAt.split('T')[0] : '—'}</span>
                 </div>
-                {onDeleteExistingDoc && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteExistingDoc(doc.id)}
-                    className="p-1 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
-                    title="Remove document"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <div className="flex items-center gap-1">
+                  {doc.fileUrl && (
+                    <button
+                      type="button"
+                      onClick={() => openStoredDocument(doc.fileUrl, doc.documentName)}
+                      className="p-1 text-teal-700 hover:bg-teal-50 rounded cursor-pointer"
+                      title="View file"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {onDeleteExistingDoc && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteExistingDoc(doc.id)}
+                      className="p-1 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
+                      title="Remove document"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

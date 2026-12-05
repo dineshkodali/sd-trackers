@@ -2,6 +2,7 @@ import { canRaiseQuery, canRouteForApproval, decideApproval } from '../../../ser
 import React, { useState, useEffect } from 'react';
 import { IconX as X, IconFileText as FileText, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconScale as Scale, IconCreditCard as CreditCard, IconHistory as History, IconDownload as Download, IconUpload as Upload, IconMessage as MessageSquare, IconAlertTriangle as AlertTriangle, IconClock as Clock, IconExternalLink as ExternalLink, IconPlus as Plus, IconRotate as RotateCcw, IconEdit as Edit3, IconShieldCheck as ShieldCheck, IconEye as Eye, IconTrash as Trash2, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
+import { useFileDrop } from '../../hooks/useFileDrop';
 import { financeService } from '../../services/financeService';
 import type {
   FinanceBill,
@@ -155,6 +156,8 @@ export const FinanceBillDetailModal: React.FC<FinanceBillDetailModalProps> = ({
       });
     }
   }, [isOpen, billId]);
+
+  const { dragOver: uploadDragOver, dropProps: uploadDropProps } = useFileDrop(files => setUploadFile(files[0] || null), { single: true, disabled: isUploading });
 
   if (!isOpen || !billId) return null;
 
@@ -881,7 +884,7 @@ export const FinanceBillDetailModal: React.FC<FinanceBillDetailModalProps> = ({
                     </div>
 
                     {/* Dashed Drop Zone */}
-                    <label className="border-2 border-dashed border-[#8a8886]/40 hover:border-[#0d9488] bg-white rounded-xs p-6 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group">
+                    <label {...uploadDropProps} className={`border-2 border-dashed hover:border-[#0d9488] rounded-xs p-6 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group ${uploadDragOver ? 'border-[#0d9488] bg-teal-50' : 'border-[#8a8886]/40 bg-white'}`}>
                       <Upload className="w-6 h-6 text-neutral-400 group-hover:text-[#0d9488] transition-colors mb-1.5" />
                       <span className="text-xs font-semibold text-[#323130]">
                         {uploadFile ? uploadFile.name : 'Click to select or drop supporting file here'}

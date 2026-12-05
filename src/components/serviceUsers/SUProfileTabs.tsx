@@ -14,7 +14,7 @@ import {
   UnifiedActivityItem 
 } from '../../types/masterData';
 import { SUActivityTimeline } from './SUActivityTimeline';
-import { openStoredDocument } from '../../utils/openStoredDocument';
+import { openStoredDocument, isShareableLink } from '../../utils/openStoredDocument';
 
 export interface SUOverviewTabProps {
   serviceUser: ServiceUserMaster;
@@ -801,7 +801,7 @@ export const SUDocumentsTab: React.FC<SUDocumentsTabProps> = ({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          <button
+                          {isShareableLink(d.fileUrl) && <button
                             type="button"
                             onClick={() => {
                               navigator.clipboard.writeText(d.fileUrl!);
@@ -810,7 +810,7 @@ export const SUDocumentsTab: React.FC<SUDocumentsTabProps> = ({
                             title="Copy Link to Share"
                           >
                             <Link2 className="w-3.5 h-3.5" />
-                          </button>
+                          </button>}
                         </>
                       )}
                       {d.source !== 'repository' && (<button

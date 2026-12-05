@@ -1,23 +1,84 @@
 /**
- * Open a stored document URL safely.
+ * Open a stored document (a data URL saved with the record, or a remote link) safely.
  *
- * The previous viewers wrote the URL into a same-origin popup with
- * document.write, so a crafted fileUrl could inject script that ran with the
- * app's origin (and read the session token). Inline files are now decoded into
- * a Blob of an allow-listed, non-scriptable type; remote files must be http(s).
+ * The previous viewers wrote the URL into a same-origin popup with document.write, so a crafted fileUrl could
+ * inject script that ran with the app's origin (and read the session token). Inline files are decoded into a
+ * Blob and only an allow-listed, non-scriptable type is ever opened in the browser; everything else (Word, Excel,
+ * CSV, unknown types) is downloaded instead, so every file the upload boxes accept can be opened.
  */
-const INLINE_DOCUMENT = /^data:(image\/(?:png|jpe?g|gif|webp)|application\/pdf);base64,([A-Za-z0-9+/=\s]+)$/i;
+const DATA_URL = /^data:([^;,]*)((?:;[^;,]*)*?);base64,([\s\S]*)$/i;
+
+/** Types the browser may render itself. Never HTML, SVG or anything else that can run script. */
+const VIEWABLE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']);
+
+const TYPE_BY_EXTENSION: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  txt: 'text/plain',
+};
+
+function resolveType(declared: string, fileName?: string): string {
+  const mime = declared.trim().toLowerCase().replace('image/jpg', 'image/jpeg');
+  if (VIEWABLE_TYPES.has(mime)) return mime;
+  // Browsers report "" or application/octet-stream for types they do not know; the file name is the better hint.
+  const ext = (fileName || '').split('.').pop()?.toLowerCase() || '';
+  if (!mime || mime === 'application/octet-stream') return TYPE_BY_EXTENSION[ext] || mime || 'application/octet-stream';
+  return mime;
+}
+
+function download(href: string, fileName: string): void {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = fileName;
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function decodeBase64(payload: string): Uint8Array | null {
+  try {
+    const binary = atob(payload.replace(/\s+/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/** True when the value can be opened: a base64 data URL or an http(s) link. */
+export function isOpenableDocument(fileUrl?: string | null): boolean {
+  if (!fileUrl) return false;
+  return DATA_URL.test(fileUrl) || /^https?:\/\//i.test(fileUrl);
+}
+
+/** A short link worth copying: only real http(s) links. A saved file's base64 content is not a shareable link. */
+export function isShareableLink(fileUrl?: string | null): boolean {
+  return !!fileUrl && /^https?:\/\//i.test(fileUrl);
+}
 
 export function openStoredDocument(fileUrl: string | undefined | null, fileName?: string): void {
   if (!fileUrl) return;
 
-  const inline = INLINE_DOCUMENT.exec(fileUrl);
+  const inline = DATA_URL.exec(fileUrl);
   if (inline) {
-    const binary = atob(inline[2].replace(/\s+/g, ''));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: inline[1].toLowerCase() }));
-    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    const bytes = decodeBase64(inline[3]);
+    if (!bytes) return;
+    const type = resolveType(inline[1], fileName);
+    const viewable = VIEWABLE_TYPES.has(type);
+    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: viewable ? type : 'application/octet-stream' }));
+    if (viewable) {
+      const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      // A blocked pop-up must not leave the user with a dead button: save the file instead.
+      if (!opened) download(blobUrl, fileName || 'Document');
+    } else {
+      download(blobUrl, fileName || 'Document');
+    }
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
     return;
   }
@@ -29,10 +90,7 @@ export function openStoredDocument(fileUrl: string | undefined | null, fileName?
     return;
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
-
-  const a = document.createElement('a');
-  a.href = parsed.href;
-  a.download = fileName || 'Document';
-  a.rel = 'noopener noreferrer';
-  a.click();
+  // Open in a new tab: a cross-origin link ignores the download attribute and would replace the app page.
+  const opened = window.open(parsed.href, '_blank', 'noopener,noreferrer');
+  if (!opened) download(parsed.href, fileName || 'Document');
 }

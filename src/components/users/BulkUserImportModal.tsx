@@ -1,3 +1,4 @@
+import { useFileDrop } from '../../hooks/useFileDrop';
 import React, { useState, useRef } from 'react';
 import { IconX as X, IconUpload as Upload, IconFileText as FileText, IconAlertTriangle as AlertTriangle, IconCircleCheck as CheckCircle, IconLoader2 as Loader2, IconDownload as Download } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -29,6 +30,7 @@ export const BulkUserImportModal: React.FC<BulkUserImportModalProps> = ({ isOpen
   const [results, setResults] = useState<{ success: number; failed: number }>({ success: 0, failed: 0 });
   const [importErrors, setImportErrors] = useState<Array<{ email: string; error: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { dragOver, dropProps } = useFileDrop(files => processCsv(files[0]), { single: true });
 
   if (!isOpen) return null;
 
@@ -88,8 +90,15 @@ export const BulkUserImportModal: React.FC<BulkUserImportModalProps> = ({ isOpen
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    processCsv(e.target.files?.[0]);
+  };
+
+  const processCsv = (file?: File) => {
     if (!file) return;
+    if (!/\.csv$/i.test(file.name)) {
+      setErrors(['Please choose a .csv file.']);
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -224,11 +233,11 @@ export const BulkUserImportModal: React.FC<BulkUserImportModalProps> = ({ isOpen
         <div className="p-6 overflow-y-auto flex-1">
           {step === 'upload' && (
             <div className="space-y-6 text-center">
-              <div className="bg-[#f0fdfa] p-6 rounded-xs border border-teal-200">
+              <div {...dropProps} className={`p-6 rounded-xs border transition-colors ${dragOver ? 'bg-teal-100 border-[#0d9488] border-dashed' : 'bg-[#f0fdfa] border-teal-200'}`}>
                 <FileText className="w-12 h-12 text-[#0d9488] mx-auto mb-3" />
                 <h3 className="font-bold text-lg mb-2 text-[#0f766e]">Upload CSV File</h3>
                 <p className="text-sm text-teal-800 mb-4 max-w-md mx-auto">
-                  Upload a CSV file containing user details. Make sure your file matches the required template structure.
+                  Upload a CSV file containing user details, or drag and drop it here. Make sure your file matches the required template structure.
                 </p>
                 <div className="flex items-center justify-center gap-3">
                   <button 

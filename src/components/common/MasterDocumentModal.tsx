@@ -95,8 +95,8 @@ export const MasterDocumentModal: React.FC<MasterDocumentModalProps> = ({
 
   const handleProcessFile = (file: File) => {
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      setErrorMsg('File exceeds 20MB limit. Please upload a smaller file.');
+    if (file.size > 10 * 1024 * 1024) {
+      setErrorMsg('File exceeds the 10MB limit. Please upload a smaller file.');
       return;
     }
     setErrorMsg('');
@@ -262,7 +262,7 @@ export const MasterDocumentModal: React.FC<MasterDocumentModalProps> = ({
                 <div className="space-y-1 py-1">
                   <UploadCloud className="w-7 h-7 mx-auto text-neutral-400" />
                   <p className="text-xs font-semibold text-neutral-700">Click to browse or drag file here</p>
-                  <p className="text-[10px] text-neutral-400">PDF, DOC, DOCX, JPG, PNG up to 20MB</p>
+                  <p className="text-[10px] text-neutral-400">PDF, DOC, DOCX, XLSX, CSV, TXT, JPG, PNG up to 10MB</p>
                 </div>
               )}
             </div>

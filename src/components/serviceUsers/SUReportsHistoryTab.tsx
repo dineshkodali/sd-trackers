@@ -10,6 +10,7 @@
  * 5. Super Admin management: Edit metadata, Archive/Restore, Permanent Delete, and Audit Log inspect.
  */
 
+import { useFileDrop } from '../../hooks/useFileDrop';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   IconFileText as FileText,
@@ -88,6 +89,12 @@ export const SUReportsHistoryTab: React.FC<SUReportsHistoryTabProps> = ({
   const [addCategory, setAddCategory] = useState('Operations');
   const [addFormat, setAddFormat] = useState('docx');
   const [addFile, setAddFile] = useState<File | null>(null);
+  const { dragOver: addDragOver, dropProps: addDropProps } = useFileDrop(files => {
+    const f = files[0];
+    if (!f) return;
+    setAddFile(f);
+    setAddName(prev => prev || f.name.replace(/\.[^/.]+$/, ''));
+  }, { single: true });
   const [addNotes, setAddNotes] = useState('');
   const [savingAdd, setSavingAdd] = useState(false);
 
@@ -1021,18 +1028,24 @@ export const SUReportsHistoryTab: React.FC<SUReportsHistoryTabProps> = ({
                 <label className="block text-[11px] font-bold text-neutral-700 uppercase mb-1">
                   Attach Report File (Optional)
                 </label>
-                <input
-                  type="file"
-                  onChange={e => {
-                    if (e.target.files && e.target.files[0]) {
-                      setAddFile(e.target.files[0]);
-                      if (!addName) {
-                        setAddName(e.target.files[0].name.replace(/\.[^/.]+$/, ''));
+                <div
+                  {...addDropProps}
+                  className={`p-2.5 border-2 border-dashed rounded-xs transition-colors ${addDragOver ? 'border-[#0d9488] bg-teal-50' : 'border-neutral-300 bg-white'}`}
+                >
+                  <input
+                    type="file"
+                    onChange={e => {
+                      if (e.target.files && e.target.files[0]) {
+                        setAddFile(e.target.files[0]);
+                        if (!addName) {
+                          setAddName(e.target.files[0].name.replace(/\.[^/.]+$/, ''));
+                        }
                       }
-                    }
-                  }}
-                  className="w-full text-xs text-neutral-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-xs file:border file:border-neutral-300 file:bg-neutral-50 file:text-xs file:font-semibold hover:file:bg-neutral-100 cursor-pointer"
-                />
+                    }}
+                    className="w-full text-xs text-neutral-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-xs file:border file:border-neutral-300 file:bg-neutral-50 file:text-xs file:font-semibold hover:file:bg-neutral-100 cursor-pointer"
+                  />
+                  <p className="mt-1 text-[10px] text-neutral-500">{addDragOver ? 'Drop the file to attach it' : addFile ? `Selected: ${addFile.name}` : 'or drag and drop a file here'}</p>
+                </div>
               </div>
 
               <div>

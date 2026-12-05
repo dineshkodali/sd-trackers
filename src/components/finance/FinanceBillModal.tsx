@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { isDemoFinanceVendor } from '../../data/demoFinance';
 import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconUpload as Upload, IconFileText as FileText, IconAlertCircle as AlertCircle, IconCircleCheck as CheckCircle2, IconBuilding as Building2, IconLock as Lock, IconLoader2 as Loader2, IconTruck as Truck, IconShieldCheck as ShieldCheck, IconCreditCard as CreditCard, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconBuildingStore as Store } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
+import { useFileDrop } from '../../hooks/useFileDrop';
 import { financeService } from '../../services/financeService';
 import { FinanceSupplierModal } from './FinanceSupplierModal';
 import { ManageableSelect } from '../common/ManageableSelect';
@@ -195,6 +196,16 @@ export const FinanceBillModal: React.FC<FinanceBillModalProps> = ({
     }
     setError(null);
   }, [billToEdit, isOpen, billType, availableProperties, assignedSite]);
+
+  const attachDroppedFiles = (selected: File[]) => {
+    const uploadType = billType === 'delivery_note'
+      ? 'delivery_note'
+      : billType === 'credit_card_expense'
+      ? 'credit_card_receipt'
+      : 'vendor_invoice';
+    setFiles(prev => [...prev, ...selected.map(f => ({ file: f, type: uploadType }))]);
+  };
+  const { dragOver: billDragOver, dropProps: billDropProps } = useFileDrop(attachDroppedFiles, { disabled: isSubmitting });
 
   if (!isOpen) return null;
 
@@ -996,7 +1007,7 @@ export const FinanceBillModal: React.FC<FinanceBillModalProps> = ({
                  'Invoice Document / PDF Scan'} <span className="text-red-500">*</span>
               </label>
 
-              <label className="border-2 border-dashed border-[#8a8886]/40 hover:border-[#0d9488] bg-white rounded-xs p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group">
+              <label {...billDropProps} className={`border-2 border-dashed hover:border-[#0d9488] rounded-xs p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group ${billDragOver ? 'border-[#0d9488] bg-teal-50' : 'border-[#8a8886]/40 bg-white'}`}>
                 <Upload className="w-6 h-6 text-neutral-400 group-hover:text-[#0d9488] transition-colors mb-1" />
                 <span className="text-xs font-semibold text-[#323130]">
                   Click or drag file to attach {billType === 'delivery_note' ? 'delivery note' : billType === 'credit_card_expense' ? 'receipt' : 'invoice'}
