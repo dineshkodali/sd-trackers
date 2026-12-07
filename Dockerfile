@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build Frontend and Server Bundle
 # ==========================================
-FROM node:22-alpine AS builder
+FROM node:25-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -13,7 +13,7 @@ RUN npm run build
 # ==========================================
 # Stage 2: Production Runtime
 # ==========================================
-FROM node:22-alpine AS runner
+FROM node:25-alpine AS runner
 ENV NODE_ENV=production
 WORKDIR /app
 
