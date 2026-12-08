@@ -4721,7 +4721,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const now = new Date().toISOString();
     const newRecord: DailyLaundryRecord = {
       ...data,
-      id: 'dl-' + Date.now(),
+      id: 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       createdAt: now,
       updatedAt: now
     };

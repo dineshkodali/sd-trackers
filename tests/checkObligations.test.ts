@@ -6,14 +6,22 @@ import {
   type CheckInput, type Visit
 } from '../src/utils/checkObligations.ts';
 
-const W = monthWindows('2026-11');
+const TWICE = { ...DEFAULT_CHECK_SETTINGS, checksPerMonth: 2 as const };
+const W = monthWindows('2026-11', TWICE);
 const v = (id: string, date: string, subjectId = 's', by = 'Staff'): Visit => ({ id, subjectId, date, completedBy: by });
 
 /* ----------------------------------------------------------------- the rule itself */
 
-test('two windows a month: 1st-10th and 11th-25th, from settings', () => {
+test('default is one check every 4 weeks: 1st-28th, second window never required', () => {
+  const [a, b] = monthWindows('2026-11');
+  assert.deepEqual([a.period, a.start, a.end, a.deadline], [1, '2026-11-01', '2026-11-28', '2026-11-28']);
+  assert.ok(b.start > b.end);
+  assert.equal(DEFAULT_CHECK_SETTINGS.checksPerMonth, 1);
+});
+
+test('two windows a month (checksPerMonth: 2): 1st-10th and 11th-25th, from settings', () => {
   assert.deepEqual(W.map(w => [w.period, w.start, w.end, w.deadline]), [[1, '2026-11-01', '2026-11-10', '2026-11-10'], [2, '2026-11-11', '2026-11-25', '2026-11-25']]);
-  const custom = monthWindows('2026-02', { ...DEFAULT_CHECK_SETTINGS, firstDeadlineDay: 14, secondDeadlineDay: 27 });
+  const custom = monthWindows('2026-02', { ...TWICE, firstDeadlineDay: 14, secondDeadlineDay: 27 });
   assert.equal(custom[0].deadline, '2026-02-14'); assert.equal(custom[1].start, '2026-02-15'); assert.equal(custom[1].deadline, '2026-02-27');
 });
 
@@ -82,6 +90,7 @@ test('occupancy: enough days in the window, overlaps counted once', () => {
 
 function estate(extra: Partial<CheckInput> = {}): CheckInput {
   return {
+    settings: TWICE,
     sites: [{ id: 'site-1', name: 'Brit Hotel', managerName: 'Pat Manager', leadOfficer: 'Lee Lead' }],
     properties: [{ id: 'p1', propertyName: 'Block A', siteId: 'site-1', propertyManager: 'Staff A' }] as any,
     rooms: [
@@ -314,4 +323,16 @@ test('the filters partition the rows: completed + one done + none done = all', (
   const c = dueCounts(rows);
   assert.equal(c.completed + c.oneDone + c.noneDone, c.total);
   assert.equal(c.due, c.oneDone + c.noneDone);
+});
+
+test('4-weekly default: one obligation per room, due by the 28th, and a visit anywhere in the month satisfies it', () => {
+  const four = estate({ settings: undefined, roomVisits: [v('x', '2026-11-20', 'r401')] });
+  const res = buildObligations(four, '2026-11', 'room', new Date('2026-11-29T12:00:00Z'));
+  const r401 = res.obligations.filter(o => o.roomNumber === '401');
+  assert.equal(r401.length, 1);
+  assert.equal(r401[0].deadline, '2026-11-28');
+  assert.equal(r401[0].status, 'completed');
+  const r402 = res.obligations.filter(o => o.roomNumber === '402');
+  assert.equal(r402.length, 1);
+  assert.equal(r402[0].status, 'overdue');
 });

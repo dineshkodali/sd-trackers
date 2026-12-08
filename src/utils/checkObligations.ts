@@ -1,10 +1,10 @@
 /**
- * Twice-monthly Room Checks and Welfare Checks - the obligation rules (pure, no I/O).
+ * Room Checks and Welfare Checks - the obligation rules (pure, no I/O).
  *
- * Every month a room that is occupied, and every resident who is placed, owes TWO checks:
- *   Check 1 - by the 10th   (window: 1st to 10th)
- *   Check 2 - by the 25th   (window: 11th to 25th)
- * The days come from settings; nothing is hard-coded to 10 and 25. Dates are London calendar dates.
+ * Checks are due every 4 weeks. Each month a room that is occupied, and every resident who is placed, owes ONE check:
+ *   Check 1 - by the 28th   (window: 1st to 28th, i.e. 4 weeks)
+ * `checksPerMonth: 2` restores the old twice-a-month rhythm (by the 10th and by the 25th). The days come from
+ * settings; nothing is hard-coded. Dates are London calendar dates.
  *
  * Each obligation is tracked on its own. A visit satisfies at most one obligation, so two visits in the same window can
  * never both count, and completing the first check does not complete the second.
@@ -23,11 +23,15 @@ export interface CheckSettings {
   /** Day of the month each check is due by (inclusive, end of that day). */
   firstDeadlineDay: number;
   secondDeadlineDay: number;
+  /** 1 = one check every 4 weeks (default), due by `singleDeadlineDay`; 2 = the old two-checks-a-month rhythm. */
+  checksPerMonth: 1 | 2;
+  /** Day of the month the single 4-weekly check is due by (default 28 = four weeks). */
+  singleDeadlineDay: number;
   /** A room / resident owes a check for a window only if they were in place for at least this many days of it. */
   minOccupiedDays: number;
 }
 
-export const DEFAULT_CHECK_SETTINGS: CheckSettings = { firstDeadlineDay: 10, secondDeadlineDay: 25, minOccupiedDays: 3 };
+export const DEFAULT_CHECK_SETTINGS: CheckSettings = { firstDeadlineDay: 10, secondDeadlineDay: 25, checksPerMonth: 1, singleDeadlineDay: 28, minOccupiedDays: 3 };
 
 export function normaliseSettings(input?: Partial<CheckSettings> | null): CheckSettings {
   const d = DEFAULT_CHECK_SETTINGS;
@@ -37,7 +41,10 @@ export function normaliseSettings(input?: Partial<CheckSettings> | null): CheckS
   const f = Number.isInteger(first) && first >= 1 && first <= 27 ? first : d.firstDeadlineDay;
   const s = Number.isInteger(second) && second > f && second <= 28 ? second : (f < d.secondDeadlineDay ? d.secondDeadlineDay : Math.min(28, f + 15));
   const m = Number.isInteger(min) && min >= 1 && min <= 10 ? min : d.minOccupiedDays;
-  return { firstDeadlineDay: f, secondDeadlineDay: s, minOccupiedDays: m };
+  const perMonth: 1 | 2 = Number(input?.checksPerMonth) === 2 ? 2 : 1;
+  const single = Number(input?.singleDeadlineDay);
+  const sd = Number.isInteger(single) && single >= 7 && single <= 28 ? single : d.singleDeadlineDay;
+  return { firstDeadlineDay: f, secondDeadlineDay: s, checksPerMonth: perMonth, singleDeadlineDay: sd, minOccupiedDays: m };
 }
 
 /* ------------------------------------------------------------------ periods */
@@ -59,6 +66,13 @@ export const monthOf = (isoDate: string) => isoDate.slice(0, 7);
 
 export function monthWindows(month: string, settings: CheckSettings = DEFAULT_CHECK_SETTINGS): [CheckWindow, CheckWindow] {
   const d = (day: number) => `${month}-${String(day).padStart(2, '0')}`;
+  if (settings.checksPerMonth !== 2) {
+    // One check every 4 weeks. The second window is empty (start after end) and is never required.
+    return [
+      { period: 1, start: d(1), end: d(settings.singleDeadlineDay), deadline: d(settings.singleDeadlineDay) },
+      { period: 2, start: d(settings.singleDeadlineDay + 1), end: d(settings.singleDeadlineDay), deadline: d(settings.singleDeadlineDay) }
+    ];
+  }
   return [
     { period: 1, start: d(1), end: d(settings.firstDeadlineDay), deadline: d(settings.firstDeadlineDay) },
     { period: 2, start: d(settings.firstDeadlineDay + 1), end: d(settings.secondDeadlineDay), deadline: d(settings.secondDeadlineDay) }
@@ -351,7 +365,7 @@ export function buildObligations(input: CheckInput, month: string, type: CheckTy
     const future = month > monthOf(today);
     const reqs: [boolean, boolean] = future
       ? [false, false]
-      : [occupiedEnough(s.occupancy, windows[0], settings.minOccupiedDays), occupiedEnough(s.occupancy, windows[1], settings.minOccupiedDays)];
+      : [occupiedEnough(s.occupancy, windows[0], settings.minOccupiedDays), settings.checksPerMonth === 2 && occupiedEnough(s.occupancy, windows[1], settings.minOccupiedDays)];
     if (!reqs[0] && !reqs[1]) continue;
 
     const asAt = month === monthOf(today) ? today : lastDayOfMonth(month);

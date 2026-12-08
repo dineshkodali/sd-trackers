@@ -69,6 +69,7 @@ export const CheckObligationsPanel: React.FC<Props> = ({ type, onStart, defaultO
 
   const state = useCheckObligations(type, month, now, open);
   const windows = monthWindows(month, state.result?.settings);
+  const single = (state.result?.settings?.checksPerMonth ?? 1) !== 2;
 
   const allowedNames = useMemo(() => {
     if (canAccessAllSites()) return null;
@@ -119,7 +120,9 @@ export const CheckObligationsPanel: React.FC<Props> = ({ type, onStart, defaultO
       {open && (
         <div className="border-t border-[#e1dfdd]">
           <p className="px-3 py-1.5 text-[11px] text-[#605e5c]">
-            Two checks a month: check 1 by {fmt(windows[0].deadline)}, check 2 by {fmt(windows[1].deadline)}. Each is tracked separately.
+            {single
+              ? <>One check every 4 weeks, due by {fmt(windows[0].deadline)}.</>
+              : <>Two checks a month: check 1 by {fmt(windows[0].deadline)}, check 2 by {fmt(windows[1].deadline)}. Each is tracked separately.</>}
             {type === 'room' ? ' Rooms owe checks while occupied.' : ' Residents owe checks while placed.'} A visit before a deadline counts toward that period; a later one completes the earliest missed check, marked late.
           </p>
           {state.error && <p role="alert" className="px-3 py-2 text-xs text-red-800">{state.error} The figures below are not available.</p>}
@@ -138,13 +141,13 @@ export const CheckObligationsPanel: React.FC<Props> = ({ type, onStart, defaultO
                       <th className="px-2 py-1 font-semibold">Room</th>
                       {type === 'welfare' && <th className="px-2 py-1 font-semibold">Service user</th>}
                       <th className="px-2 py-1 font-semibold">Check 1 (by {fmt(windows[0].deadline).slice(0, 5)})</th>
-                      <th className="px-2 py-1 font-semibold">Check 2 (by {fmt(windows[1].deadline).slice(0, 5)})</th>
+                      {!single && <th className="px-2 py-1 font-semibold">Check 2 (by {fmt(windows[1].deadline).slice(0, 5)})</th>}
                       <th className="px-2 py-1 font-semibold">Responsible</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.length === 0 && (
-                      <tr><td colSpan={type === 'welfare' ? 7 : 6} className="px-3 py-3 text-[#605e5c]">{onlyOpen ? 'Every required check is complete.' : 'No checks were required.'}</td></tr>
+                      <tr><td colSpan={(type === 'welfare' ? 7 : 6) - (single ? 1 : 0)} className="px-3 py-3 text-[#605e5c]">{onlyOpen ? 'Every required check is complete.' : 'No checks were required.'}</td></tr>
                     )}
                     {pg1.rows.map(r => (
                       <tr key={r.subjectKey} className="border-b border-[#f3f2f1]">
@@ -153,7 +156,7 @@ export const CheckObligationsPanel: React.FC<Props> = ({ type, onStart, defaultO
                         <td className="px-2 py-1 align-top">{r.roomNumber || '–'}</td>
                         {type === 'welfare' && <td className="px-2 py-1 align-top">{r.suName}{r.suReference ? <span className="text-[#605e5c]"> · {r.suReference}</span> : null}</td>}
                         <Cell o={r.first} />
-                        <Cell o={r.second} />
+                        {!single && <Cell o={r.second} />}
                         <td className="px-2 py-1 align-top">{r.responsible.name || <span className="text-[#a19f9d]">Not assigned</span>}</td>
                       </tr>
                     ))}

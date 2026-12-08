@@ -30,6 +30,7 @@ import lifecycleRouter from './routes/lifecycle.js';
 import documentBuilderRouter from './routes/documentBuilder.js';
 import reportHistoryRouter from './routes/reportHistory.js';
 import { statusMonitor } from './status/monitor.js';
+import { startReminderScheduler } from './scheduler.js';
 import { runDatabaseMigrations } from './migrate.js';
 import { seedReferenceData } from './seed.js';
 import { invalidateLiveSchema } from './liveSchema.js';
@@ -326,6 +327,9 @@ async function startServer() {
 
     // Start background status probe monitoring immediately
     statusMonitor.start(local);
+
+    // Timed reminder emails (MH complaint due, dispersal day, SDC compliance expiry, GP appointments)
+    startReminderScheduler();
 
     // If Supabase Auth redirects to default Site URL (http://localhost:3000),
     // this lightweight bounce forwarder catches the browser and forwards it to the configured domain

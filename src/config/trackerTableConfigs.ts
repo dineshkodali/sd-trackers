@@ -542,6 +542,10 @@ export const referralsTableConfig: TableColumnConfig<SGReferral>[] = [
 /**
  * 3. VULNERABLE RESIDENTS TRACKER CONFIGURATION
  */
+/** Selections in the Vulnerable SU dropdowns that imply a gender (e.g. pregnancy), so staff do not have to re-enter it. */
+export const impliedGenderForVulnerableSelection = (value: unknown): 'Female' | undefined =>
+  /pregnan|newborn|maternity/i.test(String(value ?? '')) ? 'Female' : undefined;
+
 export const vulnerableTableConfig: TableColumnConfig<VulnerableSU>[] = [
   {
     key: 'site',
@@ -588,6 +592,7 @@ export const vulnerableTableConfig: TableColumnConfig<VulnerableSU>[] = [
     allowQuickAdd: true,
     options: ['Single Adult', 'Family', 'Pregnant Woman', 'Elderly', 'Young Adult (18-21)', 'Medical Need'],
     defaultValue: 'Single Adult',
+    onValueChange: (value) => { const g = impliedGenderForVulnerableSelection(value); return g ? { gender: g } : undefined; },
     section: 'Classification & Vulnerability'
   },
   {
@@ -607,6 +612,7 @@ export const vulnerableTableConfig: TableColumnConfig<VulnerableSU>[] = [
     allowQuickAdd: true,
     options: ['Medical & Physical Disability', 'Mental Health & Wellbeing', 'Elderly / Frail', 'Pregnancy & Newborn', 'Trauma & PTSD', 'Substance Dependency', 'Language & Complex Needs'],
     defaultValue: 'Medical & Physical Disability',
+    onValueChange: (value) => { const g = impliedGenderForVulnerableSelection(value); return g ? { gender: g } : undefined; },
     section: 'Classification & Vulnerability'
   },
   {

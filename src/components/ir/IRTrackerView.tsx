@@ -35,8 +35,24 @@ export const IRTrackerView: React.FC = () => {
     canAccessAllSites,
     isSitePermitted,
     sites,
-    requestConfirmation
+    requestConfirmation,
+    authProfile,
+    currentUserName
   } = useApp();
+  const staffName = authProfile?.name || authProfile?.email?.split('@')[0] || currentUserName || currentUserRole || 'Staff';
+  const stampLog = (data: Partial<IRRecord>, before?: Partial<IRRecord>): Partial<IRRecord> => {
+    const today = new Date().toISOString().slice(0, 10);
+    const out: Partial<IRRecord> = { ...data };
+    if (data.followUp && data.followUp !== (before?.followUp || '')) {
+      out.followUpDate = data.followUpDate && data.followUpDate !== before?.followUpDate ? data.followUpDate : today;
+      out.followUpBy = data.followUpBy && data.followUpBy !== before?.followUpBy ? data.followUpBy : staffName;
+    }
+    if (data.updates && data.updates !== (before?.updates || '')) {
+      out.updatesDate = data.updatesDate && data.updatesDate !== before?.updatesDate ? data.updatesDate : today;
+      out.updatesBy = data.updatesBy && data.updatesBy !== before?.updatesBy ? data.updatesBy : staffName;
+    }
+    return out;
+  };
 
   const {
     columns,
@@ -133,7 +149,8 @@ export const IRTrackerView: React.FC = () => {
     }
   };
 
-  const handleCreateSubmit = (data: Partial<IRRecord>) => {
+  const handleCreateSubmit = (rawData: Partial<IRRecord>) => {
+    const data = stampLog(rawData);
     const chosenSite = data.site || (assignedSite && assignedSite !== 'All Sites' ? assignedSite : (allowedSites[0] || 'Brit Hotel'));
     if (!canAccessAllSites() && !isSitePermitted(chosenSite, 'all')) {
       alert(`You do not have permission to add records for site: ${chosenSite}`);
@@ -157,8 +174,9 @@ export const IRTrackerView: React.FC = () => {
     setIsCreateModalOpen(false);
   };
 
-  const handleEditSubmit = (data: Partial<IRRecord>) => {
+  const handleEditSubmit = (rawData: Partial<IRRecord>) => {
     if (!editingRecord) return;
+    const data = stampLog(rawData, editingRecord);
     updateIRRecord(editingRecord.id, {
       ...editingRecord,
       ...data,

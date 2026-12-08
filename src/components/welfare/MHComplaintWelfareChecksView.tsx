@@ -24,6 +24,10 @@ const mhExportColumns: ExportColumnOption[] = [
   { id: 'portOrNassRef', label: 'Port / NASS Reference' },
   { id: 'mhTicketRef', label: 'MH Ticket Reference' },
   { id: 'complaintCategory', label: 'Category' },
+  { id: 'receivedDate', label: 'Received Date' },
+  { id: 'dueDate', label: 'Due Date' },
+  { id: 'closedDate', label: 'Closed Date' },
+  { id: 'responsiblePerson', label: 'Responsible Person' },
   { id: 'complaintDetails', label: 'Complaint Summary / Details' },
   { id: 'actionTaken', label: 'Action Taken & Interventions' },
   { id: 'status', label: 'Status' },
@@ -452,6 +456,11 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
             portOrNassRef: data.portOrNassRef || '',
             mhTicketRef: data.mhTicketRef || '',
             complaintCategory: data.complaintCategory || 'Facilities / Rooms',
+            receivedDate: data.receivedDate || data.date || new Date().toISOString().slice(0, 10),
+            dueDate: data.dueDate || '',
+            closedDate: data.closedDate || (['Resolved', 'Closed'].includes(String(data.status)) ? new Date().toISOString().slice(0, 10) : ''),
+            responsiblePerson: data.responsiblePerson || '',
+            responsibleEmail: data.responsibleEmail || '',
             complaintDetails: data.complaintDetails || '',
             actionTaken: data.actionTaken || '',
             status: data.status || 'Open',
@@ -473,9 +482,11 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
         isEdit={true}
         onSave={(data) => {
           if (!editingRecord) return;
+          const closing = String(data.status) === 'Closed' && !(data.closedDate || editingRecord.closedDate);
           updateMHComplaintWelfareRecord(editingRecord.id, {
             ...editingRecord,
-            ...data
+            ...data,
+            ...(closing ? { closedDate: new Date().toISOString().slice(0, 10) } : {})
           });
           setEditingRecord(null);
         }}

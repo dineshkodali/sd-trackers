@@ -440,7 +440,7 @@ export const WelfareChecksView: React.FC = () => {
       const isC1 = r.first?.status === 'completed' || r.first?.status === 'completed_late';
       const isC2 = r.second?.status === 'completed' || r.second?.status === 'completed_late';
       const count = (isC1 ? 1 : 0) + (isC2 ? 1 : 0);
-      const freq = `${count}/2`;
+      const freq = `${count}/${(r.first ? 1 : 0) + (r.second ? 1 : 0) || 1}`;
       const statusText = r.overall === 'complete' ? 'Completed' : (r.first?.status === 'overdue' || r.second?.status === 'overdue' ? 'Due (overdue)' : 'Due');
       const c1Text = isC1 ? `Done ${fmt(r.first?.visitDate)}` : (r.first?.status === 'overdue' ? `Overdue (${r.first?.daysLate ?? 1}d late)` : `Due by ${fmt(windows[0].deadline)}`);
       const c2Text = isC2 ? `Done ${fmt(r.second?.visitDate)}` : (r.second?.status === 'overdue' ? `Overdue (${r.second?.daysLate ?? 1}d late)` : `Due by ${fmt(windows[1].deadline)}`);
@@ -638,23 +638,24 @@ export const WelfareChecksView: React.FC = () => {
     const isC1 = row.first?.status === 'completed' || row.first?.status === 'completed_late';
     const isC2 = row.second?.status === 'completed' || row.second?.status === 'completed_late';
     const count = (isC1 ? 1 : 0) + (isC2 ? 1 : 0);
-    if (count === 2) {
+    const needed = (row.first ? 1 : 0) + (row.second ? 1 : 0) || 1;
+    if (count >= needed) {
       return (
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-          2/2 ✓
+          {count}/{needed} ✓
         </span>
       );
     }
     if (count === 1) {
       return (
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-          1/2
+          {count}/{needed}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-neutral-100 text-neutral-700 border border-neutral-200">
-        0/2
+        0/{needed}
       </span>
     );
   };
@@ -697,10 +698,10 @@ export const WelfareChecksView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold text-[#242424] tracking-tight">Welfare Checks &amp; Monthly Compliance</h1>
                 <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-teal-50 text-[#0d9488] border border-teal-200 rounded-xs">
-                  Twice-Monthly Check Schedule (10th &amp; 25th)
+                  4-Weekly Check Schedule (due by the 28th)
                 </span>
               </div>
-              <p className="text-xs text-neutral-500 mt-0.5">Monthly resident safeguarding &amp; welfare checks per service user (Check 1 by the 10th, Check 2 by the 25th).</p>
+              <p className="text-xs text-neutral-500 mt-0.5">Monthly resident safeguarding &amp; welfare checks per service user (one check every 4 weeks, due by the 28th).</p>
             </div>
           </div>
 
@@ -827,10 +828,10 @@ export const WelfareChecksView: React.FC = () => {
                 className="w-full px-2.5 py-1.5 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs focus:bg-white focus:border-[#0d9488] outline-hidden transition-all cursor-pointer"
               >
                 <option value="all">All Statuses</option>
-                <option value="completed">Completed (2/2)</option>
-                <option value="pending">Due (0/2 or 1/2)</option>
-                <option value="one_done">Due · 1 of 2 done</option>
-                <option value="none_done">Due · none done (0/2)</option>
+                <option value="completed">Completed</option>
+                <option value="pending">Due</option>
+                <option value="one_done">Due · part done</option>
+                <option value="none_done">Due · none done</option>
                 <option value="overdue">Overdue Action</option>
               </select>
             ) : (
@@ -863,7 +864,7 @@ export const WelfareChecksView: React.FC = () => {
 
           <div className="bg-emerald-50/50 border border-emerald-200 rounded-xs p-2.5 flex flex-col justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> Completed (2/2)
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> Completed
             </span>
             <div className="flex items-baseline justify-between mt-0.5">
               <span className="text-xl font-bold text-emerald-800 tabular-nums">{complianceKpis.completed}</span>
@@ -873,14 +874,14 @@ export const WelfareChecksView: React.FC = () => {
 
           <div className="bg-amber-50/50 border border-amber-200 rounded-xs p-2.5 flex flex-col justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600" /> Due · 1 of 2 done
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-600" /> Due · part done
             </span>
             <div className="text-xl font-bold text-amber-800 tabular-nums mt-0.5">{complianceKpis.inProgress}</div>
           </div>
 
           <div className="bg-[#faf9f8] border border-[#edebe9] rounded-xs p-2.5 flex flex-col justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#605e5c] flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" /> Due · none done (0/2)
+              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" /> Due · none done
             </span>
             <div className="text-xl font-bold text-[#605e5c] tabular-nums mt-0.5">{complianceKpis.notStarted}</div>
           </div>
@@ -931,7 +932,7 @@ export const WelfareChecksView: React.FC = () => {
                   : 'text-[#605e5c] hover:bg-[#f3f2f1]'
               }`}
             >
-              Completed 2/2 ({complianceKpis.completed})
+              Completed ({complianceKpis.completed})
             </button>
             <button
               type="button"
@@ -1821,7 +1822,7 @@ export const WelfareChecksView: React.FC = () => {
                   </div>
 
                   <span className="text-[11px] text-neutral-500 hidden sm:inline-block">
-                    Twice-Monthly Schedule • 10th &amp; 25th
+                    4-Weekly Schedule • due by the 28th
                   </span>
                 </div>
               )}

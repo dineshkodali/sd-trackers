@@ -64,6 +64,12 @@ export const APP_PAGES_REGISTRY: AppModulePage[] = [
     description: 'Historical archive of resolved behavioral incidents.'
   },
   {
+    id: 'spcd',
+    title: 'SPCD Tracker',
+    category: 'Safeguarding',
+    description: 'Special Pest Control & Decontamination logs and resolution statuses.'
+  },
+  {
     id: 'welfareChecks',
     title: 'Welfare Checks',
     category: 'Safeguarding',
@@ -112,12 +118,6 @@ export const APP_PAGES_REGISTRY: AppModulePage[] = [
     title: 'Maintenance Tracker',
     category: 'Facilities & Welfare',
     description: 'Property defect reports, emergency CAT 1 hazards, and contractor remediation.'
-  },
-  {
-    id: 'spcd',
-    title: 'SPCD Tracker',
-    category: 'Facilities & Welfare',
-    description: 'Special Pest Control & Decontamination logs and resolution statuses.'
   },
   {
     id: 'irTracker',

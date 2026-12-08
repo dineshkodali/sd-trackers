@@ -824,6 +824,12 @@ export const DEFAULT_FIELD_OPTIONS: CustomFieldOption[] = [
   { id: 'opt-mhc-6', category: 'mhComplaintCategories', label: 'Staff Conduct & Communication', value: 'Staff Conduct & Communication', color: 'rose', description: 'Staff communication or treatment complaint', isActive: true, isSystem: true, order: 6 },
   { id: 'opt-mhc-7', category: 'mhComplaintCategories', label: 'Other Migrant Help Issue', value: 'Other Issue', color: 'slate', description: 'Other statutory Migrant Help escalation', isActive: true, isSystem: true, order: 7 },
 
+  { id: 'opt-mhc-8', category: 'mhComplaintCategories', label: 'MH Complaint', value: 'MH Complaint', color: 'rose', description: 'Complaint raised through Migrant Help', isActive: true, isSystem: true, order: 8 },
+  { id: 'opt-mhc-9', category: 'mhComplaintCategories', label: 'Request for Assistance', value: 'Request for Assistance', color: 'blue', description: 'Request for assistance (RFA)', isActive: true, isSystem: true, order: 9 },
+  { id: 'opt-mhc-10', category: 'mhComplaintCategories', label: 'Feedback', value: 'Feedback', color: 'emerald', description: 'Resident or stakeholder feedback', isActive: true, isSystem: true, order: 10 },
+  { id: 'opt-mhc-11', category: 'mhComplaintCategories', label: 'AIRE', value: 'AIRE', color: 'purple', description: 'AIRE contract matter', isActive: true, isSystem: true, order: 11 },
+  { id: 'opt-mhc-12', category: 'mhComplaintCategories', label: 'Escalations', value: 'Escalations', color: 'amber', description: 'Escalated complaint', isActive: true, isSystem: true, order: 12 },
+
   // 50. MH-Complaint Statuses
   { id: 'opt-mhs-1', category: 'mhComplaintStatuses', label: 'Open', value: 'Open', color: 'red', description: 'Newly logged Migrant Help complaint awaiting action', isActive: true, isSystem: true, order: 1 },
   { id: 'opt-mhs-2', category: 'mhComplaintStatuses', label: 'Under Review', value: 'Under Review', color: 'amber', description: 'Investigation or remedy in progress by site team', isActive: true, isSystem: true, order: 2 },

@@ -489,7 +489,7 @@ export const FoodSurveysView: React.FC = () => {
                   <td colSpan={visibleColumns.length + 1} className="py-12 text-center text-neutral-400">
                     <Soup className="w-8 h-8 mx-auto mb-2 text-neutral-300 opacity-60" />
                     <p className="font-medium text-xs">No food surveys recorded yet</p>
-                    <p className="text-[11px] mt-0.5">Click "New Food Survey" to input a weekly meal review.</p>
+                    <p className="text-[11px] mt-0.5">Click "New Food Survey" to input a meal review (surveys are due every 4 weeks).</p>
                   </td>
                 </tr>
               ) : (
@@ -558,7 +558,7 @@ export const FoodSurveysView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Soup className="w-5 h-5 text-emerald-600" />
                 <div>
-                  <h2 className="text-sm font-bold text-[#242424]">{isEditing ? 'Edit Food Survey' : 'Record Weekly Food Survey'}</h2>
+                  <h2 className="text-sm font-bold text-[#242424]">{isEditing ? 'Edit Food Survey' : 'Record Food Survey (4-weekly)'}</h2>
                 </div>
               </div>
               <button

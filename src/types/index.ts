@@ -731,6 +731,12 @@ export interface IRRecord {
   ct2ndReview?: string; // CT 2nd review
   submittedToCrh?: string; // Submitted to CRH
   witnesses?: string; // Witnesses (Security, Welfare, Managers, SUs, etc.)
+  followUp?: string; // Actions taken after the initial incident / report
+  followUpDate?: string;
+  followUpBy?: string;
+  updates?: string; // Further developments
+  updatesDate?: string;
+  updatesBy?: string;
   attachments?: RecordAttachment[];
   attachmentUrl?: string;
   attachment_url?: string;
@@ -1343,6 +1349,11 @@ export interface MHComplaintWelfareRecord {
   portOrNassRef: string;
   mhTicketRef: string;
   complaintCategory?: string;
+  receivedDate?: string;
+  dueDate?: string;
+  closedDate?: string;
+  responsiblePerson?: string;
+  responsibleEmail?: string;
   complaintDetails: string;
   actionTaken?: string;
   status: 'Open' | 'Under Review' | 'Escalated' | 'Resolved' | 'Closed' | string;
