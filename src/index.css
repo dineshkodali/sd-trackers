@@ -209,7 +209,7 @@ body { overscroll-behavior-y: none; }
   table[data-stack] > tbody > tr:not([data-open]) > td[data-extra] { display: none; }
   table[data-stack] > tbody > tr[data-more] { cursor: pointer; }
   table[data-stack] > tbody > tr[data-more]::after {
-    content: "Show more details BE";
+    content: "Show more details ▾";
     display: block;
     padding: 0.35rem 0 0.15rem;
     text-align: center;
@@ -217,7 +217,7 @@ body { overscroll-behavior-y: none; }
     font-weight: 600;
     color: #0f766e;
   }
-  table[data-stack] > tbody > tr[data-more][data-open]::after { content: "Show less B4"; }
+  table[data-stack] > tbody > tr[data-more][data-open]::after { content: "Show less ▴"; }
   table[data-stack] > tfoot { display: block; }
 
   /* Pages that fill the screen with a table: let the cards grow naturally */
