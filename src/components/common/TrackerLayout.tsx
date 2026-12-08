@@ -68,19 +68,19 @@ export const TrackerHeader: React.FC<{
   filters?: React.ReactNode;
   filtersClassName?: string;
 }> = ({ icon, title, countLabel, description, actions, tabs, summary, notice, filters, filtersClassName }) => (
-  <div className="bg-white border border-[#e5e5e5] rounded-xs p-4 shadow-2xs">
+  <div className="bg-white border border-[#e5e5e5] rounded-xs p-3 sm:p-4 shadow-2xs">
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 bg-teal-50 border border-teal-200 text-[#0d9488] rounded-xs">{icon}</div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-bold text-[#242424] tracking-tight">{title}</h1>
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="p-2 sm:p-2.5 shrink-0 bg-teal-50 border border-teal-200 text-[#0d9488] rounded-xs">{icon}</div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-sm sm:text-base font-bold text-[#242424] tracking-tight">{title}</h1>
             {countLabel && <span className="text-xs bg-[#f0fdfa] text-[#0f766e] font-semibold px-2 py-0.5 rounded-xs border border-[#99f6e4]">{countLabel}</span>}
           </div>
-          <p className="text-xs text-neutral-500">{description}</p>
+          <p className="text-xs text-neutral-500 line-clamp-2 sm:line-clamp-none">{description}</p>
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap sm:justify-end sm:whitespace-nowrap shrink-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap sm:justify-end sm:whitespace-nowrap shrink-0 [&>*]:max-sm:flex-1">{actions}</div>}
     </div>
     {tabs}
     {summary}
@@ -123,7 +123,7 @@ export const TablePanel: React.FC<{
   onRetry?: () => void;
   errorTitle?: string;
 }> = ({ children, totalItems, page, pageSize, onPage, onPageSize, error, onRetry, errorTitle }) => (
-  <div className="bg-white border border-[#e5e5e5] rounded-xs overflow-hidden shadow-2xs min-h-[520px] lg:min-h-[calc(100vh-270px)] flex flex-col justify-between">
+  <div className="bg-white border border-[#e5e5e5] rounded-xs overflow-hidden shadow-2xs min-h-[260px] md:min-h-[520px] lg:min-h-[calc(100vh-270px)] flex flex-col justify-between">
     {error ? (
       <div className="flex-1 p-8 text-center">
         <AlertCircle className="w-6 h-6 text-red-500 mx-auto mb-2" />

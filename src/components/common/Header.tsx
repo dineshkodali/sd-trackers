@@ -199,9 +199,9 @@ export const Header: React.FC = () => {
   const isSuperAdminUser = authProfile?.role === 'Super Admin' || (!authProfile && currentUserRole === 'Super Admin');
 
   return (
-    <header className="h-16 shrink-0 bg-white border-b border-[#e1dfdd] px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+    <header className="h-14 sm:h-16 shrink-0 bg-white border-b border-[#e1dfdd] px-2.5 sm:px-4 md:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-xs safe-top">
       {/* Brand area with Hamburger Menu for Mobile & Tablet */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
         <button
           id="btn-mobile-menu-toggle"
           onClick={() => setIsMobileSidebarOpen(prev => !prev)}
@@ -215,14 +215,14 @@ export const Header: React.FC = () => {
         <Logo size="sm" />
         <div className="h-5 w-[1px] bg-[#e1dfdd] hidden md:block" />
         <div className="hidden sm:flex items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold text-[#242424] truncate max-w-[160px] md:max-w-[280px] lg:max-w-[360px]">
+          <span className="text-xs font-semibold text-[#242424] truncate max-w-[140px] md:max-w-[280px] lg:max-w-[360px]">
             {getPageTitle(activePage)}
           </span>
         </div>
       </div>
 
       {/* Right controls */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
         {/* Assigned Property Selector: Switchable for Admins, GMs & RMs, or multi-site staff; Strictly Locked for single-site staff */}
         {(!canAccessAllSites() && (allowedSites || []).length <= 1) ? (
           <div 
@@ -233,7 +233,7 @@ export const Header: React.FC = () => {
             <Building2 className="w-3.5 h-3.5 text-[#0d9488]" />
             <span className="hidden sm:inline text-[#605e5c]">Property:</span>
             <span className="font-bold">{assignedSite || ((allowedSites && allowedSites[0]) || 'Brit Hotel')}</span>
-            <span className="flex items-center gap-0.5 text-[9px] text-amber-700 font-semibold bg-amber-50 px-1 py-0.2 rounded border border-amber-200 ml-1">
+            <span className="hidden sm:flex items-center gap-0.5 text-[9px] text-amber-700 font-semibold bg-amber-50 px-1 py-0.2 rounded border border-amber-200 ml-1">
               <Lock className="w-2.5 h-2.5 text-amber-700" /> Locked
             </span>
           </div>
@@ -242,11 +242,11 @@ export const Header: React.FC = () => {
             <button
               id="btn-header-property-selector"
               onClick={() => setShowPropertyMenu(!showPropertyMenu)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold bg-[#f0fdfa] hover:bg-[#ccfbf1] text-[#0f766e] border border-[#99f6e4] rounded-xs transition-colors cursor-pointer shadow-xs"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-xs font-semibold bg-[#f0fdfa] hover:bg-[#ccfbf1] text-[#0f766e] border border-[#99f6e4] rounded-xs transition-colors cursor-pointer shadow-xs"
               title="Click to switch property view"
             >
               <Building2 className="w-3.5 h-3.5 text-[#0d9488] shrink-0" />
-              <span className="truncate max-w-[130px] sm:max-w-[220px]">
+              <span className="truncate max-w-[84px] min-[400px]:max-w-[120px] sm:max-w-[220px]">
                 {assignedSite === 'All Sites' || assignedSite === 'all' || !assignedSite
                   ? (currentUserRole === 'Super Admin' || currentUserRole === 'Admin' || canAccessAllSites()
                       ? `All Properties (${sites.length} Hotels)`
@@ -259,7 +259,7 @@ export const Header: React.FC = () => {
             {showPropertyMenu && (
               <div
                 id="property-dropdown-menu"
-                className="absolute right-0 mt-1 w-72 sm:w-80 bg-white border border-[#e1dfdd] shadow-2xl rounded-xs p-1.5 z-40 text-xs animate-in fade-in zoom-in-95 duration-100 max-h-[75vh] flex flex-col"
+                className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-80 bg-white border border-[#e1dfdd] shadow-2xl rounded-xs p-1.5 z-40 text-xs animate-in fade-in zoom-in-95 duration-100 max-h-[75vh] flex flex-col"
               >
                 <div className="px-2.5 py-1.5 text-[11px] font-bold text-[#797775] uppercase tracking-wider border-b border-[#edebe9] mb-1 flex items-center justify-between">
                   <span>Switch Active Property</span>
@@ -375,14 +375,14 @@ export const Header: React.FC = () => {
               title="Super Admin: Switch Active Role Preview"
             >
               <Shield className="w-3.5 h-3.5 text-[#0d9488]" />
-              <span className="truncate max-w-[110px] sm:max-w-none">{currentUserRole}</span>
+              <span className="hidden sm:inline truncate sm:max-w-none">{currentUserRole}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#605e5c]" />
             </button>
 
             {showRoleMenu && (
               <div 
                 id="role-dropdown-menu"
-                className="absolute right-0 mt-1 w-72 bg-white border border-[#e1dfdd] shadow-xl rounded-xs p-1.5 z-40 text-xs"
+                className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-72 max-h-[80vh] overflow-y-auto bg-white border border-[#e1dfdd] shadow-xl rounded-xs p-1.5 z-40 text-xs"
               >
                 <div className="px-2 py-1.5 text-[11px] font-bold text-[#797775] uppercase tracking-wider border-b border-[#edebe9] mb-1">
                   Switch Role Preview
@@ -426,7 +426,7 @@ export const Header: React.FC = () => {
             title={`Assigned Operational Role: ${currentUserRole}`}
           >
             <Shield className="w-3.5 h-3.5 text-[#0d9488]" />
-            <span className="truncate max-w-[110px] sm:max-w-none">{currentUserRole}</span>
+            <span className="hidden sm:inline truncate sm:max-w-none">{currentUserRole}</span>
           </div>
         )}
 
@@ -456,7 +456,7 @@ export const Header: React.FC = () => {
           {showNotifications && (
             <div 
               id="notifications-flyout"
-              className="absolute right-0 mt-1 w-80 sm:w-[420px] bg-white border border-[#e1dfdd] shadow-2xl rounded-xs z-40 overflow-hidden flex flex-col max-h-[85vh]"
+              className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-[420px] bg-white border border-[#e1dfdd] shadow-2xl rounded-xs z-40 overflow-hidden flex flex-col max-h-[85vh]"
             >
               {/* Role-Customized Header */}
               <div className="p-3.5 bg-[#f8f9fa] border-b border-[#e1dfdd] flex items-start justify-between gap-2">
@@ -669,7 +669,7 @@ export const Header: React.FC = () => {
           {showProfile && (
             <div 
               id="profile-dropdown-menu"
-              className="absolute right-0 mt-1 w-72 bg-white border border-[#e1dfdd] shadow-xl rounded-xs p-3 z-40 text-xs"
+              className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-72 max-h-[85vh] overflow-y-auto bg-white border border-[#e1dfdd] shadow-xl rounded-xs p-3 z-40 text-xs"
             >
               <div className="border-b border-[#edebe9] pb-2.5 mb-2.5">
                 <div className="font-semibold text-sm text-[#242424]">{currentUserName}</div>

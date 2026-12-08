@@ -117,3 +117,95 @@ samp {
 .tabler-icon {
   stroke-width: 1.75;
 }
+
+/* ==========================================================================
+   Responsive shell: phones (< 768px) and tablets (768px - 1023px)
+   ========================================================================== */
+
+html, body { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+body { overscroll-behavior-y: none; }
+
+/* Notched phones: keep fixed bars clear of the status bar / home indicator */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+@media (max-width: 767px) {
+  /* 16px inputs stop iOS from zooming the page when a field is focused */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+
+  /* Modals use the full phone width and sit at the bottom like a sheet instead of a small floating box */
+  .fixed.inset-0 > [role="dialog"] {
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: 94dvh !important;
+    border-radius: 8px 8px 0 0 !important;
+  }
+  .fixed.inset-0:has(> [role="dialog"]) { padding: 0 !important; align-items: flex-end !important; }
+
+  /* ---- Tables become compact cards (see useResponsiveTables) ---- */
+  table[data-stack] { display: block; width: 100% !important; min-width: 0 !important; border-collapse: separate; }
+  table[data-stack] > thead { display: none; }
+  table[data-stack] > tbody { display: block; padding: 0.5rem; }
+  table[data-stack] > tbody > tr {
+    display: block;
+    margin-bottom: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    background: #fff;
+    border: 1px solid #e1dfdd !important;
+    border-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  }
+  table[data-stack] > tbody > tr > td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 0.3rem 0 !important;
+    border: 0 !important;
+    text-align: right;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    position: static !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+  table[data-stack] > tbody > tr > td + td { border-top: 1px dashed #f0efeb !important; }
+  table[data-stack] > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 34%;
+    max-width: 38%;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #8a8886;
+  }
+  table[data-stack] > tbody > tr > td[data-label=""]::before { display: none; }
+  /* The first real column is the card title (Service User / name) */
+  table[data-stack] > tbody > tr > td:first-child:not([data-cell]) { font-weight: 600; color: #242424; }
+  /* Merged cells (empty state, loading, expanded details) stay plain blocks */
+  table[data-stack] > tbody > tr > td[colspan] { display: block; text-align: center; }
+  table[data-stack] > tbody > tr > td:not([data-label]) { display: block; text-align: left; }
+  /* Row checkbox sits in the card's top-left corner */
+  table[data-stack] > tbody > tr > td[data-cell="select"] { justify-content: flex-start; padding-bottom: 0 !important; }
+  /* View / edit / delete stay together at the bottom of the card, easy to tap */
+  table[data-stack] > tbody > tr > td[data-cell="actions"] {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+    padding-top: 0.5rem !important;
+    border-top: 1px solid #edebe9 !important;
+  }
+  table[data-stack] > tbody > tr > td[data-cell="actions"]::before { display: none; }
+  table[data-stack] > tbody > tr > td[data-cell="actions"] button,
+  table[data-stack] > tbody > tr > td[data-cell="actions"] a { min-width: 36px; min-height: 36px; }
+  table[data-stack] > tfoot { display: block; }
+
+  /* Pages that fill the screen with a table: let the cards grow naturally */
+  .overflow-x-auto:has(> table[data-stack]) { overflow-x: visible; }
+}

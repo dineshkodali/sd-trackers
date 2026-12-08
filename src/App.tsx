@@ -7,6 +7,8 @@ import { useState, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
+import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { useResponsiveTables } from './hooks/useResponsiveTables';
 import { ConfirmationModal } from './components/common/ConfirmationModal';
 import { SessionLockModal } from './components/common/SessionLockModal';
 import { DashboardView } from './components/dashboard/DashboardView';
@@ -96,6 +98,8 @@ function AppLayout() {
     setIsPasswordRecoveryMode
   } = useApp();
   const [isQuickJumpOpen, setIsQuickJumpOpen] = useState(false);
+  // Phones: turn wide tables into compact cards (see index.css)
+  useResponsiveTables();
 
   const checkIsResetOrRecovery = () => {
     if (typeof window === 'undefined') return false;
@@ -360,7 +364,7 @@ function AppLayout() {
   };
 
   return (
-    <div className="h-screen bg-[#f3f2f1] text-[#242424] flex flex-col font-sans antialiased overflow-hidden">
+    <div className="h-dvh bg-[#f3f2f1] text-[#242424] flex flex-col font-sans antialiased overflow-hidden">
       {/* Top Application Header - Sticky and fixed */}
       <Header />
 
@@ -370,7 +374,7 @@ function AppLayout() {
         <Sidebar />
 
         {/* Viewport Content Area - Dedicated scrolling container */}
-        <main className={`flex-1 overflow-y-auto h-full ${
+        <main className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden h-full pb-20 lg:pb-0 ${
           activePage.startsWith('finance')
             ? 'p-2.5 sm:p-4 md:p-6 w-full max-w-none'
             : 'p-2.5 sm:p-4 md:p-6 lg:p-8 max-w-[1700px] mx-auto w-full'
@@ -388,6 +392,9 @@ function AppLayout() {
           </ErrorBoundary>
         </main>
       </div>
+
+      {/* Fixed bottom navigation for phones and tablets */}
+      <MobileBottomNav />
 
       {/* Global CRUD Confirmation Modal */}
       <ConfirmationModal />

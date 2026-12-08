@@ -1,5 +1,5 @@
 import { taskForUser } from '../../../server/financeWorkflow';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IconCompass as Compass, IconFolderHeart as FolderHeart, IconFolder as FolderArchive, IconHeartHandshake as HeartHandshake, IconAlertTriangle as AlertTriangle, IconWaveSine as Waves, IconSoup as Soup, IconAlarm as Siren, IconFolderLock as FolderLock, IconHelmet as HardHat, IconFileText as ScrollText, IconCloudUpload as CloudUpload, IconFingerprint as Fingerprint, IconBuildingBank as Landmark, IconUsersGroup as UsersRound, IconKey as KeyRound, IconAdjustmentsHorizontal as SlidersHorizontal, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconMessageDots as MessageSquareQuote, IconFilter as ListFilter, IconBus as Bus, IconShieldCheck as ShieldCheck, IconStethoscope as Stethoscope, IconUserCheck as UserCheck, IconPlaneDeparture as PlaneTakeoff, IconBook as BookOpen, IconHeartHandshake as HandHeart, IconBellRinging as BellRing, IconReceipt as Receipt, IconCreditCard as CreditCard, IconTruck as Truck, IconScale as Scale, IconBuilding as Building2, IconClipboardList as ClipboardList, IconTrash as Trash2, IconX as X, IconFilePlus as FilePlus, IconTool as Wrench, IconSparkles as Sparkles, IconShieldExclamation as ShieldAlert, IconToolsKitchen2 as Utensils, IconAccessible as Accessibility, IconCalendarCheck as CalendarCheck } from '@tabler/icons-react';
 
 import { useApp } from '../../context/AppContext';
@@ -32,7 +32,7 @@ const NavItem: React.FC<NavItemProps> = ({
       id={id}
       type="button"
       onClick={() => onClick(page)}
-      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xs transition-all text-left cursor-pointer ${
+      className={`w-full flex items-center justify-between px-2.5 py-2.5 lg:py-1.5 rounded-xs transition-all text-left cursor-pointer ${
         active ? 'bg-[#0d9488] text-white font-medium shadow-xs' : 'text-[#333333] hover:bg-[#f0efeb]'
       }`}
     >
@@ -121,6 +121,19 @@ export const Sidebar: React.FC = () => {
     vulnerable: false,
     challenging: false
   });
+
+  // Phone/tablet drawer: Escape closes it, and the page behind does not scroll while it is open
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsMobileSidebarOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobileSidebarOpen, setIsMobileSidebarOpen]);
 
   const toggleGroup = (key: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -217,7 +230,7 @@ export const Sidebar: React.FC = () => {
         id="main-app-sidebar"
         className={`bg-[#fbfbfa] border-r border-[#e5e5e5] flex flex-col shrink-0 h-full select-none transition-transform duration-300 ease-in-out
           fixed top-0 bottom-0 left-0 z-50 w-72 max-w-[85vw] shadow-2xl
-          lg:static lg:top-auto lg:bottom-auto lg:left-auto lg:z-20 lg:w-64 lg:shadow-none lg:translate-x-0
+          lg:static lg:top-auto lg:bottom-auto lg:left-auto lg:z-20 lg:w-64 lg:shadow-none lg:translate-x-0 safe-top
           ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
@@ -510,4 +523,6 @@ export const Sidebar: React.FC = () => {
 
         </nav>
       </aside>
-   
+    </>
+  );
+};
