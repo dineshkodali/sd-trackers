@@ -8,7 +8,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
-import { useResponsiveTables } from './hooks/useResponsiveTables';
 import { ConfirmationModal } from './components/common/ConfirmationModal';
 import { SessionLockModal } from './components/common/SessionLockModal';
 import { DashboardView } from './components/dashboard/DashboardView';
@@ -98,8 +97,6 @@ function AppLayout() {
     setIsPasswordRecoveryMode
   } = useApp();
   const [isQuickJumpOpen, setIsQuickJumpOpen] = useState(false);
-  // Phones: turn wide tables into compact cards (see index.css)
-  useResponsiveTables();
 
   const checkIsResetOrRecovery = () => {
     if (typeof window === 'undefined') return false;
