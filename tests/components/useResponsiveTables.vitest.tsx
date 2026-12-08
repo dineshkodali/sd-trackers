@@ -39,4 +39,15 @@ describe('labelTable', () => {
     labelTable(wide);
     expect(wide.hasAttribute('data-stack')).toBe(false);
   });
+
+  it('hides the serial number and folds columns beyond the first four', () => {
+    const t = build(`<table><thead><tr><th>S.No.</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Actions</th></tr></thead>
+      <tbody><tr><td>1</td><td>a</td><td>b</td><td>c</td><td>d</td><td>e</td><td></td></tr></tbody></table>`);
+    labelTable(t);
+    const cells = t.querySelectorAll('tbody td');
+    expect(cells[0].getAttribute('data-cell')).toBe('serial');
+    expect(cells[4].hasAttribute('data-extra')).toBe(false);
+    expect(cells[5].hasAttribute('data-extra')).toBe(true);
+    expect(t.querySelector('tbody tr')!.hasAttribute('data-more')).toBe(true);
+  });
 });

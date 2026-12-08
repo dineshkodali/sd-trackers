@@ -12,6 +12,9 @@ import { useEffect } from 'react';
  * and scroll sideways). Tables with merged headings or very many columns are left alone automatically.
  */
 const MAX_STACK_COLUMNS = 16;
+/** Columns shown on a phone card before "Show more details". */
+const CARD_FIELDS = 4;
+const SERIAL = /^(s\.?\s?no\.?|sr\.?\s?no\.?|#)$/i;
 
 const textOf = (el: Element) => (el.textContent || '').replace(/\s+/g, ' ').trim();
 
@@ -33,12 +36,22 @@ export function labelTable(table: HTMLTableElement): void {
       const cells = Array.from(row.cells);
       // Empty / loading / expanded-detail rows use one merged cell: leave it as a plain block.
       if (cells.length !== ths.length) continue;
+      let shown = 0;
+      let hasExtra = false;
       cells.forEach((td, i) => {
         const label = labels[i] || '';
         if (td.getAttribute('data-label') !== label) td.setAttribute('data-label', label);
-        const kind = i === actionsIndex ? 'actions' : (i === 0 && !label ? 'select' : '');
-        if (kind && td.getAttribute('data-cell') !== kind) td.setAttribute('data-cell', kind);
+        const kind = i === actionsIndex ? 'actions'
+          : (i === 0 && !label ? 'select'
+          : (SERIAL.test(label) ? 'serial' : ''));
+        if (kind) { if (td.getAttribute('data-cell') !== kind) td.setAttribute('data-cell', kind); return; }
+        // Simple card: the first few columns show; the rest open with "Show more details".
+        shown += 1;
+        const extra = shown > CARD_FIELDS;
+        if (extra) hasExtra = true;
+        if (extra !== td.hasAttribute('data-extra')) td.toggleAttribute('data-extra', extra);
       });
+      if (hasExtra !== row.hasAttribute('data-more')) row.toggleAttribute('data-more', hasExtra);
     }
   }
 }
@@ -49,6 +62,15 @@ export function labelAllTables(root: ParentNode = document): void {
 
 export function useResponsiveTables(): void {
   useEffect(() => {
+    // Tapping a card (outside its buttons and links) expands or collapses the extra details.
+    const onClick = (e: MouseEvent) => {
+      if (!window.matchMedia('(max-width: 767px)').matches) return;
+      const target = e.target as HTMLElement;
+      if (target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
+      const row = target.closest('table[data-stack] > tbody > tr[data-more]');
+      if (row) row.toggleAttribute('data-open');
+    };
+    document.addEventListener('click', onClick);
     let frame = 0;
     const schedule = () => {
       if (frame) return;
@@ -62,6 +84,7 @@ export function useResponsiveTables(): void {
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
+      document.removeEventListener('click', onClick);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
