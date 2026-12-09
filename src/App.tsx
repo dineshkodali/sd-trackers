@@ -9,7 +9,6 @@ import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { ConfirmationModal } from './components/common/ConfirmationModal';
-import { SessionLockModal } from './components/common/SessionLockModal';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { OperationsDashboardView } from './components/operations/OperationsDashboardView';
 import { ReferralsView } from './components/referrals/ReferralsView';
@@ -395,7 +394,6 @@ function AppLayout() {
 
       {/* Global CRUD Confirmation Modal */}
       <ConfirmationModal />
-      <SessionLockModal />
       <QuickJumpModal isOpen={isQuickJumpOpen} onClose={() => setIsQuickJumpOpen(false)} />
       <DiagnosticInspectorModal isOpen={diagnosticModalOpen} onClose={() => setDiagnosticModalOpen(false)} />
     </div>

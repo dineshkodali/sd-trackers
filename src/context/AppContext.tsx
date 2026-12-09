@@ -1690,7 +1690,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsSessionLocked(false);
     setSessionLockReason('');
     addAuditEntry('SETTINGS_UPDATE', 'Settings', 'Session Logout', 'System', `User session signed out (${reason})`);
-    setAuthError(`Session signed out: ${reason}`);
     logout();
   }, [addAuditEntry, logout]);
 
@@ -1737,7 +1736,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsSessionLocked(false);
         setSessionLockReason('');
         addAuditEntry('SETTINGS_UPDATE', 'Settings', 'Auto-Logout Triggered', 'System', `User session automatically signed out due to ${settings.autoLogoutMinutes} minutes of inactivity.`);
-        setAuthError(`Your session has timed out due to ${settings.autoLogoutMinutes} minutes of inactivity. Please sign in again.`);
         logout();
       }
     }, 1000);
