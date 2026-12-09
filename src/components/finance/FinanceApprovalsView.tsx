@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconFileCheck as FileCheck, IconSearch as Search, IconRotate as RotateCcw, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconBuilding as Building2, IconClock as Clock } from '@tabler/icons-react';
@@ -166,6 +167,7 @@ export const FinanceApprovalsView: React.FC = () => {
   }, [bills]);
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(bills);
     if (scope === 'filtered') return filteredBills;
     if (scope === 'custom' && startDate && endDate) {
       return bills.filter(b => b.billDate >= startDate && b.billDate <= endDate);
@@ -349,6 +351,7 @@ export const FinanceApprovalsView: React.FC = () => {
               filteredRecordCount={filteredBills.length}
               defaultOrientation="landscape"
               availableColumns={approvalExportColumns}
+              records={bills}
               onExport={handlePerformExport}
             />
           </div>

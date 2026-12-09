@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { 
@@ -338,12 +339,12 @@ export const ServiceUsersView: React.FC = () => {
   // Base columns + every other saved field on the records (full record data)
   const suExportColumns = buildFullExportColumns(filteredUsers, suExportColumnsBase);
 
-  const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[] }) => {
+  const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[]; scope?: string }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? suExportColumns.filter(c => options.selectedColumns?.includes(c.id))
       : suExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = filteredUsers.map(u => {
+    const rows = pickExportRecords(options.scope, filteredUsers).map(u => {
       const plc = activePlacementMap.get(u.id);
       const prop = plc ? propMap.get(plc.propertyId) : null;
       const rm = plc ? roomMap.get(plc.roomId) : null;
@@ -473,6 +474,8 @@ export const ServiceUsersView: React.FC = () => {
               filteredRecordCount={filteredUsers.length}
               defaultOrientation="landscape"
               availableColumns={suExportColumns}
+
+              records={filteredUsers}
               onExport={handlePerformExport}
             />
 

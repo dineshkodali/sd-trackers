@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconCreditCard as CreditCard, IconPlus as Plus, IconSearch as Search, IconRotate as RotateCcw, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconEdit as Edit3, IconTrash as Trash2, IconCopy as Copy, IconCheck as Check, IconBuilding as Building2, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconSend as Send, IconClock as Clock, IconBuildingStore as Store } from '@tabler/icons-react';
@@ -234,6 +235,7 @@ export const CreditCardBillsView: React.FC = () => {
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(bills);
     if (scope === 'filtered') return filteredBills;
     if (scope === 'custom' && startDate && endDate) {
       return bills.filter(b => b.billDate >= startDate && b.billDate <= endDate);
@@ -458,6 +460,7 @@ export const CreditCardBillsView: React.FC = () => {
               filteredRecordCount={filteredBills.length}
               defaultOrientation="landscape"
               availableColumns={creditCardExportColumns}
+              records={bills}
               onExport={handlePerformExport}
             />
 

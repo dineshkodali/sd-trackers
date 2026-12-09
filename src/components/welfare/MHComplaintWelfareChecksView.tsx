@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconShieldExclamation as ShieldAlert, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -174,7 +175,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const raw = sortedRecords;
+    const raw = pickExportRecords(opts.scope, sortedRecords);
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
       ? fullMhExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : fullMhExportColumns;
@@ -220,6 +221,8 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
               moduleName="MH-Complaint Welfare"
               onExport={handleExport}
               availableColumns={fullMhExportColumns}
+
+              records={sortedRecords}
               totalRecordCount={sortedRecords.length}
               filteredRecordCount={sortedRecords.length}
             />

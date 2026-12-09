@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { isDemoFinanceVendor } from '../../data/demoFinance';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
@@ -257,6 +258,7 @@ export const DeliveryNotesView: React.FC = () => {
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(bills);
     if (scope === 'filtered') return filteredBills;
     if (scope === 'custom' && startDate && endDate) {
       return bills.filter(b => b.billDate >= startDate && b.billDate <= endDate);
@@ -474,6 +476,7 @@ export const DeliveryNotesView: React.FC = () => {
               filteredRecordCount={filteredBills.length}
               defaultOrientation="landscape"
               availableColumns={deliveryNoteExportColumns}
+              records={bills}
               onExport={handlePerformExport}
               buttonVariant="toolbar"
             />

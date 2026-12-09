@@ -17,6 +17,7 @@ interface ExportDropdownProps {
   defaultOrientation?: ExportOrientation;
   dateRangeRecordCount?: (startDate: string, endDate: string) => number;
   availableColumns?: ExportColumnOption[];
+  records?: any[];
   getPreviewData?: (options: {
     scope: ExportScope;
     startDate?: string;
@@ -46,6 +47,7 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
   defaultOrientation = 'landscape',
   dateRangeRecordCount,
   availableColumns,
+  records,
   getPreviewData,
   onExport,
   className = '',
@@ -169,6 +171,7 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
         filteredRecordCount={filteredRecordCount}
         dateRangeRecordCount={dateRangeRecordCount}
         availableColumns={availableColumns}
+        records={records}
         getPreviewData={getPreviewData}
         onExport={onExport}
       />

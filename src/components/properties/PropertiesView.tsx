@@ -1,4 +1,5 @@
 import { useRoomOccupancy } from '../../hooks/useRoomOccupancy';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { formatOccupancy } from '../../utils/roomManagementLogic';
 import React, { useState, useMemo } from 'react';
@@ -249,6 +250,7 @@ export const PropertiesView: React.FC = () => {
   };
 
   const getExportDataForScope = (scope: ExportScope) => {
+    if (scope === 'selected') return filterBySelectedExportIds(visibleProperties);
     return scope === 'filtered' ? sortedProperties : visibleProperties;
   };
 
@@ -610,6 +612,7 @@ export const PropertiesView: React.FC = () => {
               filteredRecordCount={sortedProperties.length}
               defaultOrientation="landscape"
               availableColumns={propertyExportColumns}
+              records={visibleProperties}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />
@@ -1083,6 +1086,7 @@ export const PropertiesView: React.FC = () => {
         totalRecordCount={visibleProperties.length}
         filteredRecordCount={sortedProperties.length}
         availableColumns={propertyExportColumns}
+        records={visibleProperties}
         getPreviewData={getExportPreviewData}
         onExport={handlePerformExport}
       />

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -203,7 +204,8 @@ export const DocumentsView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = documents;
-    if (scope === 'filtered') sourceData = sortedData;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedData;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = documents.filter(d => d.uploadDate >= startDate && d.uploadDate <= endDate);
     }
@@ -356,6 +358,7 @@ export const DocumentsView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={documentsExportColumns}
+              records={documents}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

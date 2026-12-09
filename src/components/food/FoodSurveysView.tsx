@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import React, { useState, useMemo, useEffect } from 'react';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
@@ -263,12 +264,13 @@ export const FoodSurveysView: React.FC = () => {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
+    scope?: string;
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? fullFoodSurveyExportColumns.filter(c => options.selectedColumns?.includes(c.id))
       : fullFoodSurveyExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = filteredRecords.map(r => cols.map(c => {
+    const rows = pickExportRecords(options.scope, filteredRecords).map(r => cols.map(c => {
       const full = resolveExportValue(r, c.id);
       if (full !== undefined) return full;
       if (c.id === 'createdAt') return r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-GB') : '';
@@ -394,6 +396,7 @@ export const FoodSurveysView: React.FC = () => {
               totalRecordCount={accessibleRecords.length}
               filteredRecordCount={filteredRecords.length}
               availableColumns={fullFoodSurveyExportColumns}
+              records={filteredRecords}
               onExport={handlePerformExport}
             />
 

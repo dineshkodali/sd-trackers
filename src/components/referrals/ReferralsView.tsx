@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit3, IconArchive as Archive, IconRotate as RotateCcw, IconTrash as Trash2, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconFolderHeart as FolderHeart, IconSearch as Search } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -229,6 +230,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(allDataset);
     if (scope === 'filtered') return sortedData;
     if (scope === 'custom' && startDate && endDate) {
       return allDataset.filter(r => r.dateReferred >= startDate && r.dateReferred <= endDate);
@@ -532,6 +534,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={referralExportColumns}
+              records={allDataset}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />
@@ -887,6 +890,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
         filteredRecordCount={sortedData.length}
         dateRangeRecordCount={calculateDateRangeCount}
         availableColumns={referralExportColumns}
+        records={allDataset}
         getPreviewData={getExportPreviewData}
         onExport={handlePerformExport}
       />

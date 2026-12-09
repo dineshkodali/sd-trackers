@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -220,7 +221,8 @@ export const SDComplianceTrackerView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = complianceRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = complianceRecords.filter(c => {
         const d = c.issuedDate || c.expiryDate || '';
@@ -380,6 +382,7 @@ export const SDComplianceTrackerView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={complianceExportColumns}
+              records={complianceRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />

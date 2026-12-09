@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { describeRecord, setExportSelectedIds } from '../../utils/exportSelection';
 import { IconX as X, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconCalendar as Calendar, IconDownload as Download, IconStack2 as Layers, IconFilter as Filter, IconCheck as Check, IconClock as Clock, IconMaximize as Maximize2, IconMinimize as Minimize2, IconFilter as ListFilter, IconEye as Eye, IconSettings2 as Settings2, IconTable as Table, IconArrowRight as ArrowRight, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 
 export type ExportFormat = 'pdf' | 'csv';
-export type ExportScope = 'filtered' | 'all' | 'custom';
+export type ExportScope = 'filtered' | 'all' | 'custom' | 'selected';
 export type ExportOrientation = 'portrait' | 'landscape';
 
 export interface ExportColumnOption {
@@ -22,6 +23,8 @@ export interface ExportModalProps {
   filteredRecordCount: number;
   dateRangeRecordCount?: (startDate: string, endDate: string) => number;
   availableColumns?: ExportColumnOption[];
+  /** When given, an "Individual records" scope lets the user tick specific records to export. */
+  records?: any[];
   getPreviewData?: (options: {
     scope: ExportScope;
     startDate?: string;
@@ -52,6 +55,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   filteredRecordCount,
   dateRangeRecordCount,
   availableColumns,
+  records,
   getPreviewData,
   onExport
 }) => {
@@ -60,6 +64,31 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [orientation, setOrientation] = useState<ExportOrientation>(defaultOrientation);
   const [scope, setScope] = useState<ExportScope>('filtered');
   const [isCompact, setIsCompact] = useState<boolean>(false);
+  const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([]);
+  const [recordSearch, setRecordSearch] = useState('');
+
+  // Fresh pick each time the dialog opens
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedRecordIds([]);
+      setRecordSearch('');
+    }
+  }, [isOpen]);
+
+  const recordOptions = useMemo(
+    () =>
+      (records || [])
+        .filter(r => r && r.id !== undefined && r.id !== null)
+        .map(r => ({ id: String(r.id), ...describeRecord(r) })),
+    [records]
+  );
+  const visibleRecordOptions = useMemo(() => {
+    const q = recordSearch.trim().toLowerCase();
+    const list = q ? recordOptions.filter(o => `${o.title} ${o.detail}`.toLowerCase().includes(q)) : recordOptions;
+    return list.slice(0, 300);
+  }, [recordOptions, recordSearch]);
+  const toggleRecord = (id: string) =>
+    setSelectedRecordIds(prev => (prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]));
   
   // Custom date range defaults to last 30 days
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -98,6 +127,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   // Compute preview data if callback provided
   const previewData = useMemo(() => {
     if (!isOpen || !getPreviewData) return null;
+    setExportSelectedIds(selectedRecordIds);
     try {
       return getPreviewData({
         scope,
@@ -110,7 +140,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     } catch {
       return null;
     }
-  }, [isOpen, getPreviewData, scope, startDate, endDate, availableColumns, selectedColumnIds, orientation, isCompact]);
+  }, [isOpen, getPreviewData, scope, startDate, endDate, availableColumns, selectedColumnIds, orientation, isCompact, selectedRecordIds]);
 
   if (!isOpen) return null;
 
@@ -167,6 +197,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const calculatedCount = () => {
     if (scope === 'all') return totalRecordCount;
     if (scope === 'filtered') return filteredRecordCount;
+    if (scope === 'selected') return selectedRecordIds.length;
     if (scope === 'custom') {
       if (dateRangeRecordCount) {
         return dateRangeRecordCount(startDate, endDate);
@@ -179,6 +210,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const countToExport = calculatedCount();
 
   const handleDownload = () => {
+    setExportSelectedIds(selectedRecordIds);
     onExport({
       format,
       scope,
@@ -636,6 +668,97 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       )}
                     </div>
                   </label>
+
+                  {/* Option: Individual records */}
+                  {recordOptions.length > 0 && (
+                    <div
+                      className={`p-2.5 border rounded-xs transition-all ${
+                        scope === 'selected' ? 'border-[#0d9488] bg-[#f0f6fc]' : 'border-[#edebe9] bg-white hover:bg-[#faf9f8]'
+                      }`}
+                    >
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="exportScope"
+                          value="selected"
+                          checked={scope === 'selected'}
+                          onChange={() => setScope('selected')}
+                          className="mt-0.5 text-[#0d9488] focus:ring-[#0d9488]"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-[#242424] flex items-center gap-1.5">
+                              <Check className="w-3.5 h-3.5 text-[#0d9488]" />
+                              Individual Records
+                            </span>
+                            {scope === 'selected' && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.2 bg-teal-50 text-teal-900 border border-teal-200 rounded">
+                                {selectedRecordIds.length} selected
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#605e5c] mt-0.5">
+                            Tick one or more specific records to export just those.
+                          </p>
+                        </div>
+                      </label>
+
+                      {scope === 'selected' && (
+                        <div className="mt-3 pt-2.5 border-t border-[#d2e3f3] space-y-2">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={recordSearch}
+                              onChange={e => setRecordSearch(e.target.value)}
+                              placeholder="Search records..."
+                              className="flex-1 p-1.5 border border-[#8a8886] rounded-xs bg-white text-[#323130]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedRecordIds(prev => Array.from(new Set([...prev, ...visibleRecordOptions.map(o => o.id)])))
+                              }
+                              className="px-2 py-1 bg-white border border-[#c7dbe6] hover:bg-[#f0fdfa] text-[10px] rounded font-semibold text-[#0f766e] whitespace-nowrap"
+                            >
+                              Select shown
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRecordIds([])}
+                              className="px-2 py-1 bg-white border border-[#c7dbe6] hover:bg-[#f0fdfa] text-[10px] rounded font-semibold text-[#0f766e]"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <div className="max-h-48 overflow-y-auto border border-[#edebe9] rounded-xs bg-white divide-y divide-[#f3f2f1]">
+                            {visibleRecordOptions.length === 0 ? (
+                              <div className="p-3 text-center text-[#605e5c]">No matching records.</div>
+                            ) : (
+                              visibleRecordOptions.map(o => (
+                                <label key={o.id} className="flex items-start gap-2 px-2 py-1.5 cursor-pointer hover:bg-[#faf9f8]">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedRecordIds.includes(o.id)}
+                                    onChange={() => toggleRecord(o.id)}
+                                    className="mt-0.5 rounded text-[#0d9488] focus:ring-[#0d9488]"
+                                  />
+                                  <span className="min-w-0">
+                                    <span className="block font-semibold text-[#242424] break-words">{o.title}</span>
+                                    {o.detail && <span className="block text-[10.5px] text-[#605e5c] break-words">{o.detail}</span>}
+                                  </span>
+                                </label>
+                              ))
+                            )}
+                          </div>
+                          {recordOptions.length > visibleRecordOptions.length && (
+                            <p className="text-[10px] text-[#605e5c]">
+                              Showing first {visibleRecordOptions.length} — use search to find others.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -648,7 +771,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     <div className="text-[11px] text-[#605e5c]">
                       Format: <strong>{format.toUpperCase()}</strong> • Layout: <strong>{orientation}</strong> • Density:{' '}
                       <strong>{isCompact ? 'Compact' : 'Standard'}</strong> • Scope:{' '}
-                      <strong>{scope === 'all' ? 'All Records' : scope === 'filtered' ? 'Current Filter' : `${startDate} - ${endDate}`}</strong>
+                      <strong>{scope === 'all' ? 'All Records' : scope === 'filtered' ? 'Current Filter' : scope === 'selected' ? `${selectedRecordIds.length} selected record(s)` : `${startDate} - ${endDate}`}</strong>
                       {availableColumns && (
                         <span> • Fields: <strong>{selectedColumnIds.length}/{availableColumns.length}</strong></span>
                       )}
@@ -782,7 +905,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <button
               type="button"
               onClick={handleDownload}
-              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white rounded-xs shadow-xs transition-colors ${
+              disabled={scope === 'selected' && selectedRecordIds.length === 0}
+              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white rounded-xs shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 format === 'pdf' ? 'bg-[#7f6000] hover:bg-[#684f00]' : 'bg-[#107c10] hover:bg-[#0e6b0e]'
               }`}
             >

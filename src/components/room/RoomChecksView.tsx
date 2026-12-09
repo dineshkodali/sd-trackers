@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import React, { useState, useMemo, useEffect } from 'react';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconBuilding as Building2, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertOctagon as AlertOctagon, IconClock as Clock, IconUser as User, IconMessage as MessageSquare, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconArrowsSort as ArrowUpDown, IconLock as Lock } from '@tabler/icons-react';
@@ -482,12 +483,13 @@ export const RoomChecksView: React.FC = () => {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
+    scope?: string;
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? fullRoomExportColumns.filter(c => options.selectedColumns?.includes(c.id))
       : fullRoomExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = filteredRecords.map(r => cols.map(c => {
+    const rows = pickExportRecords(options.scope, filteredRecords).map(r => cols.map(c => {
       if (c.id === 'inspectionDate') return r.inspectionDate ? new Date(r.inspectionDate).toLocaleDateString('en-GB') : '';
       const full = resolveExportValue(r, c.id);
       if (full !== undefined) return full;
@@ -738,6 +740,8 @@ export const RoomChecksView: React.FC = () => {
                 totalRecordCount={accessibleRecords.length}
                 filteredRecordCount={filteredRecords.length}
                 availableColumns={fullRoomExportColumns}
+
+                records={filteredRecords}
                 onExport={handlePerformExport}
               />
             )}

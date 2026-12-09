@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit3, IconArchive as Archive, IconRotate as RotateCcw, IconTrash as Trash2, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconHeartHandshake as HeartHandshake, IconSearch as Search } from '@tabler/icons-react';
@@ -200,6 +201,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(allDataset);
     if (scope === 'filtered') return sortedData;
     if (scope === 'custom' && startDate && endDate) {
       return allDataset.filter(v => v.reviewDate >= startDate && v.reviewDate <= endDate);
@@ -496,6 +498,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={vulnerableExportColumns}
+              records={allDataset}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />
@@ -821,6 +824,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
         filteredRecordCount={sortedData.length}
         dateRangeRecordCount={calculateDateRangeCount}
         availableColumns={vulnerableExportColumns}
+        records={allDataset}
         getPreviewData={getExportPreviewData}
         onExport={handlePerformExport}
       />

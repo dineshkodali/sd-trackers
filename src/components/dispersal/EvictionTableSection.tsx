@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconUserMinus as UserMinus, IconSend as Send, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -174,6 +175,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(evictionRecords);
     if (scope === 'filtered') return sortedRecords;
     if (scope === 'custom' && startDate && endDate) {
       return evictionRecords.filter(d => {
@@ -322,6 +324,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={evictionExportColumns}
+              records={evictionRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconMessageReport as MessageSquareWarning, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAlertCircle as AlertCircle, IconCalendar as Calendar, IconClock as Clock, IconUser as User, IconBuilding as Building2, IconCircleCheck as CheckCircle2, IconX as X, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -284,7 +285,7 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const rawData = scope === 'all' ? sortedRecords : paginatedData;
+    const rawData = scope === 'selected' ? filterBySelectedExportIds(sortedRecords) : scope === 'all' ? sortedRecords : paginatedData;
     const activeCols = selectedColumns && selectedColumns.length > 0 
       ? feedbackExportColumns.filter(c => selectedColumns.includes(c.id))
       : feedbackExportColumns;
@@ -337,6 +338,7 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
               totalRecordCount={transportFeedbackRecords.length}
               filteredRecordCount={filteredRecords.length}
               availableColumns={feedbackExportColumns}
+              records={sortedRecords}
               onExport={handleExport}
               buttonVariant="toolbar"
             />

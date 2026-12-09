@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import React, { useState, useMemo, useEffect } from 'react';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconHeartHandshake as HeartHandshake, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconShieldExclamation as ShieldAlert, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconBuilding as Building2, IconUser as User, IconActivity as Activity, IconStethoscope as Stethoscope, IconHome as Home, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconArrowsSort as ArrowUpDown, IconLock as Lock, IconAlertOctagon as AlertOctagon, IconAlertTriangle as AlertTriangle, IconClock as Clock } from '@tabler/icons-react';
@@ -406,12 +407,13 @@ export const WelfareChecksView: React.FC = () => {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
+    scope?: string;
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? fullWelfareExportColumns.filter(c => options.selectedColumns?.includes(c.id))
       : fullWelfareExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = filteredRecords.map(r => cols.map(c => {
+    const rows = pickExportRecords(options.scope, filteredRecords).map(r => cols.map(c => {
       const full = resolveExportValue(r, c.id);
       if (full !== undefined) return full;
       if (c.id === 'checkDatetime') return r.checkDatetime ? new Date(r.checkDatetime).toLocaleString('en-GB') : '';
@@ -744,6 +746,8 @@ export const WelfareChecksView: React.FC = () => {
                 totalRecordCount={accessibleRecords.length}
                 filteredRecordCount={filteredRecords.length}
                 availableColumns={fullWelfareExportColumns}
+
+                records={filteredRecords}
                 onExport={handlePerformExport}
               />
             )}

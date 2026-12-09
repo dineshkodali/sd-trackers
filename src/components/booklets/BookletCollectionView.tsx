@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -219,7 +220,8 @@ export const BookletCollectionView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = bookletRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = bookletRecords.filter(b => {
         const d = (b as any).createdAt ? (b as any).createdAt.slice(0, 10) : '';
@@ -374,6 +376,7 @@ export const BookletCollectionView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={bookletExportColumns}
+              records={bookletRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

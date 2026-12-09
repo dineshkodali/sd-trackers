@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -176,7 +177,8 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = gpAppointmentRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = gpAppointmentRecords.filter(g => {
         const d = g.appointmentDate || '';
@@ -330,6 +332,7 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={gpExportColumns}
+              records={gpAppointmentRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import React, { useState, useMemo, useEffect } from 'react';
 import { IconToolsKitchen2 as Utensils, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconEye as Eye, IconCircleCheck as CheckCircle2, IconInbox as Inbox, IconDatabase as Database, IconCheck as Check, IconRotate as RotateCcw, IconCoffee as Coffee, IconSoup as Soup, IconBookmarkPlus as BookmarkPlus } from '@tabler/icons-react';
@@ -328,7 +329,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
     orientation: ExportOrientation;
     selectedColumns?: string[];
   }) => {
-    const raw = filteredReports;
+    const raw = pickExportRecords(opts.scope, filteredReports);
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
       ? foodConsumptionExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : foodConsumptionExportColumns;
@@ -371,7 +372,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
     orientation: ExportOrientation;
     selectedColumns?: string[];
   }) => {
-    const raw = filteredBoxRequests;
+    const raw = pickExportRecords(opts.scope, filteredBoxRequests);
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
       ? foodBoxExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : foodBoxExportColumns;
@@ -433,6 +434,8 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
                   moduleName="Food Consumption Reports"
                   onExport={handleExportReports}
                   availableColumns={foodConsumptionExportColumns}
+
+                  records={filteredReports}
                   totalRecordCount={foodConsumptionReports.length}
                   filteredRecordCount={filteredReports.length}
                 />
@@ -455,6 +458,8 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
                   moduleName="Food Box Requests"
                   onExport={handleExportBoxes}
                   availableColumns={foodBoxExportColumns}
+
+                  records={filteredBoxRequests}
                   totalRecordCount={foodBoxRequests.length}
                   filteredRecordCount={filteredBoxRequests.length}
                 />

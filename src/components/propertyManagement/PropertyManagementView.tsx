@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconEye as Eye, IconEdit as Edit3, IconDoor as DoorClosed, IconUsers as Users, IconMapPin as MapPin, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -190,12 +191,12 @@ export const PropertyManagementView: React.FC = () => {
   // Base columns + every other saved field on the records (full record data)
   const propertyExportColumns = buildFullExportColumns(filteredProperties, propertyExportColumnsBase);
 
-  const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[] }) => {
+  const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[]; scope?: string }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? propertyExportColumns.filter(c => options.selectedColumns?.includes(c.id))
       : propertyExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = filteredProperties.map(p => {
+    const rows = pickExportRecords(options.scope, filteredProperties).map(p => {
       const siteName = siteMap.get(p.siteId || '') || '—';
       const metrics = propertyMetrics.get(p.id) || propertyOccupancy([], []);
       const fullAddr = [p.addressLine1, p.city, p.postcode].filter(Boolean).join(', ') || '—';
@@ -330,6 +331,8 @@ export const PropertyManagementView: React.FC = () => {
               filteredRecordCount={filteredProperties.length}
               defaultOrientation="landscape"
               availableColumns={propertyExportColumns}
+
+              records={filteredProperties}
               onExport={handlePerformExport}
             />
 

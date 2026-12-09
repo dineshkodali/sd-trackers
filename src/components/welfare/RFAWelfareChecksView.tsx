@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -175,7 +176,8 @@ export const RFAWelfareChecksView: React.FC = () => {
   // Export Handlers with Custom Download & PDF/CSV Options
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = rfaWelfareRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = rfaWelfareRecords.filter(w => {
         const d = w.date || '';
@@ -337,6 +339,7 @@ export const RFAWelfareChecksView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={fullRfaExportColumns}
+              records={rfaWelfareRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />

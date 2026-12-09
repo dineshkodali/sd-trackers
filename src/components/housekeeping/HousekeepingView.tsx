@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import React, { useState, useMemo, useEffect } from 'react';
 import { IconSparkles as Sparkles, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconCircleCheck as CheckCircle2, IconClock as Clock, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -118,7 +119,7 @@ export const HousekeepingView: React.FC = () => {
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const raw = sortedRecords;
+    const raw = pickExportRecords(opts.scope, sortedRecords);
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
       ? housekeepingExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : housekeepingExportColumns;
@@ -184,6 +185,8 @@ export const HousekeepingView: React.FC = () => {
               moduleName="Housekeeping Log"
               onExport={handleExport}
               availableColumns={housekeepingExportColumns}
+
+              records={sortedRecords}
               totalRecordCount={sortedRecords.length}
               filteredRecordCount={sortedRecords.length}
             />

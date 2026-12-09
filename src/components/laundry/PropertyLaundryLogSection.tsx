@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconSearch as Search, IconX as X, IconShirt as Shirt, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconLock as Lock, IconUserCheck as UserCheck } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -660,6 +661,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
 
   // Export Data Preparation
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(propertyLaundryLogs);
     if (scope === 'filtered') return sortedData;
     if (scope === 'custom' && startDate && endDate) {
       return propertyLaundryLogs.filter(
@@ -809,6 +811,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={propertyLaundryExportColumns}
+              records={propertyLaundryLogs}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

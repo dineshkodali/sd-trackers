@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { IconPlus as Plus, IconShieldCheck as ShieldCheck, IconFileText as FileText, IconSearch as Search, IconX as X, IconMessageDots as MessageSquareQuote, IconBuilding as Building2, IconUser as User, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -175,7 +176,8 @@ export const RequestsApprovalsView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = dataChangeRequests;
-    if (scope === 'filtered') sourceData = filteredRequests;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = filteredRequests;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = dataChangeRequests.filter(r => {
         const d = r.createdAt ? r.createdAt.slice(0, 10) : '';
@@ -284,6 +286,7 @@ export const RequestsApprovalsView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={requestsExportColumns}
+              records={dataChangeRequests}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconShirt as Shirt, IconStack2 as Layers, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -177,7 +178,7 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const raw = sortedRecords;
+    const raw = pickExportRecords(opts.scope, sortedRecords);
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
       ? dailyLaundryExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : dailyLaundryExportColumns;
@@ -226,6 +227,7 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
               moduleName="Daily Laundry Log"
               onExport={handleExport}
               availableColumns={dailyLaundryExportColumns}
+              records={sortedRecords}
               totalRecordCount={sortedRecords.length}
               filteredRecordCount={sortedRecords.length}
             />

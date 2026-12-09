@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconSend as Send, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconPlaneDeparture as PlaneTakeoff, IconUserMinus as UserMinus } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -190,6 +191,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(dispersalRecords);
     if (scope === 'filtered') return sortedRecords;
     if (scope === 'custom' && startDate && endDate) {
       return dispersalRecords.filter(d => {
@@ -357,6 +359,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={dispersalExportColumns}
+              records={dispersalRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

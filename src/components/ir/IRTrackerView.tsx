@@ -273,6 +273,7 @@ export const IRTrackerView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={(s, e) => calculateIRDateRangeCount(accessibleRecords, s, e)}
               availableColumns={buildFullExportColumns(accessibleRecords, irExportColumns)}
+              records={accessibleRecords}
               getPreviewData={(params) => getIRExportPreviewData({ ...params, accessibleRecords, sortedRecords })}
               onExport={(params) => performIRExport({ ...params, accessibleRecords, sortedRecords })}
               buttonVariant="toolbar"

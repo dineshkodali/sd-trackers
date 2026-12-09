@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconX as X, IconFlame as Flame, IconToolsKitchen as UtensilsCrossed, IconChefHat as ChefHat, IconUserCheck as UserCheck, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconLayoutGrid as LayoutGrid, IconTable as TableIcon, IconLock as Lock, IconSun as Sun, IconMoon as Moon, IconToolsKitchen2 as Utensils } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -642,6 +643,7 @@ export const FoodVendorBuffetLogSection: React.FC<{ tabSwitcher?: React.ReactNod
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(foodVendorBuffetLogs);
     if (scope === 'filtered') return filteredLogs;
     if (scope === 'custom' && startDate && endDate) {
       return foodVendorBuffetLogs.filter(l => (l.startDate || '') >= startDate && (l.endDate || '') <= endDate);
@@ -812,6 +814,7 @@ export const FoodVendorBuffetLogSection: React.FC<{ tabSwitcher?: React.ReactNod
               filteredRecordCount={filteredLogs.length}
               defaultOrientation="landscape"
               availableColumns={buffetExportColumns}
+              records={foodVendorBuffetLogs}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

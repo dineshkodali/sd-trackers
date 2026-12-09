@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -195,7 +196,8 @@ export const PublicTransportTrackerView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = publicTransportRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = publicTransportRecords.filter(t => {
         const d = t.appointmentDate || '';
@@ -375,6 +377,7 @@ export const PublicTransportTrackerView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={transportExportColumns}
+              records={publicTransportRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

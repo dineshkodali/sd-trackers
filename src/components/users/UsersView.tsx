@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconArchive as Archive } from '@tabler/icons-react';
 import { useLifecycleActions } from '../../hooks/useLifecycleActions';
@@ -496,6 +497,7 @@ export const UsersView: React.FC = () => {
   }, [allGroups, searchQuery]);
 
   const getExportDataForScope = (scope: ExportScope) => {
+    if (scope === 'selected') return filterBySelectedExportIds(displayedUsers);
     return scope === 'filtered' ? sortedUsers : displayedUsers;
   };
 
@@ -673,6 +675,7 @@ export const UsersView: React.FC = () => {
               filteredRecordCount={sortedUsers.length}
               defaultOrientation="landscape"
               availableColumns={usersExportColumns}
+              records={displayedUsers}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />

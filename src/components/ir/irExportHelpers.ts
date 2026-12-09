@@ -1,4 +1,5 @@
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { filterBySelectedExportIds } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
@@ -26,7 +27,8 @@ export const getIRExportDataForScope = (
   endDate?: string
 ) => {
   let sourceData = accessibleRecords;
-  if (scope === 'filtered') sourceData = sortedRecords;
+  if (scope === 'selected') sourceData = filterBySelectedExportIds(accessibleRecords);
+  else if (scope === 'filtered') sourceData = sortedRecords;
   else if (scope === 'custom' && startDate && endDate) {
     sourceData = accessibleRecords.filter(r => {
       const d = r.date || '';

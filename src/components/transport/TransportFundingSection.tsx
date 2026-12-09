@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconCreditCard as CreditCard, IconPlus as Plus, IconSearch as Search, IconTrash as Trash2, IconEye as Eye, IconBuilding as Building2, IconCalendar as Calendar, IconSquareCheck as CheckSquare, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconX as X, IconShieldCheck as ShieldCheck, IconLock as Lock, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -327,7 +328,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const rawData = scope === 'all' ? sortedRecords : paginatedData;
+    const rawData = scope === 'selected' ? filterBySelectedExportIds(sortedRecords) : scope === 'all' ? sortedRecords : paginatedData;
     const activeCols = selectedColumns && selectedColumns.length > 0 
       ? fundingExportColumns.filter(c => selectedColumns.includes(c.id))
       : fundingExportColumns;
@@ -411,6 +412,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
               totalRecordCount={transportFundingRequests.length}
               filteredRecordCount={filteredRecords.length}
               availableColumns={fundingExportColumns}
+              records={sortedRecords}
               onExport={handleExport}
               buttonVariant="toolbar"
             />

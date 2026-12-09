@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconHistory as History, IconSearch as Search, IconShieldCheck as ShieldCheck, IconRotate as RotateCcw, IconBuilding as Building2, IconUsers as Users, IconUserCheck as UserCheck, IconShield as Shield, IconEye as Eye, IconX as X, IconClock as Clock, IconArrowRight as ArrowRight, IconStack2 as Layers, IconFileText as FileText, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -184,6 +185,7 @@ export const AuditView: React.FC = () => {
   useEffect(() => { setCurrentPage(1); }, [activeTab, moduleFilter, actionFilter, userFilter, sortField, sortAsc]);
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(accessibleLogs);
     if (scope === 'filtered') return rows;
     if (scope === 'custom' && startDate && endDate) {
       return accessibleLogs.filter(l => l.timestamp.slice(0, 10) >= startDate && l.timestamp.slice(0, 10) <= endDate);
@@ -330,6 +332,7 @@ export const AuditView: React.FC = () => {
             defaultOrientation="landscape"
             dateRangeRecordCount={calculateDateRangeCount}
             availableColumns={auditExportColumns}
+            records={accessibleLogs}
             getPreviewData={getExportPreviewData}
             onExport={handlePerformExport}
             buttonVariant="toolbar"

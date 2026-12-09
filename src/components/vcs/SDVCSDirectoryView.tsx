@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
@@ -210,7 +211,8 @@ export const SDVCSDirectoryView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = vcsAgencies;
-    if (scope === 'filtered') sourceData = sortedAgencies;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedAgencies;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = vcsAgencies.filter(a => {
         const d = (a as any).createdAt ? (a as any).createdAt.slice(0, 10) : '';
@@ -425,6 +427,7 @@ export const SDVCSDirectoryView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={vcsExportColumns}
+              records={vcsAgencies}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

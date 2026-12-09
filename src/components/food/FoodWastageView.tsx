@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { IconTrash as Trash2, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconToolsKitchen as UtensilsCrossed, IconCalendar as Calendar, IconSun as Sun, IconMoon as Moon, IconToolsKitchen2 as Utensils, IconX as X, IconCirclePlus as PlusCircle, IconAlertCircle as AlertCircle, IconBuilding as Building2 } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -446,7 +447,8 @@ export const FoodWastageView: React.FC = () => {
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = accessibleRecords;
-    if (scope === 'filtered') sourceData = sortedRecords;
+    if (scope === 'selected') sourceData = filterBySelectedExportIds(sourceData);
+    else if (scope === 'filtered') sourceData = sortedRecords;
     else if (scope === 'custom' && startDate && endDate) {
       sourceData = accessibleRecords.filter(d => {
         const val = d.date || '';
@@ -571,6 +573,7 @@ export const FoodWastageView: React.FC = () => {
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
               availableColumns={foodWastageExportColumns}
+              records={accessibleRecords}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

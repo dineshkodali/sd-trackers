@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconChartBar as BarChart3, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconShieldExclamation as ShieldAlert, IconBuilding as Building2, IconCalendar as Calendar, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconX as X, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -243,7 +244,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
     selectedColumns?: string[];
     isCompact?: boolean;
   }) => {
-    const rawData = scope === 'all' ? sortedRecords : paginatedData;
+    const rawData = scope === 'selected' ? filterBySelectedExportIds(sortedRecords) : scope === 'all' ? sortedRecords : paginatedData;
     const activeCols = selectedColumns && selectedColumns.length > 0 
       ? challengesExportColumns.filter(c => selectedColumns.includes(c.id))
       : challengesExportColumns;
@@ -300,6 +301,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
               totalRecordCount={transportChallengeRecords.length}
               filteredRecordCount={filteredRecords.length}
               availableColumns={challengesExportColumns}
+              records={sortedRecords}
               onExport={handleExport}
               buttonVariant="toolbar"
             />

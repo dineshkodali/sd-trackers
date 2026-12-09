@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconFileSpreadsheet as FileSpreadsheet, IconDownload as Download, IconRefresh as RefreshCw, IconShieldCheck as ShieldCheck, IconAlertTriangle as AlertTriangle, IconCloud as Cloud, IconPrinter as Printer, IconHelmet as HardHat, IconFileText as ScrollText, IconSoup as Soup, IconAlarm as Siren, IconX as X, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconEye as Eye } from '@tabler/icons-react';
@@ -379,6 +380,7 @@ export const ReportsView: React.FC = () => {
   };
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
+    if (scope === 'selected') return filterBySelectedExportIds(rawDataset);
     if (scope === 'filtered') return sortedData;
     if (scope === 'custom' && startDate && endDate) {
       return rawDataset.filter(r => r.date >= startDate && r.date <= endDate);
@@ -564,6 +566,7 @@ export const ReportsView: React.FC = () => {
             defaultOrientation="landscape"
             dateRangeRecordCount={calculateDateRangeCount}
             availableColumns={reportExportColumns}
+            records={rawDataset}
             getPreviewData={getExportPreviewData}
             onExport={handlePerformExport}
           />
@@ -1038,6 +1041,7 @@ export const ReportsView: React.FC = () => {
         filteredRecordCount={sortedData.length}
         dateRangeRecordCount={calculateDateRangeCount}
         availableColumns={reportExportColumns}
+        records={rawDataset}
         getPreviewData={getExportPreviewData}
         onExport={handlePerformExport}
       />
