@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { IconPaperclip as Paperclip, IconCloudUpload as UploadCloud, IconFileText as FileText, IconPhoto as ImageIcon, IconDownload as Download, IconTrash as Trash2, IconEye as Eye, IconX as X, IconFile as File, IconFileSpreadsheet as FileSpreadsheet, IconCopy as Copy, IconCheck as Check, IconLink as LinkIcon } from '@tabler/icons-react';
+import { IconPaperclip as Paperclip, IconCloudUpload as UploadCloud, IconFileText as FileText, IconPhoto as ImageIcon, IconDownload as Download, IconTrash as Trash2, IconEye as Eye, IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
 import { RecordAttachment } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { openStoredDocument, downloadStoredDocument } from '../../utils/openStoredDocument';
 
 interface AttachmentsSectionProps {
   attachments?: RecordAttachment[];
@@ -21,7 +22,6 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
   allowUpload = true
 }) => {
   const { currentUserRole, currentUserName, canManageFiles, requestConfirmation, closeConfirmation } = useApp();
-  const [previewFile, setPreviewFile] = useState<RecordAttachment | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,35 +74,9 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
     handleProcessFiles(e.dataTransfer.files);
   };
 
-  const [copiedAttId, setCopiedAttId] = useState<string | null>(null);
-
-  const handleCopyLink = async (att: RecordAttachment) => {
-    const link = att.url || att.dataUrl;
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiedAttId(att.id);
-      setTimeout(() => setCopiedAttId(null), 2200);
-    } catch {
-      const textArea = document.createElement('textarea');
-      textArea.value = link;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      setCopiedAttId(att.id);
-      setTimeout(() => setCopiedAttId(null), 2200);
-    }
-  };
-
   const handleDownload = (att: RecordAttachment) => {
-    if (!att.dataUrl) return;
-    const link = document.createElement('a');
-    link.href = att.dataUrl;
-    link.download = att.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const source = att.dataUrl || att.url;
+    if (source) void downloadStoredDocument(source, att.name);
   };
 
   const handleDelete = (attId: string, attName: string) => {
@@ -114,9 +88,6 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
       isDanger: true,
       onConfirm: () => {
         onChange(attachments.filter(a => a.id !== attId));
-        if (previewFile?.id === attId) {
-          setPreviewFile(null);
-        }
         closeConfirmation();
       }
     });
@@ -242,40 +213,16 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
                     <p className="text-[10px] text-[#605e5c]">
                       {formatFileSize(att.size)} • {att.uploadedBy} • {att.uploadedAt ? att.uploadedAt.slice(0, 10) : ''}
                     </p>
-                    {/* Accessible File Link Row */}
-                    <div className="mt-1 flex items-center gap-1.5 text-[10px]">
-                      <span className="text-neutral-400 flex items-center gap-0.5">
-                        <LinkIcon className="w-2.5 h-2.5" /> Link:
-                      </span>
-                      <span className="font-mono text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded truncate max-w-[150px] sm:max-w-[200px]" title={att.url || att.dataUrl}>
-                        {att.url || (att.dataUrl ? `${att.dataUrl.slice(0, 28)}...` : 'No link generated')}
-                      </span>
-                    </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0 ml-2">
-                  {/* Copy Link */}
-                  <button
-                    type="button"
-                    onClick={() => handleCopyLink(att)}
-                    className={`p-1.5 rounded transition-colors ${
-                      copiedAttId === att.id 
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
-                        : 'text-neutral-600 hover:bg-[#edebe9]'
-                    }`}
-                    title={copiedAttId === att.id ? "File link copied!" : "Copy accessible file link"}
-                    aria-label="Copy file link"
-                  >
-                    {copiedAttId === att.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-
                   {/* View on Same Page */}
                   <button
                     type="button"
-                    onClick={() => setPreviewFile(att)}
+                    onClick={() => openStoredDocument(att.dataUrl || att.url, att.name)}
                     className="p-1.5 text-[#0d9488] hover:bg-[#edebe9] rounded"
-                    title="View Document on this page"
+                    title="Preview"
                   >
                     <Eye className="w-3.5 h-3.5" />
                   </button>
@@ -285,7 +232,7 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
                     type="button"
                     onClick={() => handleDownload(att)}
                     className="p-1.5 text-neutral-600 hover:bg-[#edebe9] rounded"
-                    title="Download File"
+                    title="Download"
                   >
                     <Download className="w-3.5 h-3.5" />
                   </button>
@@ -312,99 +259,6 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
         </div>
       )}
 
-      {/* INLINE DOCUMENT PREVIEW MODAL (ON SAME PAGE) */}
-      {previewFile && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
-          <div className="bg-white rounded-xs border border-[#e1dfdd] shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3 border-b border-[#e1dfdd] bg-[#f8f9fa] flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-4 h-4 text-[#0d9488]" />
-                <h3 className="text-sm font-semibold text-[#242424] truncate">
-                  Document Preview: {previewFile.name}
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDownload(previewFile)}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewFile(null)}
-                  className="p-1 text-neutral-400 hover:text-neutral-700 rounded"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-[#f0f2f5] min-h-[300px]">
-              {isImage(previewFile.type, previewFile.name) ? (
-                <div className="max-w-full max-h-[500px] overflow-hidden rounded border border-neutral-300 bg-white p-2 shadow-sm">
-                  <img
-                    src={previewFile.dataUrl}
-                    alt={previewFile.name}
-                    className="max-h-[460px] w-auto max-w-full object-contain mx-auto"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              ) : previewFile.type.includes('pdf') || previewFile.name.endsWith('.pdf') ? (
-                <div className="w-full h-[450px] bg-white rounded border border-[#edebe9] flex flex-col items-center justify-center p-6 text-center shadow-xs">
-                  <FileText className="w-16 h-16 text-[#0d9488] mb-3" />
-                  <h4 className="text-base font-semibold text-[#242424] mb-1">{previewFile.name}</h4>
-                  <p className="text-xs text-[#605e5c] mb-4">
-                    PDF Document ({formatFileSize(previewFile.size)}) • Uploaded by {previewFile.uploadedBy} on {previewFile.uploadedAt.slice(0, 10)}
-                  </p>
-                  <iframe
-                    src={previewFile.dataUrl}
-                    title={previewFile.name}
-                    className="w-full flex-1 rounded border border-neutral-200 mb-3"
-                  />
-                  <button
-                    onClick={() => handleDownload(previewFile)}
-                    className="px-4 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold shadow-xs flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download PDF Document</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="bg-white p-8 rounded-xs border border-[#edebe9] max-w-md text-center shadow-xs">
-                  <File className="w-12 h-12 text-[#0d9488] mx-auto mb-3" />
-                  <h4 className="text-sm font-semibold text-[#242424] mb-1">{previewFile.name}</h4>
-                  <p className="text-xs text-[#605e5c] mb-4">
-                    File format: {previewFile.type} ({formatFileSize(previewFile.size)})
-                  </p>
-                  <button
-                    onClick={() => handleDownload(previewFile)}
-                    className="px-4 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold shadow-xs flex items-center gap-1.5 mx-auto"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download File to View</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="px-5 py-2.5 border-t border-[#edebe9] bg-white flex items-center justify-between text-[11px] text-[#605e5c]">
-              <div>
-                Attached to: <strong className="text-[#242424]">{entityName}</strong> • {formatFileSize(previewFile.size)}
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewFile(null)}
-                className="px-3 py-1 bg-[#edebe9] hover:bg-[#e1dfdd] text-[#323130] font-semibold rounded-xs"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

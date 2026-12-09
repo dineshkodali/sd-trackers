@@ -6,6 +6,8 @@
  * Blob and only an allow-listed, non-scriptable type is ever opened in the browser; everything else (Word, Excel,
  * CSV, unknown types) is downloaded instead, so every file the upload boxes accept can be opened.
  */
+import { requestDocumentPreview } from './documentPreview.ts';
+
 const DATA_URL = /^data:([^;,]*)((?:;[^;,]*)*?);base64,([\s\S]*)$/i;
 
 /** Types the browser may render itself. Never HTML, SVG or anything else that can run script. */
@@ -64,6 +66,13 @@ export function isShareableLink(fileUrl?: string | null): boolean {
 
 export function openStoredDocument(fileUrl: string | undefined | null, fileName?: string): void {
   if (!fileUrl) return;
+  // Show it on the same page when the app shell's preview is mounted
+  if (requestDocumentPreview(fileUrl, fileName || 'Document')) return;
+  openOutsideApp(fileUrl, fileName);
+}
+
+/** Old behaviour: a viewable file opens in a new tab, anything else downloads. */
+function openOutsideApp(fileUrl: string, fileName?: string): void {
 
   const inline = DATA_URL.exec(fileUrl);
   if (inline) {
@@ -93,4 +102,64 @@ export function openStoredDocument(fileUrl: string | undefined | null, fileName?
   // Open in a new tab: a cross-origin link ignores the download attribute and would replace the app page.
   const opened = window.open(parsed.href, '_blank', 'noopener,noreferrer');
   if (!opened) download(parsed.href, fileName || 'Document');
+}
+
+export interface PreparedDocument {
+  kind: 'image' | 'pdf' | 'text' | 'other';
+  /** Blob URL the preview can show; revoke it with URL.revokeObjectURL when done. */
+  objectUrl: string;
+  mime: string;
+  text?: string;
+}
+
+/** Turns a stored file (data URL or http(s) link) into something the in-app preview can show. */
+export async function prepareDocumentForPreview(fileUrl: string, fileName?: string): Promise<PreparedDocument | null> {
+  let bytes: Uint8Array | ArrayBuffer | null = null;
+  let declared = '';
+  const inline = DATA_URL.exec(fileUrl);
+  if (inline) {
+    bytes = decodeBase64(inline[3]);
+    declared = inline[1];
+  } else if (/^https?:\/\//i.test(fileUrl)) {
+    try {
+      const res = await fetch(fileUrl);
+      if (!res.ok) return null;
+      declared = res.headers.get('content-type')?.split(';')[0] || '';
+      bytes = await res.arrayBuffer();
+    } catch {
+      return null; // blocked by the browser (CORS): the caller falls back to a new tab
+    }
+  }
+  if (!bytes) return null;
+
+  const mime = resolveType(declared, fileName);
+  const viewable = VIEWABLE_TYPES.has(mime);
+  const blob = new Blob([bytes as BlobPart], { type: viewable ? mime : 'application/octet-stream' });
+  const objectUrl = URL.createObjectURL(blob);
+  if (mime.startsWith('image/') && viewable) return { kind: 'image', objectUrl, mime };
+  if (mime === 'application/pdf') return { kind: 'pdf', objectUrl, mime };
+  if (mime === 'text/plain') {
+    const text = (await blob.text()).slice(0, 200_000);
+    return { kind: 'text', objectUrl, mime, text };
+  }
+  return { kind: 'other', objectUrl, mime };
+}
+
+/** Saves a stored file to the device (used by the preview's Download button). */
+export async function downloadStoredDocument(fileUrl: string, fileName?: string): Promise<void> {
+  const name = fileName || 'Document';
+  if (DATA_URL.test(fileUrl)) {
+    const prepared = await prepareDocumentForPreview(fileUrl, name);
+    if (!prepared) return;
+    download(prepared.objectUrl, name);
+    setTimeout(() => URL.revokeObjectURL(prepared.objectUrl), 60_000);
+    return;
+  }
+  const prepared = await prepareDocumentForPreview(fileUrl, name);
+  if (prepared) {
+    download(prepared.objectUrl, name);
+    setTimeout(() => URL.revokeObjectURL(prepared.objectUrl), 60_000);
+  } else {
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
+  }
 }

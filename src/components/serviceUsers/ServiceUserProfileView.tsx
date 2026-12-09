@@ -6,6 +6,8 @@ import { getServiceUserRecords } from '../../utils/serviceUserRecords';
 import { SUPeepTab } from './SUPeepTab';
 import { SUAttendanceTab } from './SUAttendanceTab';
 import { SUHealthcareCard } from './SUHealthcareCard';
+import { RecordDetailModal } from '../common/RecordDetailModal';
+import { IconEye as EyeIcon } from '@tabler/icons-react';
 import { SUIncidentsTab, SUReferralsTab, SUGpTab, SUTransportTab, SUOtherWelfareTable } from './SURecordTabs';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight, IconBuilding as Building2, IconDoorEnter as DoorOpen, IconEdit as Edit3, IconArrowsLeftRight as ArrowRightLeft, IconFileText as FileText, IconUserMinus as UserMinus, IconTrash as Trash2 } from '@tabler/icons-react';
@@ -61,7 +63,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   onRefreshData
 }) => {
   const {
-    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords,
+    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToPageWithSearch,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments
   } = useApp();
@@ -82,6 +84,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   const [activityItems, setActivityItems] = useState<UnifiedActivityItem[]>([]);
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // A saved record opened for reading without leaving the profile
+  const [viewing, setViewing] = useState<{ heading: string; record: any; page?: string } | null>(null);
 
   // Sub-record modals
   const [showAddSupport, setShowAddSupport] = useState(false);
@@ -610,6 +614,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                         <th className="p-2.5">Welfare Status</th>
                         <th className="p-2.5">Officer</th>
                         <th className="p-2.5">Location</th>
+                        <th className="p-2.5">Record</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-200">
@@ -624,6 +629,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                           </td>
                           <td className="p-2.5 text-neutral-600">{w.officerName || 'Staff'}</td>
                           <td className="p-2.5 text-neutral-500">{w.locationType || '—'}</td>
+                          <td className="p-2.5"><button type="button" onClick={() => setViewing({ heading: `Welfare Check — ${w.checkDatetime ? new Date(w.checkDatetime).toLocaleDateString('en-GB') : ''}`, record: w, page: 'welfareChecks' })} className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#0f766e] bg-[#f0fdfa] hover:bg-[#ccfbf1] border border-[#99f6e4] rounded-xs"><EyeIcon className="w-3.5 h-3.5" /> View</button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -657,9 +663,12 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                         </div>
                         <p className="text-[11px] text-neutral-500 mt-0.5">Quality: {f.overallFoodQuality || 'Rated'} • Server: {f.serverQuality || 'N/A'}</p>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
-                        {f.overallFoodRating || 'Rated'}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
+                          {f.overallFoodRating || 'Rated'}
+                        </span>
+                        <button type="button" onClick={() => setViewing({ heading: `Food Survey — ${f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-GB') : ''}`, record: f, page: 'foodSurveys' })} className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#0f766e] bg-[#f0fdfa] hover:bg-[#ccfbf1] border border-[#99f6e4] rounded-xs"><EyeIcon className="w-3.5 h-3.5" /> View</button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -683,6 +692,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${r.overallStatus === 'Passed' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
                         {r.overallStatus}
                       </span>
+                      <button type="button" onClick={() => setViewing({ heading: `Room Check — Room ${r.roomNumber} • ${r.inspectionDate}`, record: r, page: 'roomChecks' })} className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#0f766e] bg-[#f0fdfa] hover:bg-[#ccfbf1] border border-[#99f6e4] rounded-xs"><EyeIcon className="w-3.5 h-3.5" /> View</button>
                     </div>
                   ))}
                 </div>
@@ -711,6 +721,16 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
             loadProfileData(serviceUser.id);
             onRefreshData();
           }}
+        />
+      )}
+
+      {viewing && (
+        <RecordDetailModal
+          title={viewing.heading}
+          subtitle={`${serviceUser.firstName} ${serviceUser.lastName} • ${serviceUser.externalReference || serviceUser.suReference}`}
+          record={viewing.record}
+          onClose={() => setViewing(null)}
+          openPage={viewing.page ? { label: 'Open full page', onClick: () => { navigateToPageWithSearch(viewing.page!, serviceUser.externalReference || serviceUser.suReference); setViewing(null); } } : undefined}
         />
       )}
 

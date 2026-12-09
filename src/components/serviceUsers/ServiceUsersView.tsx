@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
 import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
@@ -142,6 +143,16 @@ export const ServiceUsersView: React.FC = () => {
   // Modals & Drawers
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedSUForProfile, setSelectedSUForProfile] = useState<ServiceUserMaster | null>(null);
+
+  // Opened from the navbar search: go straight to that person's profile
+  useNavigationIntent('suUsers', async intent => {
+    if (!intent.recordId) return;
+    const res = await suPropertyService.getServiceUser(intent.recordId);
+    if (res.success && res.data) {
+      setProfileInitialTab(undefined);
+      setSelectedSUForProfile(res.data);
+    }
+  });
   const [selectedSUForEdit, setSelectedSUForEdit] = useState<ServiceUserMaster | null>(null);
   const [selectedSUForMove, setSelectedSUForMove] = useState<ServiceUserMaster | null>(null);
 

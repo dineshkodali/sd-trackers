@@ -47,6 +47,7 @@ import { ResetPasswordView } from './components/auth/ResetPasswordView';
 import { QuickJumpModal } from './components/common/QuickJumpModal';
 import { AuthenticationBlockedView } from './components/auth/AuthenticationBlockedView';
 import { DiagnosticInspectorModal } from './components/auth/DiagnosticInspectorModal';
+import { DocumentPreviewHost } from './components/common/DocumentPreviewHost';
 import { LiveDataBanner } from './components/common/LiveDataBanner';
 import { AccessDeniedView } from './components/common/AccessDeniedView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -394,6 +395,8 @@ function AppLayout() {
 
       {/* Global CRUD Confirmation Modal */}
       <ConfirmationModal />
+      {/* Shows any uploaded document on the page instead of downloading it */}
+      <DocumentPreviewHost />
       <QuickJumpModal isOpen={isQuickJumpOpen} onClose={() => setIsQuickJumpOpen(false)} />
       <DiagnosticInspectorModal isOpen={diagnosticModalOpen} onClose={() => setDiagnosticModalOpen(false)} />
     </div>

@@ -6,6 +6,7 @@ import { RoleType } from '../../types';
 import { isStaffLevel, isSiteMatch } from '../../services/inAppNotificationService';
 import { NetworkStatusIndicator } from './NetworkStatusIndicator';
 import { Logo } from './Logo';
+import { GlobalSuSearch } from './GlobalSuSearch';
 
 export const Header: React.FC = () => {
   const {
@@ -223,6 +224,8 @@ export const Header: React.FC = () => {
 
       {/* Right controls */}
       <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
+        {/* Find a Service User by Port reference and open their profile */}
+        <GlobalSuSearch />
         {/* Assigned Property Selector: Switchable for Admins, GMs & RMs, or multi-site staff; Strictly Locked for single-site staff */}
         {(!canAccessAllSites() && (allowedSites || []).length <= 1) ? (
           <div 
