@@ -15,6 +15,7 @@ import { monthOptions, monthLabel } from '../checks/CheckObligationsPanel';
 import { londonNow } from '../../utils/operationsRules';
 import { monthWindows, isSatisfied, matchesDueFilter, dueCounts, type DueFilter, type CheckRow, type CheckObligation } from '../../utils/checkObligations';
 import { exportTableToCsv } from '../../utils/csvExport';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption } from '../common/ExportModal';
@@ -395,16 +396,24 @@ export const WelfareChecksView: React.FC = () => {
     setRecording(null);
   };
 
+  // Base columns + every other saved field on the records (full form data)
+  const fullWelfareExportColumns = useMemo(
+    () => buildFullExportColumns(filteredRecords, welfareExportColumns),
+    [filteredRecords]
+  );
+
   const handlePerformExport = (options: {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
-      ? welfareExportColumns.filter(c => options.selectedColumns?.includes(c.id))
-      : welfareExportColumns;
+      ? fullWelfareExportColumns.filter(c => options.selectedColumns?.includes(c.id))
+      : fullWelfareExportColumns;
     const headers = cols.map(c => c.label);
     const rows = filteredRecords.map(r => cols.map(c => {
+      const full = resolveExportValue(r, c.id);
+      if (full !== undefined) return full;
       if (c.id === 'checkDatetime') return r.checkDatetime ? new Date(r.checkDatetime).toLocaleString('en-GB') : '';
       if (c.id === 'wantsWelfareEngagement') return r.wantsWelfareEngagement ? 'Yes' : 'No';
       if (c.id === 'gpRegistered') return r.gpRegistered ? 'Yes' : 'No';
@@ -734,7 +743,7 @@ export const WelfareChecksView: React.FC = () => {
                 moduleName="Welfare Checks Log"
                 totalRecordCount={accessibleRecords.length}
                 filteredRecordCount={filteredRecords.length}
-                availableColumns={welfareExportColumns}
+                availableColumns={fullWelfareExportColumns}
                 onExport={handlePerformExport}
               />
             )}

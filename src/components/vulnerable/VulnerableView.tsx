@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit3, IconArchive as Archive, IconRotate as RotateCcw, IconTrash as Trash2, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconHeartHandshake as HeartHandshake, IconSearch as Search } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -16,7 +17,7 @@ import { vulnerableTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 
-const vulnerableExportColumns: ExportColumnOption[] = [
+const vulnerableExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site' },
   { id: 'roomOrFlatNo', label: 'Room / Flat No' },
   { id: 'suName', label: 'Service User Name' },
@@ -224,6 +225,9 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
     status: { label: 'Status', getValue: v => v.status }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const vulnerableExportColumns = buildFullExportColumns(allDataset, vulnerableExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -238,7 +242,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), vulnerableExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : vulnerableExportColumns.map(c => c.id);
@@ -270,7 +274,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
       ? selectedColumns
       : vulnerableExportColumns.map(c => c.id);
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), vulnerableExportColumns);
     const activeCols = cols.filter(c => colMap[c]);
     const headers = activeCols.map(c => colMap[c].label);
     const rows = dataToExport.map(v => activeCols.map(c => colMap[c].getValue(v)));

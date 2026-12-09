@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { IconTrash as Trash2, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconToolsKitchen as UtensilsCrossed, IconCalendar as Calendar, IconSun as Sun, IconMoon as Moon, IconToolsKitchen2 as Utensils, IconX as X, IconCirclePlus as PlusCircle, IconAlertCircle as AlertCircle, IconBuilding as Building2 } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { FoodWastageRecord, FoodWastageItem } from '../../types';
@@ -15,7 +16,7 @@ import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from
 
 const DEFAULT_UNITS = ['kg', 'grams', 'litres', 'portions', 'trays'];
 
-const foodWastageExportColumns: ExportColumnOption[] = [
+const foodWastageExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site', defaultSelected: true },
   { id: 'date', label: 'Date', defaultSelected: true },
   { id: 'mealType', label: 'Meal Type', defaultSelected: true },
@@ -440,6 +441,9 @@ export const FoodWastageView: React.FC = () => {
   };
 
   // Export functionality
+  // Base columns + every other saved field on the records (full record data)
+  const foodWastageExportColumns = buildFullExportColumns(accessibleRecords, foodWastageExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = accessibleRecords;
     if (scope === 'filtered') sourceData = sortedRecords;
@@ -477,7 +481,7 @@ export const FoodWastageView: React.FC = () => {
       ? foodWastageExportColumns.filter(c => selectedColumns.includes(c.id))
       : foodWastageExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -502,7 +506,7 @@ export const FoodWastageView: React.FC = () => {
       ? foodWastageExportColumns.filter(c => selectedColumns.includes(c.id))
       : foodWastageExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: `Food_Wastage_Tracker_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows });

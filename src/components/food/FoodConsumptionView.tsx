@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import React, { useState, useMemo, useEffect } from 'react';
 import { IconToolsKitchen2 as Utensils, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconEye as Eye, IconCircleCheck as CheckCircle2, IconInbox as Inbox, IconDatabase as Database, IconCheck as Check, IconRotate as RotateCcw, IconCoffee as Coffee, IconSoup as Soup, IconBookmarkPlus as BookmarkPlus } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -43,7 +44,7 @@ const RATING_PRESETS = [
   { val: '1', label: '1 - Unacceptable' }
 ];
 
-const foodConsumptionExportColumns: ExportColumnOption[] = [
+const foodConsumptionExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
   { id: 'site', label: 'Hotel / Property' },
   { id: 'itemsCount', label: 'Total Items Recorded' },
@@ -52,7 +53,7 @@ const foodConsumptionExportColumns: ExportColumnOption[] = [
   { id: 'reportedBy', label: 'Reported By' }
 ];
 
-const foodBoxExportColumns: ExportColumnOption[] = [
+const foodBoxExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
   { id: 'site', label: 'Hotel / Property' },
   { id: 'roomNo', label: 'Room No.' },
@@ -318,6 +319,9 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
   }, [filteredBoxRequests, currentPage, pageSize]);
 
   // Export handlers
+  // Base columns + every other saved field on the records (full record data)
+  const foodConsumptionExportColumns = buildFullExportColumns(filteredReports, foodConsumptionExportColumnsBase);
+
   const handleExportReports = (opts: {
     format: ExportFormat;
     scope: ExportScope;
@@ -337,7 +341,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
       return selectedCols.map(c => {
         if (c.id === 'itemsCount') return String(items.length);
         if (c.id === 'avgRating') return avg;
-        return String((row as any)[c.id] ?? '');
+        return (resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? ''));
       });
     });
 
@@ -358,6 +362,9 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
     }
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const foodBoxExportColumns = buildFullExportColumns(filteredBoxRequests, foodBoxExportColumnsBase);
+
   const handleExportBoxes = (opts: {
     format: ExportFormat;
     scope: ExportScope;
@@ -370,7 +377,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
       : foodBoxExportColumns;
 
     const headers = selectedCols.map(c => c.label);
-    const rows = raw.map(row => selectedCols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => selectedCols.map(c => (resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? ''))));
 
     if (opts.format === 'csv') {
       exportTableToCsv({

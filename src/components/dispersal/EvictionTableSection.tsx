@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconUserMinus as UserMinus, IconSend as Send, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { EvictionRecord } from '../../types';
@@ -13,7 +14,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const evictionExportColumns: ExportColumnOption[] = [
+const evictionExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotel', label: 'Hotel / Site' },
   { id: 'roomNo', label: 'Room / Unit' },
   { id: 'portRef', label: 'Port / NASS Ref' },
@@ -190,6 +191,9 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
     }).length;
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const evictionExportColumns = buildFullExportColumns(evictionRecords, evictionExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -208,7 +212,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
       ? evictionExportColumns.filter(c => selectedColumns.includes(c.id))
       : evictionExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -233,7 +237,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
       ? evictionExportColumns.filter(c => selectedColumns.includes(c.id))
       : evictionExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Eviction_Notices_Log.csv', headers, rows });

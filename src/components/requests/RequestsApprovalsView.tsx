@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { IconPlus as Plus, IconShieldCheck as ShieldCheck, IconFileText as FileText, IconSearch as Search, IconX as X, IconMessageDots as MessageSquareQuote, IconBuilding as Building2, IconUser as User, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { DataChangeRequest } from '../../types';
@@ -7,7 +8,7 @@ import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 
-const requestsExportColumns: ExportColumnOption[] = [
+const requestsExportColumnsBase: ExportColumnOption[] = [
   { id: 'id', label: 'Request ID' },
   { id: 'site', label: 'Hotel / Site' },
   { id: 'module', label: 'Tracker Module' },
@@ -169,6 +170,9 @@ export const RequestsApprovalsView: React.FC = () => {
   const pendingCount = dataChangeRequests.filter(r => r.status === 'Pending').length;
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const requestsExportColumns = buildFullExportColumns(dataChangeRequests, requestsExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = dataChangeRequests;
     if (scope === 'filtered') sourceData = filteredRequests;
@@ -206,7 +210,7 @@ export const RequestsApprovalsView: React.FC = () => {
       ? requestsExportColumns.filter(c => selectedColumns.includes(c.id))
       : requestsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -231,7 +235,7 @@ export const RequestsApprovalsView: React.FC = () => {
       ? requestsExportColumns.filter(c => selectedColumns.includes(c.id))
       : requestsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Change_Requests_Workflow.csv', headers, rows });

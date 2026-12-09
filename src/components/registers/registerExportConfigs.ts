@@ -1,4 +1,5 @@
 import { ExportColumnOption, ExportFormat, ExportOrientation, ExportScope } from '../common/ExportModal';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { 
   DailyRegisterRecord, 
   DailyRegisterRoom, 
@@ -138,11 +139,11 @@ export function getActiveRegisterExportConfig(ctx: RegisterExportContext) {
       moduleName: 'Room List & Inventory',
       title: 'Room & Bedspace Inventory Roster',
       filename: `Room_Inventory_${effectiveSite}_${registerDate}`,
-      columns: ROOM_LIST_EXPORT_COLUMNS,
+      columns: buildFullExportColumns(scopedRooms, ROOM_LIST_EXPORT_COLUMNS),
       totalCount: scopedRooms.length,
       filteredCount: filtered.length,
       getData: (scope: ExportScope) => scope === 'filtered' ? filtered : scopedRooms,
-      formatRow: (r: DailyRegisterRoom, cols: ExportColumnOption[]) => cols.map(c => String((r as any)[c.id] ?? ''))
+      formatRow: (r: DailyRegisterRoom, cols: ExportColumnOption[]) => cols.map(c => exportCellValue(r, c.id))
     };
   }
 
@@ -155,11 +156,11 @@ export function getActiveRegisterExportConfig(ctx: RegisterExportContext) {
       moduleName: 'New Arrivals Queue',
       title: 'New Arrivals Reception & Intake Queue',
       filename: `New_Arrivals_${effectiveSite}_${registerDate}`,
-      columns: NEW_ARRIVALS_EXPORT_COLUMNS,
+      columns: buildFullExportColumns(scopedArrivals, NEW_ARRIVALS_EXPORT_COLUMNS),
       totalCount: scopedArrivals.length,
       filteredCount: filtered.length,
       getData: (scope: ExportScope) => scope === 'filtered' ? filtered : scopedArrivals,
-      formatRow: (a: NewArrivalRecord, cols: ExportColumnOption[]) => cols.map(c => String((a as any)[c.id] ?? ''))
+      formatRow: (a: NewArrivalRecord, cols: ExportColumnOption[]) => cols.map(c => exportCellValue(a, c.id))
     };
   }
 
@@ -178,7 +179,7 @@ export function getActiveRegisterExportConfig(ctx: RegisterExportContext) {
     moduleName: isHeadcount ? 'Daily Headcount Register' : `${activeTab.toUpperCase()} Register`,
     title: isHeadcount ? `Live Daily Register — Headcount (${registerDate})` : `Daily Register (${activeTab.toUpperCase()})`,
     filename: `Daily_Register_${activeTab}_${effectiveSite}_${registerDate}`,
-    columns: isHeadcount ? DAILY_REGISTER_EXPORT_COLUMNS : GENERAL_REGISTER_EXPORT_COLUMNS,
+    columns: buildFullExportColumns(scopedRecords, isHeadcount ? DAILY_REGISTER_EXPORT_COLUMNS : GENERAL_REGISTER_EXPORT_COLUMNS),
     totalCount: scopedRecords.length,
     filteredCount: filtered.length,
     getData: (scope: ExportScope, startDate?: string, endDate?: string) => {
@@ -191,7 +192,7 @@ export function getActiveRegisterExportConfig(ctx: RegisterExportContext) {
       }
       return scopedRecords;
     },
-    formatRow: (r: DailyRegisterRecord, cols: ExportColumnOption[]) => cols.map(c => String((r as any)[c.id] ?? ''))
+    formatRow: (r: DailyRegisterRecord, cols: ExportColumnOption[]) => cols.map(c => exportCellValue(r, c.id))
   };
 }
 

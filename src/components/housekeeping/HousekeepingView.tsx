@@ -1,4 +1,5 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import React, { useState, useMemo, useEffect } from 'react';
 import { IconSparkles as Sparkles, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconCircleCheck as CheckCircle2, IconClock as Clock, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -14,7 +15,7 @@ import { DynamicRecordFormModal } from '../common/DynamicRecordFormModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { HOUSEKEEPING_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 
-const housekeepingExportColumns: ExportColumnOption[] = [
+const housekeepingExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
   { id: 'site', label: 'Hotel / Property' },
   { id: 'communalAreasSweptMopped', label: 'Communal Swept/Mopped' },
@@ -105,6 +106,9 @@ export const HousekeepingView: React.FC = () => {
     return sortedRecords.slice(start, start + pageSize);
   }, [sortedRecords, currentPage, pageSize]);
 
+  // Base columns + every other saved field on the records (full record data)
+  const housekeepingExportColumns = buildFullExportColumns(sortedRecords, housekeepingExportColumnsBase);
+
   const handleExport = (opts: {
     format: ExportFormat;
     scope: ExportScope;
@@ -119,7 +123,7 @@ export const HousekeepingView: React.FC = () => {
       ? housekeepingExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : housekeepingExportColumns;
     const headers = selectedCols.map(c => c.label);
-    const rows = raw.map(row => selectedCols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => selectedCols.map(c => exportCellValue(row, c.id)));
 
     if (opts.format === 'csv') {
       exportTableToCsv({

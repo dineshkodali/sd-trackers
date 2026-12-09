@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconFileText as FileText, IconUpload as Upload, IconTrash as Trash2, IconEye as Eye, IconEdit as Edit3, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -18,7 +19,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { DocumentUploadWizard, DocumentUploadTarget, SU_DOCUMENT_TYPES, PROPERTY_DOCUMENT_TYPES, GENERAL_DOCUMENT_TYPES } from './DocumentUploadWizard';
 import { describeFirstAttachment } from '../../utils/repositoryDocuments';
 
-const documentsExportColumns: ExportColumnOption[] = [
+const documentsExportColumnsBase: ExportColumnOption[] = [
   { id: 'documentTitle', label: 'Document Title' },
   { id: 'site', label: 'Hotel / Site' },
   { id: 'suName', label: 'Resident Name' },
@@ -197,6 +198,9 @@ export const DocumentsView: React.FC = () => {
     return documents.filter(d => (!startDate || d.uploadDate >= startDate) && (!endDate || d.uploadDate <= endDate)).length;
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const documentsExportColumns = buildFullExportColumns(documents, documentsExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = documents;
     if (scope === 'filtered') sourceData = sortedData;
@@ -224,7 +228,7 @@ export const DocumentsView: React.FC = () => {
       ? documentsExportColumns.filter(c => selectedColumns.includes(c.id))
       : documentsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] || '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -249,7 +253,7 @@ export const DocumentsView: React.FC = () => {
       ? documentsExportColumns.filter(c => selectedColumns.includes(c.id))
       : documentsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] || '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Compliance_Documents.csv', headers, rows });

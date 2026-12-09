@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit3, IconArchive as Archive, IconRotate as RotateCcw, IconTrash as Trash2, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconFolderHeart as FolderHeart, IconSearch as Search } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { SGReferral, StatusType } from '../../types';
@@ -16,7 +17,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { TableColumnConfig } from '../../types/tableSchema';
 
-const referralExportColumns: ExportColumnOption[] = [
+const referralExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site' },
   { id: 'referralCouncil', label: 'Referral Council' },
   { id: 'suName', label: 'Service User Name' },
@@ -255,6 +256,9 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
     sgReview: { label: 'SG Review', getValue: r => r.sgReview }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const referralExportColumns = buildFullExportColumns(allDataset, referralExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -269,7 +273,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), referralExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : referralExportColumns.map(c => c.id);
@@ -297,7 +301,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
     const title = isArchive ? 'Archived Safeguarding Referrals' : 'Safeguarding Referrals Register';
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), referralExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : referralExportColumns.map(c => c.id);

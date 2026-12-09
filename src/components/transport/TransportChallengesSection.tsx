@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconChartBar as BarChart3, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconShieldExclamation as ShieldAlert, IconBuilding as Building2, IconCalendar as Calendar, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconX as X, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { TransportChallengeRecord } from '../../types';
@@ -8,7 +9,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const challengesExportColumns: ExportColumnOption[] = [
+const challengesExportColumnsBase: ExportColumnOption[] = [
   { id: 'recordNo', label: '#' },
   { id: 'siteName', label: 'Site Name' },
   { id: 'siteManager', label: 'Site Manager' },
@@ -225,6 +226,9 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
   };
 
   // Export handlers
+  // Base columns + every other saved field on the records (full record data)
+  const challengesExportColumns = buildFullExportColumns(sortedRecords, challengesExportColumnsBase);
+
   const handleExport = ({
     format,
     scope,
@@ -254,7 +258,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
         taxiRestricted: item.taxiRestricted === 'Yes' || item.taxiRestricted === true ? 'Yes' : 'No',
         hasSgConcerns: item.hasSgConcerns === 'Yes' || item.hasSgConcerns === true ? 'Yes' : 'No'
       };
-      return activeCols.map(c => String((dataItem as any)[c.id] ?? ''));
+      return activeCols.map(c => (resolveExportValue(dataItem, c.id) ?? String((dataItem as any)[c.id] ?? '')));
     });
 
     if (format === 'csv') {

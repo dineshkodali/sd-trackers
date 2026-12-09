@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconShirt as Shirt, IconStack2 as Layers, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { DailyLaundryRecord } from '../../types';
@@ -16,7 +17,7 @@ import { DAILY_LAUNDRY_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { useSiteRooms } from '../../hooks/useSiteRooms';
 import { PropertyLaundryLogSection } from './PropertyLaundryLogSection';
 
-const dailyLaundryExportColumns: ExportColumnOption[] = [
+const dailyLaundryExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
   { id: 'site', label: 'Hotel / Property' },
   { id: 'house', label: 'House / Wing' },
@@ -164,6 +165,9 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
     return sortedRecords.slice(start, start + pageSize);
   }, [sortedRecords, currentPage, pageSize]);
 
+  // Base columns + every other saved field on the records (full record data)
+  const dailyLaundryExportColumns = buildFullExportColumns(sortedRecords, dailyLaundryExportColumnsBase);
+
   const handleExport = (opts: {
     format: ExportFormat;
     scope: ExportScope;
@@ -178,7 +182,7 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
       ? dailyLaundryExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
       : dailyLaundryExportColumns;
     const headers = selectedCols.map(c => c.label);
-    const rows = raw.map(row => selectedCols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => selectedCols.map(c => exportCellValue(row, c.id)));
 
     if (opts.format === 'csv') {
       exportTableToCsv({

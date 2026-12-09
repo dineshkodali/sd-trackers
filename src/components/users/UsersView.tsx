@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconArchive as Archive } from '@tabler/icons-react';
 import { useLifecycleActions } from '../../hooks/useLifecycleActions';
 import { LifecycleDialog } from '../common/LifecycleDialog';
@@ -18,7 +19,7 @@ import { BulkUserActionModal, BulkActionType } from './BulkUserActionModal';
 import { BulkUserImportModal } from './BulkUserImportModal';
 import { IconUpload as Upload } from '@tabler/icons-react';
 
-const usersExportColumns: ExportColumnOption[] = [
+const usersExportColumnsBase: ExportColumnOption[] = [
   { id: 'name', label: 'Full Name' },
   { id: 'email', label: 'Email Address' },
   { id: 'role', label: 'Assigned Role' },
@@ -515,6 +516,9 @@ export const UsersView: React.FC = () => {
     lastActive: { label: 'Last Active', getValue: u => u.lastActive || '—' }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const usersExportColumns = buildFullExportColumns(displayedUsers, usersExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     selectedColumns
@@ -527,7 +531,7 @@ export const UsersView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), usersExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0 
       ? selectedColumns 
       : usersExportColumns.map(c => c.id);
@@ -557,7 +561,7 @@ export const UsersView: React.FC = () => {
       ? selectedColumns 
       : usersExportColumns.map(c => c.id);
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), usersExportColumns);
     const activeCols = cols.filter(c => colMap[c]);
     const headers = activeCols.map(c => colMap[c].label);
     const rows = dataToExport.map(u => activeCols.map(c => colMap[c].getValue(u)));

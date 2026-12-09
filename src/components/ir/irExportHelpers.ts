@@ -1,4 +1,5 @@
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { IRRecord } from '../../types';
@@ -62,11 +63,12 @@ export const getIRExportPreviewData = ({
   sortedRecords: IRRecord[];
 }) => {
   const raw = getIRExportDataForScope(scope, accessibleRecords, sortedRecords, startDate, endDate).slice(0, 5);
+  const fullCols = buildFullExportColumns(accessibleRecords, irExportColumns);
   const cols = selectedColumns && selectedColumns.length > 0
-    ? irExportColumns.filter(c => selectedColumns.includes(c.id))
-    : irExportColumns;
+    ? fullCols.filter(c => selectedColumns.includes(c.id))
+    : fullCols;
   const headers = cols.map(c => c.label);
-  const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+  const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
   return { headers, rows };
 };
 
@@ -90,11 +92,12 @@ export const performIRExport = ({
   sortedRecords: IRRecord[];
 }) => {
   const raw = getIRExportDataForScope(scope, accessibleRecords, sortedRecords, startDate, endDate);
+  const fullCols = buildFullExportColumns(accessibleRecords, irExportColumns);
   const cols = selectedColumns && selectedColumns.length > 0
-    ? irExportColumns.filter(c => selectedColumns.includes(c.id))
-    : irExportColumns;
+    ? fullCols.filter(c => selectedColumns.includes(c.id))
+    : fullCols;
   const headers = cols.map(c => c.label);
-  const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+  const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
   if (format === 'csv') {
     exportTableToCsv({ filename: 'IR_Tracker_Incident_Reports.csv', headers, rows });

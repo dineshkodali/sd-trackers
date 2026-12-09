@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconEye as Eye, IconEdit as Edit3, IconDoor as DoorClosed, IconUsers as Users, IconMapPin as MapPin, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { suPropertyService } from '../../services/suPropertyService';
@@ -13,7 +14,7 @@ import { ExportColumnOption } from '../common/ExportModal';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 
-const propertyExportColumns: ExportColumnOption[] = [
+const propertyExportColumnsBase: ExportColumnOption[] = [
   { id: 'propertyReference', label: 'Property ID', defaultSelected: true },
   { id: 'propertyName', label: 'Property Name', defaultSelected: true },
   { id: 'siteName', label: 'Site / Location', defaultSelected: true },
@@ -186,6 +187,9 @@ export const PropertyManagementView: React.FC = () => {
     return filteredProperties.slice(start, start + pageSize);
   }, [filteredProperties, currentPage, pageSize]);
 
+  // Base columns + every other saved field on the records (full record data)
+  const propertyExportColumns = buildFullExportColumns(filteredProperties, propertyExportColumnsBase);
+
   const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[] }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? propertyExportColumns.filter(c => options.selectedColumns?.includes(c.id))
@@ -204,7 +208,7 @@ export const PropertyManagementView: React.FC = () => {
         if (c.id === 'maximumOccupancy') return String(metrics.beds);
         if (c.id === 'occupiedRooms') return String(metrics.residents);
         if (c.id === 'occupancyRate') return rate;
-        return String((p as any)[c.id] ?? '—');
+        return (resolveExportValue(p, c.id) ?? String((p as any)[c.id] ?? '—'));
       });
     });
 

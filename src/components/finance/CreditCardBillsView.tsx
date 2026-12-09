@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconCreditCard as CreditCard, IconPlus as Plus, IconSearch as Search, IconRotate as RotateCcw, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconEdit as Edit3, IconTrash as Trash2, IconCopy as Copy, IconCheck as Check, IconBuilding as Building2, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconSend as Send, IconClock as Clock, IconBuildingStore as Store } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +19,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_CREDIT_CARD_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
 
-const creditCardExportColumns: ExportColumnOption[] = [
+const creditCardExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Property / Site' },
   { id: 'vendorName', label: 'Merchant / Store' },
   { id: 'billDate', label: 'Transaction Date' },
@@ -298,6 +299,9 @@ export const CreditCardBillsView: React.FC = () => {
     setProcessingActionId(null);
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const creditCardExportColumns = buildFullExportColumns(bills, creditCardExportColumnsBase);
+
   const handlePerformExport = ({
     format,
     scope,
@@ -316,7 +320,7 @@ export const CreditCardBillsView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), creditCardExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : creditCardExportColumns.map(c => c.id);

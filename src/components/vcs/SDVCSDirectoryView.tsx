@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconHeartHandshake as HeartHandshake, IconSearch as Search, IconBuilding as Building2, IconStack2 as Layers, IconTable as Grid3X3, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconPhone as Phone, IconMail as Mail, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -16,7 +17,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const vcsExportColumns: ExportColumnOption[] = [
+const vcsExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotelName', label: 'Hotel / Site' },
   { id: 'agencyName', label: 'Agency Name' },
   { id: 'category', label: 'Support Category' },
@@ -204,6 +205,9 @@ export const SDVCSDirectoryView: React.FC = () => {
   };
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const vcsExportColumns = buildFullExportColumns(vcsAgencies, vcsExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = vcsAgencies;
     if (scope === 'filtered') sourceData = sortedAgencies;
@@ -241,7 +245,7 @@ export const SDVCSDirectoryView: React.FC = () => {
       ? vcsExportColumns.filter(c => selectedColumns.includes(c.id))
       : vcsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -266,7 +270,7 @@ export const SDVCSDirectoryView: React.FC = () => {
       ? vcsExportColumns.filter(c => selectedColumns.includes(c.id))
       : vcsExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ 

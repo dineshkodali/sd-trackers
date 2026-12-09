@@ -1,5 +1,6 @@
 import { IconX as CloseIcon } from '@tabler/icons-react';
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconSoup as Soup, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconCircleCheck as CheckCircle2, IconToolsKitchen2 as Utensils, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconArrowsSort as ArrowUpDown, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -252,16 +253,24 @@ export const FoodSurveysView: React.FC = () => {
     return found?.rating || 'Good';
   };
 
+  // Base columns + every other saved field on the records (full form data)
+  const fullFoodSurveyExportColumns = useMemo(
+    () => buildFullExportColumns(filteredRecords, foodSurveyExportColumns),
+    [filteredRecords]
+  );
+
   const handlePerformExport = (options: {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
-      ? foodSurveyExportColumns.filter(c => options.selectedColumns?.includes(c.id))
-      : foodSurveyExportColumns;
+      ? fullFoodSurveyExportColumns.filter(c => options.selectedColumns?.includes(c.id))
+      : fullFoodSurveyExportColumns;
     const headers = cols.map(c => c.label);
     const rows = filteredRecords.map(r => cols.map(c => {
+      const full = resolveExportValue(r, c.id);
+      if (full !== undefined) return full;
       if (c.id === 'createdAt') return r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-GB') : '';
       return String((r as any)[c.id] ?? '');
     }));
@@ -384,7 +393,7 @@ export const FoodSurveysView: React.FC = () => {
               moduleName="Food Surveys"
               totalRecordCount={accessibleRecords.length}
               filteredRecordCount={filteredRecords.length}
-              availableColumns={foodSurveyExportColumns}
+              availableColumns={fullFoodSurveyExportColumns}
               onExport={handlePerformExport}
             />
 

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconHistory as History, IconSearch as Search, IconShieldCheck as ShieldCheck, IconRotate as RotateCcw, IconBuilding as Building2, IconUsers as Users, IconUserCheck as UserCheck, IconShield as Shield, IconEye as Eye, IconX as X, IconClock as Clock, IconArrowRight as ArrowRight, IconStack2 as Layers, IconFileText as FileText, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -13,7 +14,7 @@ import type { AuditQueryParams } from '../../utils/auditQuery';
 
 type FilterTab = 'all' | 'accountability' | 'properties' | 'users' | 'casework';
 
-const auditExportColumns: ExportColumnOption[] = [
+const auditExportColumnsBase: ExportColumnOption[] = [
   { id: 'timestamp', label: 'Timestamp' },
   { id: 'performedByUser', label: 'Logged By / User' },
   { id: 'performedByRole', label: 'User Role' },
@@ -201,6 +202,9 @@ export const AuditView: React.FC = () => {
     details: { label: 'Details', getValue: l => l.details }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const auditExportColumns = buildFullExportColumns(accessibleLogs, auditExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -215,7 +219,7 @@ export const AuditView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), auditExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : auditExportColumns.map(c => c.id);
@@ -244,7 +248,7 @@ export const AuditView: React.FC = () => {
   }) => {
     // 'Current filtered view' exports every matching record from the database (up to 5,000), not only the page on screen
     const dataToExport = scope === 'filtered' ? (await fetchAuditAll(queryParams)).rows : getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), auditExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : auditExportColumns.map(c => c.id);

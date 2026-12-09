@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit3, IconArchive as Archive, IconRotate as RotateCcw, IconTrash as Trash2, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconAlertTriangle as AlertTriangle, IconSearch as Search } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -16,7 +17,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { challengingTableConfig } from '../../config/trackerTableConfigs';
 
-const challengingExportColumns: ExportColumnOption[] = [
+const challengingExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Log Date' },
   { id: 'site', label: 'Hotel / Site' },
   { id: 'name', label: 'Resident Name' },
@@ -236,6 +237,9 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
     status: { label: 'Status', getValue: c => c.status }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const challengingExportColumns = buildFullExportColumns(allDataset, challengingExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -250,7 +254,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), challengingExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : challengingExportColumns.map(c => c.id);
@@ -282,7 +286,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
       ? selectedColumns
       : challengingExportColumns.map(c => c.id);
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), challengingExportColumns);
     const activeCols = cols.filter(c => colMap[c]);
     const headers = activeCols.map(c => colMap[c].label);
     const rows = dataToExport.map(c => activeCols.map(col => colMap[col].getValue(c)));

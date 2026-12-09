@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconSend as Send, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconPlaneDeparture as PlaneTakeoff, IconUserMinus as UserMinus } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { DispersalRecord } from '../../types';
@@ -15,7 +16,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const dispersalExportColumns: ExportColumnOption[] = [
+const dispersalExportColumnsBase: ExportColumnOption[] = [
   { id: 'sno', label: 'S.No' },
   { id: 'siteName', label: 'Hotel / Site' },
   { id: 'typeOfDispersal', label: 'Type of Dispersal' },
@@ -206,6 +207,9 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
     }).length;
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const dispersalExportColumns = buildFullExportColumns(dispersalRecords, dispersalExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -224,7 +228,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
       ? dispersalExportColumns.filter(c => selectedColumns.includes(c.id))
       : dispersalExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -249,7 +253,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
       ? dispersalExportColumns.filter(c => selectedColumns.includes(c.id))
       : dispersalExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Dispersal_Tracker_Sheet.csv', headers, rows });

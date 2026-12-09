@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconAlertOctagon as AlertOctagon, IconAlarm as Siren, IconPlus as Plus, IconTrash as Trash2, IconEye as Eye, IconPencil as Edit2, IconSearch as Search, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -20,7 +21,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { IntentFilterBanner } from '../common/IntentFilterBanner';
 
-const escalationExportColumns: ExportColumnOption[] = [
+const escalationExportColumnsBase: ExportColumnOption[] = [
   { id: 'dateOfIncident', label: 'Date of Incident' },
   { id: 'siteName', label: 'Site / Property' },
   { id: 'suName', label: 'Resident Name' },
@@ -257,6 +258,9 @@ export const EscalationsView: React.FC = () => {
       return (!startDate || d >= startDate) && (!endDate || d <= endDate);
     }).length;
   };
+
+  // Base columns + every other saved field on the records (full record data)
+  const escalationExportColumns = buildFullExportColumns(escalations, escalationExportColumnsBase);
 
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = escalations;

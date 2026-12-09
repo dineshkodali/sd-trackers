@@ -16,6 +16,7 @@ import { monthWindows, isSatisfied, matchesDueFilter, dueCounts, type DueFilter,
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { ExportColumnOption } from '../common/ExportModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { ROOM_CHECKS_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
@@ -106,7 +107,14 @@ const roomExportColumns: ExportColumnOption[] = [
   { id: 'aicReference', label: 'AIC Reference', defaultSelected: true },
   { id: 'officerName', label: 'Inspecting Officer', defaultSelected: true },
   { id: 'overallStatus', label: 'Overall Status', defaultSelected: true },
-  { id: 'finalComments', label: 'Final Comments', defaultSelected: true }
+  { id: 'finalComments', label: 'Final Comments', defaultSelected: true },
+  // Full checklist: every question's recorded answer, plus any per-question comments
+  ...ROOM_CHECK_QUESTIONS.map(q => ({
+    id: `q_${q.key}`,
+    label: q.text,
+    defaultSelected: true,
+  })),
+  { id: 'itemComments', label: 'Checklist Comments / Remarks', defaultSelected: true },
 ];
 
 const roomComplianceExportColumns: ExportColumnOption[] = [
@@ -464,17 +472,39 @@ export const RoomChecksView: React.FC = () => {
     setRecording(null);
   };
 
+  // Base columns + every other saved field on the records (full form data)
+  const fullRoomExportColumns = useMemo(
+    () => buildFullExportColumns(filteredRecords, roomExportColumns, { skipKeys: ['items'] }),
+    [filteredRecords]
+  );
+
   const handlePerformExport = (options: {
     format: 'csv' | 'pdf';
     orientation: 'portrait' | 'landscape';
     selectedColumns?: string[];
   }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
-      ? roomExportColumns.filter(c => options.selectedColumns?.includes(c.id))
-      : roomExportColumns;
+      ? fullRoomExportColumns.filter(c => options.selectedColumns?.includes(c.id))
+      : fullRoomExportColumns;
     const headers = cols.map(c => c.label);
     const rows = filteredRecords.map(r => cols.map(c => {
       if (c.id === 'inspectionDate') return r.inspectionDate ? new Date(r.inspectionDate).toLocaleDateString('en-GB') : '';
+      const full = resolveExportValue(r, c.id);
+      if (full !== undefined) return full;
+      if (c.id.startsWith('q_')) {
+        const key = c.id.slice(2);
+        return r.items?.find(i => i.questionKey === key)?.response ?? '';
+      }
+      if (c.id === 'itemComments') {
+        return (r.items || [])
+          .filter(i => i.comment && i.comment.trim())
+          .map(i => {
+            const q = ROOM_CHECK_QUESTIONS.find(x => x.key === i.questionKey);
+            const num = q ? q.text.match(/^\d+/)?.[0] : '';
+            return `${num ? `Q${num}` : i.questionKey}: ${i.comment!.trim()}`;
+          })
+          .join(' | ');
+      }
       return String((r as any)[c.id] ?? '');
     }));
 
@@ -707,7 +737,7 @@ export const RoomChecksView: React.FC = () => {
                 moduleName="Room Checks"
                 totalRecordCount={accessibleRecords.length}
                 filteredRecordCount={filteredRecords.length}
-                availableColumns={roomExportColumns}
+                availableColumns={fullRoomExportColumns}
                 onExport={handlePerformExport}
               />
             )}

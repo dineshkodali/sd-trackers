@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconHeartHandshake as HeartHandshake, IconUserCheck as UserCheck, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -165,6 +166,12 @@ export const RFAWelfareChecksView: React.FC = () => {
     setEditingRecord(null);
   };
 
+  // Base columns + every other saved field on the records (full form data)
+  const fullRfaExportColumns = useMemo(
+    () => buildFullExportColumns(rfaWelfareRecords, welfareExportColumns),
+    [rfaWelfareRecords]
+  );
+
   // Export Handlers with Custom Download & PDF/CSV Options
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = rfaWelfareRecords;
@@ -200,10 +207,10 @@ export const RFAWelfareChecksView: React.FC = () => {
   }) => {
     const raw = getExportDataForScope(scope, startDate, endDate).slice(0, 5);
     const cols = selectedColumns && selectedColumns.length > 0
-      ? welfareExportColumns.filter(c => selectedColumns.includes(c.id))
-      : welfareExportColumns;
+      ? fullRfaExportColumns.filter(c => selectedColumns.includes(c.id))
+      : fullRfaExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? '')));
     return { headers, rows };
   };
 
@@ -225,10 +232,10 @@ export const RFAWelfareChecksView: React.FC = () => {
   }) => {
     const raw = getExportDataForScope(scope, startDate, endDate);
     const cols = selectedColumns && selectedColumns.length > 0
-      ? welfareExportColumns.filter(c => selectedColumns.includes(c.id))
-      : welfareExportColumns;
+      ? fullRfaExportColumns.filter(c => selectedColumns.includes(c.id))
+      : fullRfaExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? '')));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'RFA_Welfare_Checks.csv', headers, rows });
@@ -329,7 +336,7 @@ export const RFAWelfareChecksView: React.FC = () => {
               filteredRecordCount={filteredRecords.length}
               defaultOrientation="landscape"
               dateRangeRecordCount={calculateDateRangeCount}
-              availableColumns={welfareExportColumns}
+              availableColumns={fullRfaExportColumns}
               getPreviewData={getExportPreviewData}
               onExport={handlePerformExport}
             />

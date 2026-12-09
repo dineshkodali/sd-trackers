@@ -1,4 +1,5 @@
 import { useRoomOccupancy } from '../../hooks/useRoomOccupancy';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { formatOccupancy } from '../../utils/roomManagementLogic';
 import React, { useState, useMemo } from 'react';
 import { IconArchive as Archive } from '@tabler/icons-react';
@@ -24,7 +25,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { sitesTableConfig } from '../../config/trackerTableConfigs';
 import { getUserDropdownOptions } from '../../utils/userSelectOptions';
 
-const propertyExportColumns: ExportColumnOption[] = [
+const propertyExportColumnsBase: ExportColumnOption[] = [
   { id: 'pid', label: 'PID (Hotel Code)' },
   { id: 'name', label: 'Property / Site Name' },
   { id: 'city', label: 'City / Area' },
@@ -262,6 +263,9 @@ export const PropertiesView: React.FC = () => {
     status: { label: 'Status', getValue: p => p.status }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const propertyExportColumns = buildFullExportColumns(visibleProperties, propertyExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     selectedColumns
@@ -274,7 +278,7 @@ export const PropertiesView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), propertyExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : propertyExportColumns.map(c => c.id);
@@ -304,7 +308,7 @@ export const PropertiesView: React.FC = () => {
       ? selectedColumns
       : propertyExportColumns.map(c => c.id);
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), propertyExportColumns);
     const activeCols = cols.filter(c => colMap[c]);
     const headers = activeCols.map(c => colMap[c].label);
     const rows = dataToExport.map(p => activeCols.map(c => colMap[c].getValue(p)));

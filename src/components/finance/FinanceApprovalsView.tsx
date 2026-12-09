@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconFileCheck as FileCheck, IconSearch as Search, IconRotate as RotateCcw, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconBuilding as Building2, IconClock as Clock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +19,7 @@ import { FINANCE_APPROVALS_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '.
 import type { FinanceBill } from '../../types/finance';
 import { taskForUser } from '../../../server/financeWorkflow';
 
-const approvalExportColumns: ExportColumnOption[] = [
+const approvalExportColumnsBase: ExportColumnOption[] = [
   { id: 'billNumber', label: 'Bill Reference' },
   { id: 'siteName', label: 'Property / Site' },
   { id: 'vendorName', label: 'Payee / Vendor' },
@@ -185,6 +186,9 @@ export const FinanceApprovalsView: React.FC = () => {
     finalApprovedByName: { label: 'Approved By', getValue: b => b.finalApprovedByName || 'Pending' }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const approvalExportColumns = buildFullExportColumns(bills, approvalExportColumnsBase);
+
   const handlePerformExport = ({
     format,
     scope,
@@ -203,7 +207,7 @@ export const FinanceApprovalsView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), approvalExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : approvalExportColumns.map(c => c.id);

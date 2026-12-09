@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconTool as Wrench, IconAlertTriangle as AlertTriangle, IconCircleCheck as CheckCircle2, IconClock as Clock, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconX as X, IconBook as BookOpen, IconFlame as Flame, IconHammer as Hammer, IconEye as Eye, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -24,7 +25,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 const DRAFT_KEY_MAINTENANCE_CREATE = 'maintenance_tracker_create';
 const getDraftKeyMaintenanceEdit = (id: string) => `maintenance_tracker_edit_${id}`;
 
-const maintenanceExportColumns: ExportColumnOption[] = [
+const maintenanceExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Report Date' },
   { id: 'priority', label: 'Priority Category' },
   { id: 'priorityTimeScale', label: 'Timescale' },
@@ -490,6 +491,9 @@ export const MaintenanceTrackerView: React.FC = () => {
     notes: { label: 'Notes', getValue: r => r.notes || '—' }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const maintenanceExportColumns = buildFullExportColumns(maintenanceRecords, maintenanceExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -504,7 +508,7 @@ export const MaintenanceTrackerView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), maintenanceExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : maintenanceExportColumns.map(c => c.id);
@@ -532,7 +536,7 @@ export const MaintenanceTrackerView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), maintenanceExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : maintenanceExportColumns.map(c => c.id);

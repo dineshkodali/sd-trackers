@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconFileSpreadsheet as FileSpreadsheet, IconDownload as Download, IconRefresh as RefreshCw, IconShieldCheck as ShieldCheck, IconAlertTriangle as AlertTriangle, IconCloud as Cloud, IconPrinter as Printer, IconHelmet as HardHat, IconFileText as ScrollText, IconSoup as Soup, IconAlarm as Siren, IconX as X, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconEye as Eye } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -10,7 +11,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { SharePointWorkbookHub } from './SharePointWorkbookHub';
 
-const reportExportColumns: ExportColumnOption[] = [
+const reportExportColumnsBase: ExportColumnOption[] = [
   { id: 'reference', label: 'Reference Code / ID' },
   { id: 'name', label: 'Subject / Resident / Title' },
   { id: 'site', label: 'Site / Hotel Location' },
@@ -398,6 +399,9 @@ export const ReportsView: React.FC = () => {
     notes: { label: 'Details & Action Summary', getValue: r => r.notes || '—' }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const reportExportColumns = buildFullExportColumns(rawDataset, reportExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -412,7 +416,7 @@ export const ReportsView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), reportExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : reportExportColumns.map(c => c.id);
@@ -444,7 +448,7 @@ export const ReportsView: React.FC = () => {
       ? selectedColumns
       : reportExportColumns.map(c => c.id);
 
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), reportExportColumns);
     const activeCols = cols.filter(c => colMap[c]);
     const headers = activeCols.map(c => colMap[c].label);
     const rows = dataToExport.map(r => activeCols.map(c => colMap[c].getValue(r)));

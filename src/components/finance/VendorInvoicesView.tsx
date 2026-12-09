@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { isDemoFinanceVendor } from '../../data/demoFinance';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconReceipt as Receipt, IconPlus as Plus, IconSearch as Search, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconEdit as Edit3, IconTrash as Trash2, IconCopy as Copy, IconCheck as Check, IconBuilding as Building2, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconSend as Send, IconClock as Clock, IconTruck as Truck } from '@tabler/icons-react';
@@ -19,7 +20,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_INVOICES_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
 
-const vendorInvoiceExportColumns: ExportColumnOption[] = [
+const vendorInvoiceExportColumnsBase: ExportColumnOption[] = [
   { id: 'billNumber', label: 'Bill / Invoice #' },
   { id: 'siteName', label: 'Property / Site' },
   { id: 'vendorName', label: 'Supplier / Vendor' },
@@ -329,6 +330,9 @@ export const VendorInvoicesView: React.FC = () => {
     setProcessingActionId(null);
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const vendorInvoiceExportColumns = buildFullExportColumns(bills, vendorInvoiceExportColumnsBase);
+
   const handlePerformExport = ({
     format,
     scope,
@@ -347,7 +351,7 @@ export const VendorInvoicesView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), vendorInvoiceExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : vendorInvoiceExportColumns.map(c => c.id);

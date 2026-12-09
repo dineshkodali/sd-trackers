@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconStethoscope as Stethoscope, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -19,7 +20,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const gpExportColumns: ExportColumnOption[] = [
+const gpExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Hotel / Site' },
   { id: 'suName', label: 'Service User Name' },
   { id: 'appointmentDate', label: 'Appointment Date' },
@@ -170,6 +171,9 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
   };
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const gpExportColumns = buildFullExportColumns(gpAppointmentRecords, gpExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = gpAppointmentRecords;
     if (scope === 'filtered') sourceData = sortedRecords;
@@ -207,7 +211,7 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
       ? gpExportColumns.filter(c => selectedColumns.includes(c.id))
       : gpExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -232,7 +236,7 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
       ? gpExportColumns.filter(c => selectedColumns.includes(c.id))
       : gpExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'GP_Appointments_Register.csv', headers, rows });

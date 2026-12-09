@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconMessageReport as MessageSquareWarning, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAlertCircle as AlertCircle, IconCalendar as Calendar, IconClock as Clock, IconUser as User, IconBuilding as Building2, IconCircleCheck as CheckCircle2, IconX as X, IconLock as Lock } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { TransportFeedbackRecord, TransportImpactLevel } from '../../types';
@@ -27,7 +28,7 @@ export const TRANSPORT_ISSUE_CATEGORIES = [
   'Other'
 ];
 
-const feedbackExportColumns: ExportColumnOption[] = [
+const feedbackExportColumnsBase: ExportColumnOption[] = [
   { id: 'srNo', label: 'Sr. No.' },
   { id: 'siteName', label: 'Site Name' },
   { id: 'siteManager', label: 'Site Manager' },
@@ -266,6 +267,9 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
   };
 
   // Export handlers
+  // Base columns + every other saved field on the records (full record data)
+  const feedbackExportColumns = buildFullExportColumns(sortedRecords, feedbackExportColumnsBase);
+
   const handleExport = ({
     format,
     scope,
@@ -291,7 +295,7 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
         srNo: idx + 1,
         isResolved: item.isResolved === 'Yes' || item.isResolved === true ? 'Yes' : 'No'
       };
-      return activeCols.map(c => String((dataItem as any)[c.id] ?? ''));
+      return activeCols.map(c => (resolveExportValue(dataItem, c.id) ?? String((dataItem as any)[c.id] ?? '')));
     });
 
     if (format === 'csv') {

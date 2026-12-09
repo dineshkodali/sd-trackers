@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconX as X, IconFlame as Flame, IconToolsKitchen as UtensilsCrossed, IconChefHat as ChefHat, IconUserCheck as UserCheck, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconLayoutGrid as LayoutGrid, IconTable as TableIcon, IconLock as Lock, IconSun as Sun, IconMoon as Moon, IconToolsKitchen2 as Utensils } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { PropertyFoodVendorBuffetLog, FoodVendorName, FoodBuffetItemBreakdown } from '../../types';
@@ -46,7 +47,7 @@ export const BUFFET_ROWS: readonly BuffetRowConfig[] = [
 // FOUR_CORE_VENDORS is now loaded dynamically from Field Options Setup (category: 'foodVendors')
 // Do not hardcode vendors here - use getFieldOptions below in the component.
 
-const buffetExportColumns: ExportColumnOption[] = [
+const buffetExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Property / Hotel' },
   { id: 'vendor', label: 'Vendor' },
   { id: 'weekRange', label: 'Week Range' },
@@ -666,6 +667,9 @@ export const FoodVendorBuffetLogSection: React.FC<{ tabSwitcher?: React.ReactNod
     lastUpdatedBy: { label: 'Audited By', getValue: r => r.lastUpdatedBy }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const buffetExportColumns = buildFullExportColumns(foodVendorBuffetLogs, buffetExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -681,7 +685,7 @@ export const FoodVendorBuffetLogSection: React.FC<{ tabSwitcher?: React.ReactNod
   }) => {
     const logs = getExportDataForScope(scope, startDate, endDate);
     const flatRows = getFlattenedExportRows(logs);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), buffetExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : buffetExportColumns.map(c => c.id);
@@ -710,7 +714,7 @@ export const FoodVendorBuffetLogSection: React.FC<{ tabSwitcher?: React.ReactNod
   }) => {
     const logs = getExportDataForScope(scope, startDate, endDate);
     const flatRows = getFlattenedExportRows(logs);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), buffetExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : buffetExportColumns.map(c => c.id);

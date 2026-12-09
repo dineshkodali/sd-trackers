@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { IconCreditCard as CreditCard, IconPlus as Plus, IconSearch as Search, IconTrash as Trash2, IconEye as Eye, IconBuilding as Building2, IconCalendar as Calendar, IconSquareCheck as CheckSquare, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconX as X, IconShieldCheck as ShieldCheck, IconLock as Lock, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { TransportFundingRequestRecord, FundingRequestStatus } from '../../types';
@@ -35,7 +36,7 @@ export const FUNDING_STATUSES: FundingRequestStatus[] = [
   'Cancelled'
 ];
 
-const fundingExportColumns: ExportColumnOption[] = [
+const fundingExportColumnsBase: ExportColumnOption[] = [
   { id: 'mainAppRef', label: 'Main App Ref' },
   { id: 'mainAppInitials', label: 'Initials' },
   { id: 'siteName', label: 'Site / Hotel' },
@@ -309,6 +310,9 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
   };
 
   // Export handlers
+  // Base columns + every other saved field on the records (full record data)
+  const fundingExportColumns = buildFullExportColumns(sortedRecords, fundingExportColumnsBase);
+
   const handleExport = ({
     format,
     scope,
@@ -336,7 +340,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
         oysterCard: loan?.cardRef || '',
         oysterLoan: loan ? `${formatMoney(loan.balanceAtIssue)} / ${loan.status === 'Issued' ? 'still out' : formatMoney(loan.balanceAtReturn)}` : ''
       };
-      return activeCols.map(c => String((dataItem as any)[c.id] ?? ''));
+      return activeCols.map(c => (resolveExportValue(dataItem, c.id) ?? String((dataItem as any)[c.id] ?? '')));
     });
 
     if (format === 'csv') {

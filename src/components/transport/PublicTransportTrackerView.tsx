@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconBus as Bus, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconMessageReport as MessageSquareWarning, IconChartBar as BarChart3, IconCreditCard as CreditCard, IconBuilding as Building2 } from '@tabler/icons-react';
@@ -24,7 +25,7 @@ import { TabSwitcher } from '../common/TrackerLayout';
 
 export type TransportTab = 'overview' | 'feedback' | 'challenges' | 'funding' | 'oyster';
 
-const transportExportColumns: ExportColumnOption[] = [
+const transportExportColumnsBase: ExportColumnOption[] = [
   { id: 'approvalUrn', label: 'Approval URN' },
   { id: 'suNames', label: 'Service User Name(s)' },
   { id: 'portRefs', label: 'Port Ref(s)' },
@@ -189,6 +190,9 @@ export const PublicTransportTrackerView: React.FC = () => {
   };
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const transportExportColumns = buildFullExportColumns(publicTransportRecords, transportExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = publicTransportRecords;
     if (scope === 'filtered') sourceData = sortedRecords;
@@ -226,7 +230,7 @@ export const PublicTransportTrackerView: React.FC = () => {
       ? transportExportColumns.filter(c => selectedColumns.includes(c.id))
       : transportExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -251,7 +255,7 @@ export const PublicTransportTrackerView: React.FC = () => {
       ? transportExportColumns.filter(c => selectedColumns.includes(c.id))
       : transportExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Public_Transport_Authorizations.csv', headers, rows });

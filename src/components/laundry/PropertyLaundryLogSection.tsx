@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { IconBuilding as Building2, IconCalendar as Calendar, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconSearch as Search, IconX as X, IconShirt as Shirt, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconLock as Lock, IconUserCheck as UserCheck } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { PropertyLaundryLog, RecordAttachment } from '../../types';
@@ -17,7 +18,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { PROPERTY_LAUNDRY_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableColumnConfig } from '../../types/tableSchema';
 
-const propertyLaundryExportColumns: ExportColumnOption[] = [
+const propertyLaundryExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Property / Hotel' },
   { id: 'periodType', label: 'Log Type' },
   { id: 'periodLabel', label: 'Period / Date Range' },
@@ -684,6 +685,9 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
     createdAt: { label: 'Date Recorded', getValue: l => l.createdAt.slice(0, 10) }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const propertyLaundryExportColumns = buildFullExportColumns(propertyLaundryLogs, propertyLaundryExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -698,7 +702,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), propertyLaundryExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : propertyLaundryExportColumns.map(c => c.id);
@@ -726,7 +730,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), propertyLaundryExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : propertyLaundryExportColumns.map(c => c.id);

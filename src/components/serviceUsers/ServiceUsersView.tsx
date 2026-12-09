@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { 
   IconUsersGroup as UsersRound, 
@@ -42,7 +43,7 @@ import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ArchiveRequestsQueue } from './SUArchivePanel';
 
-const suExportColumns: ExportColumnOption[] = [
+const suExportColumnsBase: ExportColumnOption[] = [
   { id: 'suReference', label: 'SU ID', defaultSelected: true },
   { id: 'name', label: 'Full Name', defaultSelected: true },
   { id: 'externalReference', label: 'Port / HO Ref', defaultSelected: true },
@@ -334,6 +335,9 @@ export const ServiceUsersView: React.FC = () => {
     return filteredUsers.slice(start, start + pageSize);
   }, [filteredUsers, currentPage, pageSize]);
 
+  // Base columns + every other saved field on the records (full record data)
+  const suExportColumns = buildFullExportColumns(filteredUsers, suExportColumnsBase);
+
   const handlePerformExport = (options: { format: 'csv' | 'pdf'; orientation: 'portrait' | 'landscape'; selectedColumns?: string[] }) => {
     const cols = options.selectedColumns && options.selectedColumns.length > 0
       ? suExportColumns.filter(c => options.selectedColumns?.includes(c.id))
@@ -349,7 +353,7 @@ export const ServiceUsersView: React.FC = () => {
         if (c.id === 'siteName') return siteObj?.name || '—';
         if (c.id === 'propertyName') return prop?.propertyName || '—';
         if (c.id === 'roomNumber') return rm ? `Room ${rm.roomNumber}` : '—';
-        return String((u as any)[c.id] ?? '—');
+        return (resolveExportValue(u, c.id) ?? String((u as any)[c.id] ?? '—'));
       });
     });
 

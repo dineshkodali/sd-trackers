@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, resolveExportValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconShieldExclamation as ShieldAlert, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -157,6 +158,12 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
     }
   };
 
+  // Base columns + every other saved field on the records (full form data)
+  const fullMhExportColumns = useMemo(
+    () => buildFullExportColumns(sortedRecords, mhExportColumns),
+    [sortedRecords]
+  );
+
   // Export handlers
   const handleExport = (opts: {
     format: ExportFormat;
@@ -169,10 +176,10 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
   }) => {
     const raw = sortedRecords;
     const selectedCols = opts.selectedColumns && opts.selectedColumns.length > 0
-      ? mhExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
-      : mhExportColumns;
+      ? fullMhExportColumns.filter(c => opts.selectedColumns!.includes(c.id))
+      : fullMhExportColumns;
     const headers = selectedCols.map(c => c.label);
-    const rows = raw.map(row => selectedCols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => selectedCols.map(c => resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? '')));
 
     if (opts.format === 'csv') {
       exportTableToCsv({
@@ -212,7 +219,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
             <ExportDropdown
               moduleName="MH-Complaint Welfare"
               onExport={handleExport}
-              availableColumns={mhExportColumns}
+              availableColumns={fullMhExportColumns}
               totalRecordCount={sortedRecords.length}
               filteredRecordCount={sortedRecords.length}
             />

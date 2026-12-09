@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconClipboardList as ClipboardList, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconX as X, IconLogout as LogOut, IconRotate as RotateCcw, IconShieldCheck as ShieldCheck, IconEye as Eye, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconFileText as ScrollText } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
@@ -16,7 +17,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { spcdTableConfig } from '../../config/trackerTableConfigs';
 
-const spcdExportColumns: ExportColumnOption[] = [
+const spcdExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Case Date' },
   { id: 'siteName', label: 'Hotel / Site' },
   { id: 'roomNumber', label: 'Room Number' },
@@ -226,6 +227,9 @@ export const SPCDTrackerView: React.FC = () => {
     reasonForLeaving: { label: 'Reason Left', getValue: r => r.reasonForLeaving || '—' }
   });
 
+  // Base columns + every other saved field on the records (full record data)
+  const spcdExportColumns = buildFullExportColumns([...currentSUs, ...archivedSUs], spcdExportColumnsBase);
+
   const getExportPreviewData = ({
     scope,
     startDate,
@@ -240,7 +244,7 @@ export const SPCDTrackerView: React.FC = () => {
     isCompact: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), spcdExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : spcdExportColumns.map(c => c.id);
@@ -268,7 +272,7 @@ export const SPCDTrackerView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), spcdExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : spcdExportColumns.map(c => c.id);

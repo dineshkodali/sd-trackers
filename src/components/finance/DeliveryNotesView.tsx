@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } from '../../utils/fullRecordExport';
 import { isDemoFinanceVendor } from '../../data/demoFinance';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconTruck as Truck, IconPlus as Plus, IconSearch as Search, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal, IconEye as Eye, IconEdit as Edit3, IconTrash as Trash2, IconCopy as Copy, IconCheck as Check, IconBuilding as Building2, IconFileCheck as FileCheck2, IconClock as Clock } from '@tabler/icons-react';
@@ -19,7 +20,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_DELIVERY_NOTES_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
 
-const deliveryNoteExportColumns: ExportColumnOption[] = [
+const deliveryNoteExportColumnsBase: ExportColumnOption[] = [
   { id: 'billNumber', label: 'Delivery Note #' },
   { id: 'siteName', label: 'Delivery Site' },
   { id: 'vendorName', label: 'Supplier / Courier' },
@@ -323,6 +324,9 @@ export const DeliveryNotesView: React.FC = () => {
     setProcessingActionId(null);
   };
 
+  // Base columns + every other saved field on the records (full record data)
+  const deliveryNoteExportColumns = buildFullExportColumns(bills, deliveryNoteExportColumnsBase);
+
   const handlePerformExport = ({
     format,
     scope,
@@ -341,7 +345,7 @@ export const DeliveryNotesView: React.FC = () => {
     isCompact?: boolean;
   }) => {
     const dataToExport = getExportDataForScope(scope, startDate, endDate);
-    const colMap = getExportColumnMap();
+    const colMap = extendColMapWithFullColumns(getExportColumnMap(), deliveryNoteExportColumns);
     const cols = selectedColumns && selectedColumns.length > 0
       ? selectedColumns
       : deliveryNoteExportColumns.map(c => c.id);

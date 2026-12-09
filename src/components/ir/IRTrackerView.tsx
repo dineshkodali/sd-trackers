@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconClipboardList as ClipboardList, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconLock as Lock } from '@tabler/icons-react';
@@ -271,7 +272,7 @@ export const IRTrackerView: React.FC = () => {
               filteredRecordCount={filteredRecords.length}
               defaultOrientation="landscape"
               dateRangeRecordCount={(s, e) => calculateIRDateRangeCount(accessibleRecords, s, e)}
-              availableColumns={irExportColumns}
+              availableColumns={buildFullExportColumns(accessibleRecords, irExportColumns)}
               getPreviewData={(params) => getIRExportPreviewData({ ...params, accessibleRecords, sortedRecords })}
               onExport={(params) => performIRExport({ ...params, accessibleRecords, sortedRecords })}
               buttonVariant="toolbar"

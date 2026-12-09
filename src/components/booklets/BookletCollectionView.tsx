@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { Pagination } from '../common/Pagination';
@@ -16,7 +17,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 
-const bookletExportColumns: ExportColumnOption[] = [
+const bookletExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotelName', label: 'Hotel / Site' },
   { id: 'agentName', label: 'Agent / Organisation' },
   { id: 'bookletType', label: 'Booklet Title / Type' },
@@ -213,6 +214,9 @@ export const BookletCollectionView: React.FC = () => {
   };
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const bookletExportColumns = buildFullExportColumns(bookletRecords, bookletExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = bookletRecords;
     if (scope === 'filtered') sourceData = sortedRecords;
@@ -250,7 +254,7 @@ export const BookletCollectionView: React.FC = () => {
       ? bookletExportColumns.filter(c => selectedColumns.includes(c.id))
       : bookletExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -275,7 +279,7 @@ export const BookletCollectionView: React.FC = () => {
       ? bookletExportColumns.filter(c => selectedColumns.includes(c.id))
       : bookletExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'Booklets_Collection_Register.csv', headers, rows });

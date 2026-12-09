@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildFullExportColumns, exportCellValue } from '../../utils/fullRecordExport';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconShieldCheck as ShieldCheck, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
@@ -21,7 +22,7 @@ import { splitList } from '../../utils/navigationIntent';
 import { complianceCloseBlockedReason, hasEvidenceFile } from '../../utils/closureRules';
 import { complianceInfo, londonToday } from '../../utils/operationsRules';
 
-const complianceExportColumns: ExportColumnOption[] = [
+const complianceExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Hotel / Site' },
   { id: 'complianceType', label: 'Certificate / Compliance Type' },
   { id: 'contractorName', label: 'Contractor Name' },
@@ -214,6 +215,9 @@ export const SDComplianceTrackerView: React.FC = () => {
   };
 
   // Export Handlers with Custom Download & PDF/CSV Options
+  // Base columns + every other saved field on the records (full record data)
+  const complianceExportColumns = buildFullExportColumns(complianceRecords, complianceExportColumnsBase);
+
   const getExportDataForScope = (scope: ExportScope, startDate?: string, endDate?: string) => {
     let sourceData = complianceRecords;
     if (scope === 'filtered') sourceData = sortedRecords;
@@ -251,7 +255,7 @@ export const SDComplianceTrackerView: React.FC = () => {
       ? complianceExportColumns.filter(c => selectedColumns.includes(c.id))
       : complianceExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
     return { headers, rows };
   };
 
@@ -276,7 +280,7 @@ export const SDComplianceTrackerView: React.FC = () => {
       ? complianceExportColumns.filter(c => selectedColumns.includes(c.id))
       : complianceExportColumns;
     const headers = cols.map(c => c.label);
-    const rows = raw.map(row => cols.map(c => String((row as any)[c.id] ?? '')));
+    const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
       exportTableToCsv({ filename: 'SD_Compliance_Register.csv', headers, rows });
