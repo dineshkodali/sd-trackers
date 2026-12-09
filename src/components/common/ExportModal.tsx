@@ -285,7 +285,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-[#605e5c] mt-1.5">
+                      <p className="text-[10.5px] text-[#605e5c] mt-1.5 whitespace-normal break-words text-left leading-snug">
                         Official document with audit headers &amp; print format.
                       </p>
                     </button>
@@ -311,7 +311,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-[#605e5c] mt-1.5">
+                      <p className="text-[10.5px] text-[#605e5c] mt-1.5 whitespace-normal break-words text-left leading-snug">
                         Tabular dataset for Excel, Sheets &amp; Power BI analysis.
                       </p>
                     </button>
@@ -350,7 +350,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-[#605e5c] mt-1.5">
+                      <p className="text-[10.5px] text-[#605e5c] mt-1.5 whitespace-normal break-words text-left leading-snug">
                         Wide layout (Recommended for registers &amp; multi-column data).
                       </p>
                     </button>
@@ -376,7 +376,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-[#605e5c] mt-1.5">
+                      <p className="text-[10.5px] text-[#605e5c] mt-1.5 whitespace-normal break-words text-left leading-snug">
                         Vertical layout (Standard document format for fewer columns).
                       </p>
                     </button>

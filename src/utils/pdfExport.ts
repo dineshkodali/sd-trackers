@@ -272,6 +272,9 @@ class PdfDoc {
 // Public Export API
 // --------------------------------------------------------------------------
 
+/** Above this many columns a PDF switches from a table to one form card per record. */
+const MAX_TABLE_COLUMNS = 9;
+
 export function exportTableToPdf(options: PdfTableExportOptions): void {
   const {
     title,
@@ -376,6 +379,108 @@ export function exportTableToPdf(options: PdfTableExportOptions): void {
     const pageStr = `Page ${pageNum} of ${totalPages}`;
     doc.text(pageStr, pageWidth - margin - 60, footerY, 'F1', isCompact ? 6.5 : 7.5);
   };
+
+  // Wide exports (full form data) cannot fit as table columns without being cut
+  // off, so each record is laid out as a form card that wraps over as many pages
+  // as it needs.
+  if (numCols > MAX_TABLE_COLUMNS) {
+    const gridCols = orientation === 'landscape' ? 3 : 2;
+    const gap = 10;
+    const fieldW = (printableWidth - gap * (gridCols - 1)) / gridCols;
+    const labelSize = 6.2;
+    const valueSize = 7.6;
+    const lineH = 9.2;
+    const maxChars = Math.max(8, Math.floor((fieldW - 4) / (valueSize * 0.5)));
+    const bottom = pageHeight - (isCompact ? 32 : 44);
+
+    const wrap = (text: string): string[] => {
+      const out: string[] = [];
+      for (const para of String(text ?? '').split(/\r?\n/)) {
+        let line = '';
+        for (const word of para.split(/\s+/).filter(Boolean)) {
+          if (word.length > maxChars) {
+            if (line) { out.push(line); line = ''; }
+            for (let i = 0; i < word.length; i += maxChars) out.push(word.slice(i, i + maxChars));
+            continue;
+          }
+          if ((line ? line.length + 1 : 0) + word.length > maxChars) {
+            out.push(line);
+            line = word;
+          } else {
+            line = line ? `${line} ${word}` : word;
+          }
+        }
+        out.push(line);
+      }
+      return out.length ? out : [''];
+    };
+
+    const labelChars = Math.max(10, Math.floor((fieldW - 2) / (labelSize * 0.56)));
+    const wrapLabel = (text: string): string[] => {
+      const out: string[] = [];
+      let line = '';
+      for (const word of String(text).split(/\s+/).filter(Boolean)) {
+        if ((line ? line.length + 1 : 0) + word.length > labelChars && line) { out.push(line); line = word; }
+        else line = line ? line + ' ' + word : word;
+      }
+      if (line) out.push(line);
+      return out.length ? out : [''];
+    };
+
+    let y = drawPageHeader(true) + 4;
+
+    rows.forEach((row, rowIndex) => {
+      const fields = headers
+        .map((h, i) => ({ label: h, value: String(row[i] ?? '').trim() }))
+        .filter(f => f.value !== '');
+      const headline = fields.slice(0, 3).map(f => f.value).join('  |  ');
+
+      if (y + 40 > bottom) {
+        doc.addPage();
+        y = drawPageHeader(false);
+      }
+      // Record header bar
+      doc.setFillColor(themeColor[0], themeColor[1], themeColor[2]);
+      doc.rect(margin, y, printableWidth, 15, true, false);
+      doc.setFillColor(255, 255, 255);
+      doc.text(`Record ${rowIndex + 1} of ${rows.length}   ${headline}`, margin + 5, y + 10.5, 'F2', 8, 'left', printableWidth - 10);
+      y += 19;
+
+      for (let i = 0; i < fields.length; i += gridCols) {
+        const group = fields.slice(i, i + gridCols).map(f => ({ ...f, lines: wrap(f.value), labelLines: wrapLabel(f.label) }));
+        const labelH = Math.max(...group.map(g => g.labelLines.length)) * 7.6;
+        const h = labelH + 3 + Math.max(...group.map(g => g.lines.length)) * lineH + 4;
+        if (y + h > bottom) {
+          doc.addPage();
+          y = drawPageHeader(false);
+          doc.setFillColor(96, 94, 92);
+          doc.text(`Record ${rowIndex + 1} (continued)`, margin, y + 8, 'F2', 7.5);
+          y += 14;
+        }
+        group.forEach((g, gi) => {
+          const x = margin + gi * (fieldW + gap);
+          doc.setFillColor(96, 94, 92);
+          g.labelLines.forEach((ll, li) => doc.text(ll, x, y + 6 + li * 7.6, 'F2', labelSize));
+          doc.setFillColor(36, 36, 36);
+          g.lines.forEach((ln, li) => doc.text(ln, x, y + labelH + 3 + 7 + li * lineH, 'F1', valueSize));
+        });
+        y += h;
+      }
+
+      doc.setStrokeColor(210, 210, 210);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y, margin + printableWidth, y);
+      y += 10;
+    });
+
+    const pages = doc.pageCount;
+    for (let p = 0; p < pages; p++) {
+      doc.setPage(p);
+      drawPageFooter(p + 1, pages);
+    }
+    doc.download(filename);
+    return;
+  }
 
   // Dynamically adapt typography and dimensions based on column count
   let headerFontSize = isCompact ? 7 : 8;
