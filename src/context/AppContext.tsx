@@ -1279,18 +1279,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (tokenInfo.isExpired) {
         diagnosticLogger.logSessionStatus('expired', `Session token is expired: ${tokenInfo.statusDescription}`);
-        setAuthBlockedState({
-          isBlocked: true,
-          reason: 'session_invalidated',
-          title: 'Cryptographic Session Expired',
-          message: 'Your authentication token has exceeded its validity window. For Home Office data protection compliance, your active session was suspended.',
-          details: tokenInfo.statusDescription,
-          userEmail: authProfile?.email,
-          userId: authProfile?.id,
-          userRole: currentUserRole,
-          timestamp: new Date().toISOString(),
-          actionRequired: 'Please return to the sign-in screen to authenticate and generate a fresh session token.'
-        });
+        setAuthBlockedState(null);
         setSessionTokenState(null);
         setAuthProfileState(null);
         localStorage.removeItem(STORAGE_KEY_PREFIX + 'token');
@@ -1388,10 +1377,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.warn('Session verification error, setting blocked state:', res.error);
           const errStr = String(res.error || '').toLowerCase();
           const isInvalidated = errStr.includes('expired') || errStr.includes('invalid');
-          setAuthBlockedState({
+          setAuthBlockedState(isInvalidated ? null : {
             isBlocked: true,
-            reason: isInvalidated ? 'session_invalidated' : 'missing_permissions',
-            title: isInvalidated ? 'Session Invalidation Detected' : 'Authentication Verification Failed',
+            reason: 'missing_permissions',
+            title: 'Authentication Verification Failed',
             message: res.error,
             details: 'Authorization token rejected or session revoked.',
             userEmail: authProfile?.email,
@@ -1423,18 +1412,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const parsed = parseJwtPayload(sessionToken);
       if (parsed.isExpired) {
         diagnosticLogger.logSessionStatus('expired', `Token expired during background monitoring: ${parsed.statusDescription}`);
-        setAuthBlockedState({
-          isBlocked: true,
-          reason: 'session_invalidated',
-          title: 'Session Invalidation: Token Expired',
-          message: 'Your cryptographic session token has lapsed while using the application.',
-          details: parsed.statusDescription,
-          userEmail: authProfile?.email,
-          userId: authProfile?.id,
-          userRole: currentUserRole,
-          timestamp: new Date().toISOString(),
-          actionRequired: 'Please sign in again to renew your session.'
-        });
+        setAuthBlockedState(null);
         setSessionTokenState(null);
         setAuthProfileState(null);
         localStorage.removeItem(STORAGE_KEY_PREFIX + 'token');
