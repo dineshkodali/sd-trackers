@@ -217,7 +217,7 @@ export function executeRegisterExport(options: {
 
   if (format === 'csv') {
     exportTableToCsv({
-      filename: `${config.filename}.csv`,
+      filename: `${config.filename}.xlsx`,
       headers,
       rows
     });

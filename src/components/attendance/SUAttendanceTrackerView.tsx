@@ -544,17 +544,17 @@ export const SUAttendanceTrackerView: React.FC = () => {
     if (exportModal.mode === 'roll') {
       const { headers, rows } = buildRollExport(scope, selectedColumns);
       const filename = `SU_Daily_Roll_${rollDate}`;
-      if (format === 'csv') exportTableToCsv({ filename: `${filename}.csv`, headers, rows });
+      if (format === 'csv') exportTableToCsv({ filename: `${filename}.xlsx`, headers, rows });
       else exportTableToPdf({ filename: `${filename}.pdf`, title: `SU Daily Attendance Roll - ${formatUkDate(rollDate)}`, headers, rows, orientation, isCompact });
     } else if (exportModal.mode === 'records') {
       const { headers, rows } = buildRecordsExport(scope, selectedColumns, startDate, endDate);
       const filename = 'SU_Attendance_Records';
-      if (format === 'csv') exportTableToCsv({ filename: `${filename}.csv`, headers, rows });
+      if (format === 'csv') exportTableToCsv({ filename: `${filename}.xlsx`, headers, rows });
       else exportTableToPdf({ filename: `${filename}.pdf`, title: 'SU Attendance Records Registry', headers, rows, orientation, isCompact });
     } else {
       const { headers, rows } = buildFuExport(scope, selectedColumns, startDate, endDate);
       const filename = 'SU_Absence_Followups';
-      if (format === 'csv') exportTableToCsv({ filename: `${filename}.csv`, headers, rows });
+      if (format === 'csv') exportTableToCsv({ filename: `${filename}.xlsx`, headers, rows });
       else exportTableToPdf({ filename: `${filename}.pdf`, title: 'Absence Follow-ups Registry', headers, rows, orientation, isCompact });
     }
   };
@@ -667,7 +667,7 @@ export const SUAttendanceTrackerView: React.FC = () => {
                         >
                           <FileSpreadsheet className="w-4 h-4 text-[#107c10]" />
                           <div>
-                            <div className="font-semibold">Export Daily Roll (CSV)...</div>
+                            <div className="font-semibold">Export Daily Roll (Excel)...</div>
                             <div className="text-[10px] text-[#605e5c]">Excel / data spreadsheet</div>
                           </div>
                         </button>
@@ -712,7 +712,7 @@ export const SUAttendanceTrackerView: React.FC = () => {
                         >
                           <FileSpreadsheet className="w-4 h-4 text-[#107c10]" />
                           <div>
-                            <div className="font-semibold">Export as CSV...</div>
+                            <div className="font-semibold">Export as Excel (.xlsx)...</div>
                             <div className="text-[10px] text-[#605e5c]">Excel / data spreadsheet</div>
                           </div>
                         </button>
@@ -751,7 +751,7 @@ export const SUAttendanceTrackerView: React.FC = () => {
                         >
                           <FileSpreadsheet className="w-4 h-4 text-[#107c10]" />
                           <div>
-                            <div className="font-semibold">Export as CSV...</div>
+                            <div className="font-semibold">Export as Excel (.xlsx)...</div>
                             <div className="text-[10px] text-[#605e5c]">Excel spreadsheet</div>
                           </div>
                         </button>

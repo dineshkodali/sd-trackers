@@ -19,6 +19,7 @@ import type { CheckRow } from './checkObligations';
 import { collectFacts, type OpsInput, type OpsScope } from './operationsSelectors';
 import { collectFlowFacts, parseFlexDate, type FlowInput } from './operationsDepartments';
 import { isMaintenanceClosed } from './maintenancePriority';
+import { outstandingWeeks, type HkLogLike, type HkRegisterRoomLike } from './housekeepingWeekly';
 import { isEscalationOpen, addDaysIso, daysBetween, createSiteResolver, londonNow, parseIsoDate, parseWall, wallMinutesBetween } from './operationsRules';
 
 export const UPCOMING_DAYS = 30;
@@ -33,7 +34,7 @@ const PRIORITY_ORDER: Record<TaskPriority, number> = { Critical: 0, High: 1, Nor
 
 export type TaskModule =
   | 'Maintenance' | 'Compliance' | 'Escalations' | 'PEEP' | 'Absence follow-up' | 'Room inspection' | 'Room issue'
-  | 'Room check' | 'Welfare check' | 'Dispersal' | 'Eviction' | 'Finance' | 'Transport';
+  | 'Room check' | 'Welfare check' | 'Dispersal' | 'Eviction' | 'Finance' | 'Transport' | 'Housekeeping';
 
 export interface UnifiedTask {
   /** `${module}:${source id}` - unique, stable, used for de-duplication and React keys */
@@ -65,6 +66,9 @@ export interface TaskInput extends OpsInput, FlowInput {
   welfareRows: CheckRow[];
   bills: FinanceBill[];
   transport: TransportFundingRequestRecord[];
+  /** Weekly housekeeping: the logs and the room register (every room of a property must be covered each week) */
+  housekeepingLogs?: HkLogLike[];
+  registerRooms?: HkRegisterRoomLike[];
   /** Logged room / welfare checks (the pages' own records), used only for the "total records" count */
   roomLog?: Array<{ siteName?: string }>;
   welfareLog?: Array<{ siteName?: string }>;
@@ -261,6 +265,24 @@ export function selectUnifiedTasks(input: TaskInput, scope: OpsScope, now: Date 
     }
   }
 
+  // Weekly housekeeping: each property owes ONE complete log per week (Monday to Sunday) covering every room.
+  if (v.Housekeeping) {
+    const logs = input.housekeepingLogs || [];
+    const rooms = input.registerRooms || [];
+    totals.Housekeeping = logs.filter(l => scoped(resolve(l.site))).length;
+    for (const site of input.sites) {
+      if (!scoped(site.id)) continue;
+      for (const w of outstandingWeeks([site.name], logs, rooms, today, 1)) {
+        const total = w.totalRooms;
+        add({
+          key: `Housekeeping:${site.id}:${w.weekStart}`, module: 'Housekeeping', page: 'housekeeping', priority: w.status === 'overdue' ? 'High' : 'Normal',
+          task: `Weekly housekeeping (week of ${w.weekStart}) - ${w.checkedRooms} of ${total} rooms done${w.missingRooms.length ? `, to do: ${w.missingRooms.slice(0, 8).join(', ')}${w.missingRooms.length > 8 ? ` +${w.missingRooms.length - 8} more` : ''}` : ''}`,
+          siteId: site.id, location: '', assignedTo: '', created: w.weekStart, dueRaw: w.weekEnd, status: w.status === 'overdue' ? 'Overdue' : 'In progress'
+        });
+      }
+    }
+  }
+
   const tasks = [...found.values()].sort((a, b) =>
     BUCKET_ORDER[a.bucket] - BUCKET_ORDER[b.bucket] || PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
     (a.due || '9').localeCompare(b.due || '9') || a.siteName.localeCompare(b.siteName) || a.key.localeCompare(b.key));
@@ -318,5 +340,6 @@ export function moduleLanding(module: TaskModule, overdueOnly: boolean): { page:
     case 'Eviction': return { page: 'dispersal' };
     case 'Finance': return { page: 'finance' };
     case 'Transport': return { page: 'publicTransport' };
+    case 'Housekeeping': return { page: 'housekeeping' };
   }
 }

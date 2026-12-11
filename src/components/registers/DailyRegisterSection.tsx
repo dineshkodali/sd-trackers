@@ -27,6 +27,7 @@ import { roomChoices } from '../../utils/interconnectingRooms';
 import { NO_GUEST_FILTER, buildGuests, emptyGuestContext, filterRegisterRecords, type GuestContext, type GuestFilter } from '../../utils/guestStats';
 import { suPropertyService } from '../../services/suPropertyService';
 import { ServiceUserMaster } from '../../types/masterData';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 interface DailyRegisterSectionProps {
   selectedSite: string;
@@ -331,7 +332,7 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
   const handleExportCsv = () => {
     const headers = ['Room No.', 'Floor', 'Room Makeup', 'Single Bed', 'Double Bed', 'Single Bunk', 'Double Bunk', 'Cot', 'SU Make Up', 'Port Ref', 'Name', 'Check In Date', 'Contact No.', 'Email', 'D.O.B.', 'Age', 'Nationality', 'Language', 'Gender', 'Occupied', 'Void'];
     const rows = sortedRecords.map(r => [r.roomNo, r.floor || '', r.roomMakeup || '', String(r.singleBed || 0), String(r.doubleBed || 0), String(r.singleBunk || 0), String(r.doubleBunk || 0), String(r.cot || 0), r.suMakeup || '', r.portRef, r.name, r.checkInDate, r.contactNo || '', r.email || '', r.dob || '', String(r.age || ''), r.nationality || '', r.language || '', r.gender || '', r.occupied || 'Yes', r.isVoid || 'No']);
-    exportTableToCsv({ filename: `Daily_Register_${registerDate}.csv`, headers, rows });
+    exportTableToCsv({ filename: `Daily_Register_${registerDate}.xlsx`, headers, rows });
   };
 
   const handleExportPdf = () => {
@@ -457,6 +458,7 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
 
                       <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                         <div className="flex items-center justify-end gap-1.5">
+                          <RecordExportButton record={rec as any} />
                           <button
                             onClick={() => setViewingRecord(rec)}
                             className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs"

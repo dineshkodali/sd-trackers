@@ -12,6 +12,7 @@ import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from
 import { AttachmentsSection } from '../common/AttachmentsSection';
 import { ServiceUserPicker, ServiceUserNotice } from '../common/ServiceUserPicker';
 import { useServiceUserSelection } from '../../hooks/useServiceUserSelection';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 export const TRANSPORT_ISSUE_CATEGORIES = [
   'Aspen issue',
@@ -300,7 +301,7 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
     });
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Transport_Journey_Feedback.csv', headers, rows });
+      exportTableToCsv({ filename: 'Transport_Journey_Feedback.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Transport_Journey_Feedback.pdf',
@@ -553,6 +554,7 @@ export const TransportFeedbackSection: React.FC<{ tabSwitcher?: React.ReactNode 
                       </td>
                       <td className="py-2 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={item as any} />
                           <button
                             type="button"
                             onClick={() => setViewingItem(item)}

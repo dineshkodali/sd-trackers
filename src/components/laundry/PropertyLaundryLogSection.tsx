@@ -18,6 +18,7 @@ import { AttachmentsSection } from '../common/AttachmentsSection';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { PROPERTY_LAUNDRY_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const propertyLaundryExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Property / Hotel' },
@@ -742,7 +743,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Property-Laundry-Register-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Property-Laundry-Register-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -977,6 +978,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
                     ))}
                     <td className="py-3 px-3 text-center sticky right-0 bg-white group-hover:bg-[#faf9f8] shadow-[-2px_0_4px_rgba(0,0,0,0.06)] z-10">
                       <div className="flex items-center justify-center gap-1">
+                        <RecordExportButton record={log as any} />
                         <button
                           onClick={() => setViewRecord(log)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded"

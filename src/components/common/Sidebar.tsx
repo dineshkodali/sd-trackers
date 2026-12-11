@@ -258,7 +258,6 @@ export const Sidebar: React.FC = () => {
             <div className="px-2 text-[10px] font-semibold text-[#8c8c8c] uppercase tracking-wider">
               Dashboard &amp; Daily Operations
             </div>
-            <NavItem id="nav-dashboard" page="dashboard" label="Dashboard" icon={Compass} iconColor="text-[#0d9488]" badge={isNavActive('dashboard') ? 'ACTIVE' : null} badgeClass="bg-white/20 text-white text-[9px] font-semibold" active={isNavActive('dashboard')} onClick={handleNavClick} />
             <NavItem id="nav-operations" page="operations" label="Operations Dashboard" icon={ClipboardList} iconColor="text-[#a4262c]" active={isNavActive('operations')} onClick={handleNavClick} />
             <NavItem id="nav-daily-registers" page="dailyRegisters" label="Live Daily Registers" icon={Building2} iconColor="text-blue-600" badge={unread('dailyRegisters', scopedDailyRegisters) || null} badgeClass="bg-blue-50 text-blue-800" active={isNavActive('dailyRegisters')} onClick={handleNavClick} />
           </div>
@@ -464,7 +463,7 @@ export const Sidebar: React.FC = () => {
             </div>
 
             <NavItem id="nav-compliance" page="compliance" label="SD-Compliance Tracker" icon={ShieldCheck} iconColor="text-emerald-700" badge={unread('compliance', scopedCompliance) || null} badgeClass="bg-emerald-50 text-emerald-800" active={isNavActive('compliance')} onClick={handleNavClick} />
-            <NavItem id="nav-document-builder" page="documentBuilder" label="HO Report Generator" icon={FilePlus} iconColor="text-[#0d9488]" active={isNavActive('documentBuilder')} onClick={handleNavClick} />
+            <NavItem id="nav-document-builder" page="documentBuilder" label="Incident Report Generator" icon={FilePlus} iconColor="text-[#0d9488]" active={isNavActive('documentBuilder')} onClick={handleNavClick} />
             <NavItem id="nav-reports" page="reports" label="Reports & SharePoint" icon={CloudUpload} iconColor="text-[#0d9488]" active={isNavActive('reports')} onClick={handleNavClick} />
           </div>
 

@@ -82,7 +82,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         <div className="flex items-center gap-2">
           <div>
             <p className="text-xs font-bold text-[#0f766e]">
-              {isAdminOrManager ? 'HO Report Templates & Form Administration' : 'HO Report Generator: choose a report type'}
+              {isAdminOrManager ? 'Incident Report Templates & Form Administration' : 'Incident Report Generator: choose a report type'}
             </p>
             <p className="text-[11px] text-[#0d9488]">
               {isAdminOrManager

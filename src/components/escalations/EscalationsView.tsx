@@ -21,6 +21,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { IntentFilterBanner } from '../common/IntentFilterBanner';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const escalationExportColumnsBase: ExportColumnOption[] = [
   { id: 'dateOfIncident', label: 'Date of Incident' },
@@ -336,11 +337,11 @@ export const EscalationsView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => (row as any)[c.id] || ''));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Safeguarding_Escalations_Log.csv', headers, rows });
+      exportTableToCsv({ filename: 'Safeguarding_Escalations_Log.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Safeguarding_Escalations_Log.pdf',
-        title: 'Safeguarding Escalations Log Report',
+        title: 'Escalations Log Report',
         headers,
         rows,
         orientation
@@ -415,7 +416,7 @@ export const EscalationsView: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold text-[#242424] tracking-tight">
-                  Safeguarding Escalations Log
+                  Escalations Log
                 </h1>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-xs bg-red-100 text-[#a4262c] border border-red-200">
                   {sortedData.length} Records
@@ -618,6 +619,7 @@ export const EscalationsView: React.FC = () => {
                       ))}
                       <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                         <div className="flex items-center justify-end gap-1.5">
+                          <RecordExportButton record={item as any} />
                           <button
                             onClick={() => setViewRecord(item)}
                             className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"
@@ -752,7 +754,7 @@ export const EscalationsView: React.FC = () => {
       <TableSchemaEditorModal<EscalationRecord>
         isOpen={isSchemaModalOpen}
         onClose={() => setIsSchemaModalOpen(false)}
-        moduleTitle="Safeguarding Escalations Log"
+        moduleTitle="Escalations Log"
         columns={columns}
         onSaveColumns={saveColumns}
         onResetToDefault={resetToDefault}

@@ -12,6 +12,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { fetchAuditPage, fetchAuditAll } from '../../services/auditQueryService';
 import type { AuditQueryParams } from '../../utils/auditQuery';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 type FilterTab = 'all' | 'accountability' | 'properties' | 'users' | 'casework';
 
@@ -260,7 +261,7 @@ export const AuditView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Audit-Activity-Log-${activeTab}-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Audit-Activity-Log-${activeTab}-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -804,6 +805,7 @@ export const AuditView: React.FC = () => {
 
                       {/* Receipt Action Button */}
                       <td className="p-2.5 text-center sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]" onClick={(e) => e.stopPropagation()}>
+                        <RecordExportButton record={log as any} />
                         <button
                           onClick={() => setSelectedLog(log)}
                           className="p-1 rounded text-[#0d9488] hover:bg-[#f0fdfa] transition-colors"

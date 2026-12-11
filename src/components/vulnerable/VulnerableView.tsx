@@ -17,6 +17,7 @@ import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { vulnerableTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const vulnerableExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site' },
@@ -283,7 +284,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Vulnerable-SUs-${isArchive ? 'Archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Vulnerable-SUs-${isArchive ? 'Archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -670,6 +671,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
                         ))}
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                           <div className="flex items-center justify-end gap-1">
+                            <RecordExportButton record={v as any} />
                             <button
                               onClick={() => setViewRecord(v)}
                               className="p-1 text-neutral-500 hover:text-[#0d9488] hover:bg-[#edebe9] rounded"

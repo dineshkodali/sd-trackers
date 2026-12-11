@@ -15,6 +15,10 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { DynamicRecordFormModal } from '../common/DynamicRecordFormModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { HOUSEKEEPING_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
+import { addWeeks, outstandingWeeks, propertyRoomNumbers, weekEndOf, weekStartOf, weeklyBoard, logsForWeek, type HkWeekRow } from '../../utils/housekeepingWeekly';
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const housekeepingExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
@@ -44,7 +48,8 @@ export const HousekeepingView: React.FC = () => {
     canCreateRecord,
     canEditRecord,
     canDeleteRecord,
-    currentUserRole
+    currentUserRole,
+    dailyRegisterRooms
   } = useApp();
 
   const {
@@ -55,7 +60,11 @@ export const HousekeepingView: React.FC = () => {
   } = useTableSchema<HousekeepingRecord>('housekeeping', HOUSEKEEPING_TABLE_COLUMNS);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  // Date range shown on the page (and exported). Starts on the current week, Monday to Sunday.
+  const [dateFrom, setDateFrom] = useState(() => weekStartOf(todayIso()));
+  const [dateTo, setDateTo] = useState(() => weekEndOf(weekStartOf(todayIso())));
+  const rangeLabel = dateFrom || dateTo ? `${dateFrom || 'start'}_to_${dateTo || 'today'}` : 'all';
+  const [formError, setFormError] = useState<string | null>(null);
   const [siteFilter, setSiteFilter] = useState(defaultSiteFilter);
 
   useEffect(() => {
@@ -75,11 +84,13 @@ export const HousekeepingView: React.FC = () => {
 
   // New room check row state inside modal/card
   const [activeRoomLogs, setActiveRoomLogs] = useState<HousekeepingRoomCheck[]>([]);
+  const [newLogDefaults, setNewLogDefaults] = useState<{ site: string; date: string } | null>(null);
 
   const filteredRecords = useMemo(() => {
     return (housekeepingRecords || []).filter(rec => {
       if (!isSitePermitted(rec.site, siteFilter)) return false;
-      if (selectedDate && rec.date !== selectedDate) return false;
+      if (dateFrom && (rec.date || '') < dateFrom) return false;
+      if (dateTo && (rec.date || '') > dateTo) return false;
 
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -88,7 +99,7 @@ export const HousekeepingView: React.FC = () => {
       }
       return true;
     });
-  }, [housekeepingRecords, isSitePermitted, siteFilter, selectedDate, searchQuery]);
+  }, [housekeepingRecords, isSitePermitted, siteFilter, dateFrom, dateTo, searchQuery]);
 
   const sortedRecords = useMemo(() => {
     return [...filteredRecords].sort((a, b) => {
@@ -128,26 +139,60 @@ export const HousekeepingView: React.FC = () => {
 
     if (opts.format === 'csv') {
       exportTableToCsv({
-        filename: `housekeeping_log_${selectedDate || 'all'}.csv`,
+        filename: `housekeeping_log_${rangeLabel}.xlsx`,
         headers,
         rows
       });
     } else {
       exportTableToPdf({
-        title: `Housekeeping Log Details – ${selectedDate || 'All Dates'}`,
+        title: `Housekeeping Log Details – ${dateFrom || 'start'} to ${dateTo || 'today'}`,
         headers,
         rows,
-        filename: `housekeeping_log_${selectedDate || 'all'}.pdf`,
+        filename: `housekeeping_log_${rangeLabel}.pdf`,
         orientation: opts.orientation
       });
     }
   };
 
   // Helper to open create modal
-  const handleOpenCreate = () => {
-    setActiveRoomLogs([
-      { roomNo: '', showerHeads: 'Yes', bedding: 'Yes', washroom: 'Yes', floor: 'Yes', cleanedBy: currentUserRole || 'Staff Member' }
-    ]);
+  const blankRoom = (roomNo = ''): HousekeepingRoomCheck => ({ roomNo, showerHeads: 'Yes', bedding: 'Yes', washroom: 'Yes', floor: 'Yes', cleanedBy: currentUserRole || 'Staff Member' });
+
+  /** Sites the weekly board covers: the filtered one, or every permitted property. */
+  const boardSites = useMemo(
+    () => (siteFilter !== 'all' ? [siteFilter] : allowedSites).filter(Boolean),
+    [siteFilter, allowedSites]
+  );
+  const today = todayIso();
+  const thisWeek = weekStartOf(today);
+  const board = useMemo(
+    () => weeklyBoard(boardSites, thisWeek, housekeepingRecords || [], dailyRegisterRooms || [], today),
+    [boardSites, thisWeek, housekeepingRecords, dailyRegisterRooms, today]
+  );
+  const overdueWeeks = useMemo(
+    () => outstandingWeeks(boardSites, housekeepingRecords || [], dailyRegisterRooms || [], today, 3).filter(r => r.status === 'overdue'),
+    [boardSites, housekeepingRecords, dailyRegisterRooms, today]
+  );
+
+  /** Merge: every room of the property that is not yet in the list is added, so the whole property is covered. */
+  const withAllRooms = (site: string, current: HousekeepingRoomCheck[]): HousekeepingRoomCheck[] => {
+    const have = new Set(current.map(r => r.roomNo.trim().toLowerCase()));
+    const missing = propertyRoomNumbers(site, dailyRegisterRooms || []).filter(r => !have.has(r.toLowerCase()));
+    return [...current.filter(r => r.roomNo.trim() !== ''), ...missing.map(r => blankRoom(r))];
+  };
+
+  /** The weekly log for a property is ONE record: opening "add" on a property that has one this week edits it instead. */
+  const handleOpenCreate = (site?: string, weekStart: string = thisWeek) => {
+    const targetSite = site || (siteFilter !== 'all' ? siteFilter : (allowedSites?.[0] || ''));
+    const existing = logsForWeek(targetSite, weekStart, housekeepingRecords || [])[0] as HousekeepingRecord | undefined;
+    setFormError(null);
+    if (existing) {
+      setEditingRecord(existing);
+      setActiveRoomLogs(withAllRooms(existing.site, existing.roomLogs || []));
+      return;
+    }
+    const rooms = withAllRooms(targetSite, []);
+    setActiveRoomLogs(rooms.length ? rooms : [blankRoom()]);
+    setNewLogDefaults({ site: targetSite, date: weekStart === thisWeek ? today : weekEndOf(weekStart) });
     setIsCreateModalOpen(true);
   };
 
@@ -157,10 +202,12 @@ export const HousekeepingView: React.FC = () => {
     setIsCreateModalOpen(false);
     setEditingRecord(null);
     setActiveRoomLogs([]);
+    setNewLogDefaults(null);
+    setFormError(null);
   };
   const checked = (key: keyof HousekeepingRecord, whenNew: boolean) =>
     editingRecord ? Boolean(editingRecord[key]) : whenNew;
-  const formSite = editingRecord?.site || (siteFilter !== 'all' ? siteFilter : (allowedSites?.[0] || ''));
+  const formSite = editingRecord?.site || newLogDefaults?.site || (siteFilter !== 'all' ? siteFilter : (allowedSites?.[0] || ''));
   const siteOptions = !formSite || allowedSites.includes(formSite) ? allowedSites : [formSite, ...allowedSites];
 
   return (
@@ -173,7 +220,7 @@ export const HousekeepingView: React.FC = () => {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-[#1e293b]">Daily Housekeeping & Room Clean Log</h1>
+              <h1 className="text-lg font-bold text-[#1e293b]">Weekly Housekeeping & Room Clean Log</h1>
               <p className="text-xs text-[#64748b]">
                 Record communal cleaning tasks (windows, floors, fridges, lifts) and room sanitation inspections (shower heads, bedding, washroom, floor).
               </p>
@@ -201,11 +248,11 @@ export const HousekeepingView: React.FC = () => {
 
             {canCreateRecord() && (
               <button
-                onClick={handleOpenCreate}
+                onClick={() => handleOpenCreate()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold shadow-xs transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                Add Daily Housekeeping Log
+                Add Weekly Housekeeping Log
               </button>
             )}
           </div>
@@ -224,12 +271,23 @@ export const HousekeepingView: React.FC = () => {
             />
           </div>
 
-          <div>
+          <div className="flex items-center gap-1.5">
             <input
               type="date"
-              value={selectedDate}
-              onChange={e => { setSelectedDate(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs focus:bg-white focus:border-[#0d9488] outline-hidden font-semibold text-[#1e293b]"
+              aria-label="From date"
+              value={dateFrom}
+              max={dateTo || undefined}
+              onChange={e => { setDateFrom(e.target.value); setCurrentPage(1); }}
+              className="w-full px-2 py-1.5 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs focus:bg-white focus:border-[#0d9488] outline-hidden font-semibold text-[#1e293b]"
+            />
+            <span className="text-xs text-[#94a3b8]">to</span>
+            <input
+              type="date"
+              aria-label="To date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={e => { setDateTo(e.target.value); setCurrentPage(1); }}
+              className="w-full px-2 py-1.5 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs focus:bg-white focus:border-[#0d9488] outline-hidden font-semibold text-[#1e293b]"
             />
           </div>
 
@@ -251,22 +309,70 @@ export const HousekeepingView: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedDate(new Date().toISOString().slice(0, 10))}
-              className="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs border border-slate-300"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedDate('')}
-              className="px-2.5 py-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-600 rounded-xs border border-slate-300"
-            >
-              View All Dates
-            </button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {[
+              { label: 'This week', from: thisWeek, to: weekEndOf(thisWeek) },
+              { label: 'Last week', from: addWeeks(thisWeek, -1), to: weekEndOf(addWeeks(thisWeek, -1)) },
+              { label: 'Last 30 days', from: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10), to: today },
+              { label: 'All', from: '', to: '' }
+            ].map(p => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => { setDateFrom(p.from); setDateTo(p.to); setCurrentPage(1); }}
+                className={`px-2 py-1.5 text-xs font-semibold rounded-xs border ${dateFrom === p.from && dateTo === p.to ? 'bg-teal-50 text-teal-800 border-teal-300' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-300'}`}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
+        </div>
+      </div>
+
+      {/* Weekly housekeeping: once a week per property, every room, mandatory */}
+      <div className="bg-white border border-[#e5e5e5] rounded-xs p-4 shadow-2xs" data-testid="housekeeping-weekly-board">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-sm font-bold text-[#1e293b]">Weekly housekeeping &middot; week of {thisWeek} to {weekEndOf(thisWeek)}</h2>
+            <p className="text-[11px] text-[#64748b]">Done once a week for every property and every room. Rooms still outstanding are the follow-up list; a week that ends incomplete becomes overdue.</p>
+          </div>
+          {overdueWeeks.length > 0 && (
+            <span className="px-2 py-1 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+              {overdueWeeks.length} overdue week{overdueWeeks.length === 1 ? '' : 's'}
+            </span>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="text-[#475569] bg-[#f8fafc]">
+              <tr><th className="p-2">Property</th><th className="p-2">Rooms done</th><th className="p-2">Status</th><th className="p-2">Follow-up: rooms still to do</th><th className="p-2 text-right">Action</th></tr>
+            </thead>
+            <tbody className="divide-y divide-[#f1f5f9]">
+              {[...overdueWeeks, ...board].map((row: HkWeekRow) => {
+                const isOverdue = row.status === 'overdue';
+                return (
+                  <tr key={`${row.site}-${row.weekStart}`} className={isOverdue ? 'bg-rose-50/40' : ''}>
+                    <td className="p-2 font-semibold text-[#1e293b]">{row.site}{row.weekStart !== thisWeek && <span className="ml-1 text-[10px] text-rose-700">(week of {row.weekStart})</span>}</td>
+                    <td className="p-2">{row.checkedRooms} / {row.totalRooms}</td>
+                    <td className="p-2">
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${row.status === 'complete' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : isOverdue ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+                        {row.status === 'complete' ? 'Complete' : isOverdue ? 'Overdue' : row.totalRooms === 0 ? 'No rooms registered' : 'In progress'}
+                      </span>
+                    </td>
+                    <td className="p-2 text-[#475569] max-w-md">{row.missingRooms.length ? row.missingRooms.slice(0, 30).join(', ') + (row.missingRooms.length > 30 ? ` +${row.missingRooms.length - 30} more` : '') : '—'}</td>
+                    <td className="p-2 text-right">
+                      {row.status !== 'complete' && canCreateRecord() && (
+                        <button type="button" onClick={() => handleOpenCreate(row.site, row.weekStart)} className="px-2 py-1 rounded-xs bg-[#0d9488] hover:bg-[#0f766e] text-white font-semibold">
+                          {row.log ? 'Continue log' : 'Start log'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {board.length === 0 && <tr><td colSpan={5} className="p-3 text-center text-[#94a3b8]">No properties in scope.</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -303,7 +409,7 @@ export const HousekeepingView: React.FC = () => {
               {paginatedData.length === 0 ? (
                 <tr>
                   <td colSpan={visibleColumns.length + 2} className="py-8 text-center text-[#94a3b8]">
-                    No daily housekeeping logs recorded for this date.
+                    No housekeeping logs in this date range.
                   </td>
                 </tr>
               ) : (
@@ -349,6 +455,7 @@ export const HousekeepingView: React.FC = () => {
 
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={rec as any} />
                           <button
                             onClick={() => setViewingRecord(rec)}
                             title="View Details"
@@ -404,7 +511,7 @@ export const HousekeepingView: React.FC = () => {
           <div className="bg-white rounded-xs shadow-xl border border-[#cbd5e1] max-w-4xl w-full max-h-[90vh] flex flex-col">
             <div className="px-5 py-4 border-b border-[#e2e8f0] flex items-center justify-between">
               <h2 className="text-base font-bold text-[#1e293b]">
-                {editingRecord ? 'Edit Daily Housekeeping Log & Rooms Cleaned Checklist' : 'Daily Housekeeping Log & Rooms Cleaned Checklist'}
+                {editingRecord ? 'Edit Weekly Housekeeping Log & Rooms Cleaned Checklist' : 'Weekly Housekeeping Log & Rooms Cleaned Checklist'}
               </h2>
               <button type="button" onClick={closeForm} className="text-[#64748b] hover:text-[#1e293b] font-bold"><CloseIcon className="w-4 h-4" /></button>
             </div>
@@ -417,7 +524,7 @@ export const HousekeepingView: React.FC = () => {
                 const formData = new FormData(form);
 
                 const payload = {
-                  date: (formData.get('date') as string) || selectedDate || new Date().toISOString().slice(0, 10),
+                  date: (formData.get('date') as string) || today,
                   site: (formData.get('site') as string) || (siteFilter !== 'all' ? siteFilter : (allowedSites?.[0] || '')),
                   communalAreasSweptMopped: formData.get('communalAreasSweptMopped') === 'on',
                   windowsWiped: formData.get('windowsWiped') === 'on',
@@ -435,6 +542,11 @@ export const HousekeepingView: React.FC = () => {
                 if (editingRecord) {
                   updateHousekeepingRecord(editingRecord.id, payload);
                 } else {
+                  const dup = logsForWeek(payload.site, weekStartOf(payload.date), housekeepingRecords || [])[0];
+                  if (dup) {
+                    setFormError(`${payload.site} already has this week's housekeeping log (${dup.date}). Housekeeping is once a week: open that log from the board and continue it instead.`);
+                    return;
+                  }
                   addHousekeepingRecord(payload);
                 }
 
@@ -442,6 +554,7 @@ export const HousekeepingView: React.FC = () => {
               }}
               className="flex-1 overflow-y-auto p-5 space-y-5"
             >
+              {formError && <div role="alert" className="px-3 py-2 rounded-xs bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">{formError}</div>}
               {/* Top metadata */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -449,7 +562,7 @@ export const HousekeepingView: React.FC = () => {
                   <input
                     type="date"
                     name="date"
-                    defaultValue={editingRecord?.date || selectedDate || new Date().toISOString().slice(0, 10)}
+                    defaultValue={editingRecord?.date || newLogDefaults?.date || today}
                     required
                     className="w-full px-2.5 py-1.5 border border-[#cbd5e1] rounded-xs text-xs font-semibold"
                   />
@@ -459,6 +572,12 @@ export const HousekeepingView: React.FC = () => {
                   <select
                     name="site"
                     defaultValue={formSite}
+                    onChange={e => {
+                      if (editingRecord) return;
+                      const site = e.target.value;
+                      setNewLogDefaults(prev => ({ site, date: prev?.date || today }));
+                      setActiveRoomLogs(withAllRooms(site, []).concat([]));
+                    }}
                     required
                     className="w-full px-2.5 py-1.5 border border-[#cbd5e1] rounded-xs text-xs font-semibold"
                   >
@@ -524,6 +643,13 @@ export const HousekeepingView: React.FC = () => {
                   <h3 className="text-xs font-bold text-[#1e293b] uppercase tracking-wider text-[#0d9488]">
                     Rooms Cleaned Matrix (Room no, Shower heads, Bedding, Washroom, Floor, Cleaned by)
                   </h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveRoomLogs(prev => withAllRooms(formSite, prev))}
+                    className="px-2 py-1 text-xs font-semibold bg-white hover:bg-slate-50 text-[#0d9488] border border-[#0d9488] rounded-xs mr-2"
+                  >
+                    Load all rooms of property
+                  </button>
                   <button
                     type="button"
                     onClick={() => setActiveRoomLogs(prev => [
@@ -667,7 +793,7 @@ export const HousekeepingView: React.FC = () => {
                   type="submit"
                   className="px-4 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold"
                 >
-                  {editingRecord ? 'Save Changes' : 'Save Daily Housekeeping Log'}
+                  {editingRecord ? 'Save Changes' : 'Save Weekly Housekeeping Log'}
                 </button>
               </div>
             </form>

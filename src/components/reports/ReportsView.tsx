@@ -457,7 +457,7 @@ export const ReportsView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Report-${selectedReportType}-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Report-${selectedReportType}-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -545,7 +545,7 @@ export const ReportsView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-[#605e5c] mt-0.5">
-            Generate safeguarding audit reports, export Excel-ready CSV sheets for council partners, and save copies to the cloud.
+            Generate safeguarding audit reports, export Excel (.xlsx) sheets for council partners, and save copies to the cloud.
           </p>
         </div>
 
@@ -784,7 +784,7 @@ export const ReportsView: React.FC = () => {
               </h3>
             </div>
             <span className="text-[11px] text-[#605e5c]">
-              Real-time dataset ready for PDF / CSV export or SharePoint archiving
+              Real-time dataset ready for PDF / Excel export or SharePoint archiving
             </span>
           </div>
 

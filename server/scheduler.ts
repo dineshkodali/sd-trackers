@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from './supabase.js';
 import { fromDatabaseRow } from './schemaAdapter.js';
 import { dispatchNotification } from './routes/smtp.js';
 import { londonNow } from '../src/utils/operationsRules.js';
+import { buildDigest, digestHtml, scopeFor, isDigestTime, DIGEST_EVENT, type DigestSource } from './dailyDigest.js';
 import {
   complianceReminders, dispersalReminders, gpAppointmentReminders, mhComplaintReminders,
   type Reminder
@@ -117,6 +118,61 @@ export async function runReminderCycle(now: Date = new Date()): Promise<number> 
   return delivered;
 }
 
+/**
+ * 09:00 (London) digest to every active General Manager: overdue items and what falls due or expires soon, limited to the
+ * properties they are assigned to (all properties when they have none). One email per manager per day, deduped in
+ * scheduled_notification_log so restarts and the 5-minute tick never double-send.
+ */
+export async function runDailyDigest(now: Date = new Date()): Promise<number> {
+  const admin = getSupabaseAdmin();
+  if (!admin || !isDigestTime(now)) return 0;
+  const { date: today } = londonNow(now);
+
+  const managers: string[] = await admin.from('profiles').select('email').eq('role', 'General Manager').eq('status', 'Active')
+    .then(r => (r.data || []).map((p: any) => String(p.email || '').trim()).filter(Boolean), () => [] as string[]);
+  if (managers.length === 0) return 0;
+
+  const keyFor = (email: string) => `${DIGEST_EVENT}|${today}|${email.toLowerCase()}`;
+  const sent = await alreadySent(managers.map(keyFor));
+  const pending = managers.filter(m => !sent.has(keyFor(m)));
+  if (pending.length === 0) return 0;
+
+  const [sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, assignments] = await Promise.all([
+    loadRows('sites'), loadRows('maintenance_records'), loadRows('compliance_records'), loadRows('escalations'),
+    loadRows('dispersal_records'), loadRows('eviction_records'), loadRows('housekeeping_logs'), loadRows('daily_register_rooms'),
+    admin.from('property_user_assignments').select('property_name, user_email').then(r => r.data || [], () => [] as any[])
+  ]);
+  const src: DigestSource = { sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms };
+
+  let delivered = 0;
+  for (const email of pending) {
+    try {
+      const mine = (assignments as any[]).filter(a => String(a.user_email || '').trim().toLowerCase() === email.toLowerCase()).map(a => String(a.property_name || ''));
+      const digest = buildDigest(src, scopeFor(mine, sites), now);
+      const out = await dispatchNotification({
+        eventCode: DIGEST_EVENT,
+        payload: { date: today, overdueCount: digest.overdue.length, dueSoonCount: digest.dueSoon.length, upcomingCount: digest.upcoming.length },
+        severity: 'Medium',
+        targetRecipients: [email],
+        onlyTargetRecipients: true,
+        callerIsAdmin: true,
+        actor: 'SDTracker daily digest',
+        ignoreSeverity: true,
+        bodyHtml: digestHtml(digest)
+      });
+      if (out.status < 300) {
+        const key = keyFor(email);
+        memorySent.add(key);
+        await admin.from('scheduled_notification_log').upsert({ dedupe_key: key, kind: DIGEST_EVENT, record_id: today, recipients: email }, { onConflict: 'dedupe_key' });
+        if (!out.body?.skipped) delivered++;
+      }
+    } catch (err: any) {
+      console.warn(`[Digest] ${email} failed: ${err?.message || err}`);
+    }
+  }
+  return delivered;
+}
+
 export function startReminderScheduler() {
   if (timer || process.env.REMINDERS === 'off') return;
   const tick = () => {
@@ -124,6 +180,8 @@ export function startReminderScheduler() {
     running = true;
     runReminderCycle()
       .then(n => { if (n > 0) console.log(`[Reminders] Sent ${n} reminder email(s).`); })
+      .then(() => runDailyDigest())
+      .then(n => { if (n > 0) console.log(`[Digest] Sent ${n} daily digest email(s).`); })
       .catch(err => console.warn('[Reminders] Cycle failed:', err?.message || err))
       .finally(() => { running = false; });
   };

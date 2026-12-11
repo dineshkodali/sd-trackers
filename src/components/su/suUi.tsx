@@ -10,7 +10,9 @@ export const secondaryBtn = 'inline-flex items-center justify-center gap-1.5 px-
 export const dangerBtn = 'px-3.5 py-1.5 bg-white border border-rose-300 text-rose-700 rounded-xs text-xs font-semibold hover:bg-rose-50 cursor-pointer disabled:opacity-50';
 
 /** Roles the server allows to approve or reject archive requests (server/suAccess.ts holds the enforced list). */
-const ARCHIVE_APPROVER_ROLES = ['Super Admin', 'Admin', 'Regional Manager'];
+const ARCHIVE_APPROVER_ROLES = ['Super Admin', 'Admin', 'Regional Manager', 'Staff'];
+/** Staff may approve their own archive request (flagged and logged). */
+const ARCHIVE_SELF_APPROVER_ROLES = ['Staff'];
 
 /** Who the signed-in user is, for showing or hiding controls. The server re-checks every action. */
 export function useSuActor() {
@@ -22,8 +24,9 @@ export function useSuActor() {
     userId: (authProfile as any)?.id as string | undefined,
     isManager: canViewNhsNumber(role),
     canEdit: canEditSuTrackers(role),
-    canRequestArchive: canViewNhsNumber(role) && (rolePermissions?.[currentUserRole]?.canArchiveRestore ?? false),
-    canDecideArchive: ARCHIVE_APPROVER_ROLES.includes(role)
+    canRequestArchive: canEditSuTrackers(role) && (rolePermissions?.[currentUserRole]?.canArchiveRestore ?? false),
+    canDecideArchive: ARCHIVE_APPROVER_ROLES.includes(role),
+    canSelfApproveArchive: ARCHIVE_SELF_APPROVER_ROLES.includes(role)
   };
 }
 

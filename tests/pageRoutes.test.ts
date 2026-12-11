@@ -21,7 +21,7 @@ test('the existing addresses and their aliases still open the same pages', () =>
   assert.equal(pageForPath('/service-users', pages), 'suUsers');
   assert.equal(pageForPath('/property-management', pages), 'propertyManagement');
   assert.equal(pageForPath('/properties', pages), 'propertyManagement');
-  assert.equal(pageForPath('/', pages), 'dashboard');
+  assert.equal(pageForPath('/', pages), 'operations');
 });
 
 test('the page called "properties" no longer collides with the /properties alias', () => {

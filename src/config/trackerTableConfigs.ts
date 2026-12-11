@@ -277,6 +277,7 @@ export const maintenanceTableConfig: TableColumnConfig<MaintenanceRecord>[] = [
     type: 'images',
     defaultValue: () => [],
     placeholder: 'No pictures yet. Add pictures of the defect before work begins.',
+    helperText: 'Required: at least one before-work picture must be uploaded to log this job (and to close it).',
     visibleInTable: true,
     renderCell: (val: any, r: any) => React.createElement(EvidenceCountCell, { images: val, side: 'before', record: r }),
     section: 'Before Work'
@@ -303,7 +304,7 @@ export const maintenanceTableConfig: TableColumnConfig<MaintenanceRecord>[] = [
     type: 'images',
     defaultValue: () => [],
     placeholder: 'No pictures yet. Add pictures once the work is finished; at least one is needed to close the job.',
-    helperText: 'At least one after-work picture is required before the job can be closed.',
+    helperText: 'Required to close: the job cannot be marked Completed or Closed without at least one after-work picture (and a before-work picture).',
     visibleInTable: true,
     renderCell: (val: any, r: any) => React.createElement(EvidenceCountCell, { images: val, side: 'after', record: r }),
     section: 'After Work'

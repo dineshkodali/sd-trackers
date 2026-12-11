@@ -5,6 +5,7 @@ import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { ClampedText } from '../common/ClampedText';
 import { IconStethoscope as Stethoscope, IconPlus as Plus, IconSearch as Search, IconEdit as Edit3, IconTrash as Trash2, IconEye as Eye, IconAdjustmentsHorizontal as SlidersHorizontal, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { GPAppointmentRecord } from '../../types';
 import { Pagination } from '../common/Pagination';
 import { exportTableToCsv } from '../../utils/csvExport';
@@ -20,6 +21,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const gpExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Hotel / Site' },
@@ -46,6 +48,13 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
     canDeleteRecord,
     currentUserRole
   , requestConfirmation } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('gpAppointments', intent => {
+    if (!intent.recordId) return;
+    const target = gpAppointmentRecords.find((r: any) => r.id === intent.recordId);
+    if (target) setViewingRecord(target as any);
+  });
+
 
   // Table Schema Hook
   const {
@@ -241,7 +250,7 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'GP_Appointments_Register.csv', headers, rows });
+      exportTableToCsv({ filename: 'GP_Appointments_Register.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'GP_Appointments_Register.pdf',
@@ -444,6 +453,7 @@ const GPAppointmentsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = ({ tabSwi
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

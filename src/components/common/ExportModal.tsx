@@ -335,7 +335,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-1.5 font-bold text-[#107c10]">
                           <FileSpreadsheet className="w-4 h-4" />
-                          <span>CSV SpreadSheet</span>
+                          <span>Excel Workbook (.xlsx)</span>
                         </div>
                         {format === 'csv' && (
                           <div className="w-3.5 h-3.5 rounded-full bg-[#0d9488] text-white flex items-center justify-center">

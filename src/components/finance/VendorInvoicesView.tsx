@@ -20,6 +20,7 @@ import { ManageableSelect } from '../common/ManageableSelect';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_INVOICES_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const vendorInvoiceExportColumnsBase: ExportColumnOption[] = [
   { id: 'billNumber', label: 'Bill / Invoice #' },
@@ -363,7 +364,7 @@ export const VendorInvoicesView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Vendor-Invoices-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Vendor-Invoices-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -713,6 +714,7 @@ export const VendorInvoicesView: React.FC = () => {
                               </button>
                             )}
                           </>
+                        <RecordExportButton record={bill as any} />
                         <button
                           type="button"
                           onClick={() => {

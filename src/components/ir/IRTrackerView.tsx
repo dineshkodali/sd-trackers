@@ -13,6 +13,8 @@ import { DynamicRecordFormModal } from '../common/DynamicRecordFormModal';
 import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import {
   irExportColumns,
   calculateIRDateRangeCount,
@@ -40,6 +42,13 @@ export const IRTrackerView: React.FC = () => {
     authProfile,
     currentUserName
   } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('irTracker', intent => {
+    if (!intent.recordId) return;
+    const target = irRecords.find((r: any) => r.id === intent.recordId);
+    if (target) setViewingRecord(target as any);
+  });
+
   const staffName = authProfile?.name || authProfile?.email?.split('@')[0] || currentUserName || currentUserRole || 'Staff';
   const stampLog = (data: Partial<IRRecord>, before?: Partial<IRRecord>): Partial<IRRecord> => {
     const today = new Date().toISOString().slice(0, 10);
@@ -385,6 +394,7 @@ export const IRTrackerView: React.FC = () => {
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

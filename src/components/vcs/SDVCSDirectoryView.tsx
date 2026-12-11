@@ -17,6 +17,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const vcsExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotelName', label: 'Hotel / Site' },
@@ -276,7 +277,7 @@ export const SDVCSDirectoryView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({ 
-        filename: `SD_VCS_Support_Agencies_${selectedProperty === 'all' ? 'All_Properties' : selectedProperty.replace(/\s+/g, '_')}.csv`, 
+        filename: `SD_VCS_Support_Agencies_${selectedProperty === 'all' ? 'All_Properties' : selectedProperty.replace(/\s+/g, '_')}.xlsx`, 
         headers, 
         rows 
       });
@@ -535,6 +536,7 @@ export const SDVCSDirectoryView: React.FC = () => {
                       ))}
                       <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                         <div className="flex items-center justify-end gap-1.5">
+                          <RecordExportButton record={agency as any} />
                           <button
                             onClick={() => setViewDetailAgency(agency)}
                             className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

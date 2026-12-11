@@ -141,7 +141,7 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
           >
             <FileSpreadsheet className="w-4 h-4 text-[#107c10]" />
             <div>
-              <div className="font-semibold">Export as CSV...</div>
+              <div className="font-semibold">Export as Excel (.xlsx)...</div>
               <div className="text-[10px] text-[#605e5c]">Excel / data spreadsheet</div>
             </div>
           </button>

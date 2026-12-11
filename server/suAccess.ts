@@ -8,9 +8,11 @@ export const SU_MANAGER_ROLES = ['Super Admin', 'Admin', 'Regional Manager', 'Ge
 /** Roles that may record SU tracker data (managers plus front-line staff). */
 export const SU_EDITOR_ROLES = [...SU_MANAGER_ROLES, 'Staff'];
 /** Roles that may approve or reject an archive/restore request. A requester can never decide their own request. */
-export const SU_ARCHIVE_APPROVER_ROLES = ['Super Admin', 'Admin', 'Regional Manager'];
+export const SU_ARCHIVE_APPROVER_ROLES = ['Super Admin', 'Admin', 'Regional Manager', 'Staff'];
+/** Roles that may approve a request they raised themselves (the approval is flagged and written to the activity log). */
+export const SU_ARCHIVE_SELF_APPROVER_ROLES = ['Staff'];
 /** Roles that may raise an archive/restore request (also needs role_permissions.canArchiveRestore). */
-export const SU_ARCHIVE_REQUESTER_ROLES = SU_MANAGER_ROLES;
+export const SU_ARCHIVE_REQUESTER_ROLES = SU_EDITOR_ROLES;
 
 import { FUNDING_DECIDER_ROLES } from '../src/utils/fundingWorkflow.js';
 
@@ -136,7 +138,7 @@ export function checkArchiveRequester(role: string | undefined, canArchiveRestor
 export function checkArchiveDecider(role: string | undefined, userId: string, requestedById: string, decision: string): ArchiveCheck {
   if (decision === 'Cancelled') return { ok: true, status: 200, error: '' };
   if (!isArchiveApprover(role)) return { ok: false, status: 403, error: 'You do not have permission to approve or reject archive requests.' };
-  if (userId === requestedById) return { ok: false, status: 403, error: 'You cannot approve or reject your own request.' };
+  if (userId === requestedById && !SU_ARCHIVE_SELF_APPROVER_ROLES.includes(role || '')) return { ok: false, status: 403, error: 'You cannot approve or reject your own request.' };
   return { ok: true, status: 200, error: '' };
 }
 

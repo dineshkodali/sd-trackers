@@ -24,6 +24,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { WELFARE_CHECKS_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const welfareExportColumns: ExportColumnOption[] = [
   { id: 'checkDatetime', label: 'Check Date & Time', defaultSelected: true },
@@ -142,6 +143,10 @@ export const WelfareChecksView: React.FC = () => {
     setPageTab('required');
     setStatusChip(due || 'all');
     setCompliancePage(1);
+    if (intent.recordId) {
+      const target = welfareChecks.find((r: any) => r.id === intent.recordId);
+      if (target) handleOpenView(target as any);
+    }
   });
 
   // Real-time Monthly Obligation Calculation
@@ -425,7 +430,7 @@ export const WelfareChecksView: React.FC = () => {
     }));
 
     if (options.format === 'csv') {
-      exportTableToCsv({ filename: 'Welfare_Checks_Export.csv', headers, rows });
+      exportTableToCsv({ filename: 'Welfare_Checks_Export.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Welfare_Checks_Export.pdf',
@@ -476,7 +481,7 @@ export const WelfareChecksView: React.FC = () => {
 
     const monthTitle = selectedMonth === 'all' ? 'All Months' : monthLabel(selectedMonth);
     if (options.format === 'csv') {
-      exportTableToCsv({ filename: `Welfare_Checks_Compliance_${selectedMonth}.csv`, headers, rows });
+      exportTableToCsv({ filename: `Welfare_Checks_Compliance_${selectedMonth}.xlsx`, headers, rows });
     } else {
       exportTableToPdf({
         filename: `Welfare_Checks_Compliance_${selectedMonth}.pdf`,
@@ -1086,6 +1091,7 @@ export const WelfareChecksView: React.FC = () => {
                             <div className="inline-flex items-center justify-end gap-0.5 w-[76px] shrink-0">
                               {latestRecord && (
                                 <div className="inline-flex items-center gap-0.5 pl-1.5 border-l border-neutral-200">
+                                  <RecordExportButton record={row as any} />
                                   <button
                                     type="button"
                                     onClick={() => handleOpenRowView(row)}
@@ -1190,6 +1196,7 @@ export const WelfareChecksView: React.FC = () => {
                       <td className="py-2.5 px-3 whitespace-nowrap text-neutral-700">{checkLabelOf(rec)}</td>
                       <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={rec as any} />
                           <button
                             type="button"
                             onClick={() => handleOpenView(rec)}

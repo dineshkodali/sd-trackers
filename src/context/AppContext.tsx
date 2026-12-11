@@ -102,6 +102,7 @@ import { diagnosticLogger, parseJwtPayload } from '../utils/diagnosticLogger';
 import { makeIntent, type NavigationIntent } from '../utils/navigationIntent';
 import { resolveRecovery } from '../auth/recoveryFlow';
 import { closeBlockedReason } from '../utils/maintenancePriority';
+import { allocationBlockedReason } from '../utils/arrivalOnboarding';
 import { escalationCloseBlockedReason, complianceCloseBlockedReason } from '../utils/closureRules';
 import { AuthBlockedInfo } from '../components/auth/AuthenticationBlockedView';
 import { realtimeService, RealtimeTableChangeEvent } from '../services/realtimeService';
@@ -209,6 +210,8 @@ interface AppContextType {
   navigateToPageWithSearch: (page: string, searchFilter?: string) => void;
   /** Open a page already filtered and/or with a record open. The page picks it up through useNavigationIntent. */
   navigateWithIntent: (page: string, opts?: { filters?: Record<string, string>; recordId?: string }) => void;
+  /** Opens one specific record on its page. `portRef` (the Service User's unique Port reference) narrows the page to that person; `recordId` opens the exact record. */
+  navigateToRecord: (page: string, recordId: string, portRef?: string) => void;
   pendingIntent: NavigationIntent | null;
   consumeIntent: (id: number) => void;
   /** Re-read every module from the live database now (what the 5-minute poll does). Resolves when the sync has finished. */
@@ -697,19 +700,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       if (typeof window !== 'undefined') {
         const fromUrl = pageForPath(window.location.pathname, KNOWN_PAGE_IDS);
-        if (fromUrl && (fromUrl !== 'dashboard' || window.location.pathname === '/')) {
+        if (fromUrl && (fromUrl !== 'operations' || window.location.pathname === '/')) {
           // "/" alone is the default entry point: let the last page of this session win over it
-          if (!(fromUrl === 'dashboard' && window.sessionStorage?.getItem('sg_tracker_active_page'))) return fromUrl;
+          if (!(fromUrl === 'operations' && window.sessionStorage?.getItem('sg_tracker_active_page'))) return fromUrl;
         }
         if (window.sessionStorage) {
           const saved = sessionStorage.getItem('sg_tracker_active_page');
           if (saved && typeof saved === 'string' && saved.trim()) {
-            return saved.trim();
+            return saved.trim() === 'dashboard' ? 'operations' : saved.trim();
           }
         }
       }
     } catch {}
-    return 'dashboard';
+    return 'operations';
   });
   // Read by the data sync so it can load the current page's records first without depending on page changes.
   const activePageRef = useRef(activePage);
@@ -722,7 +725,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   });
 
-  const setActivePage = useCallback((page: string) => {
+  const setActivePage = useCallback((rawPage: string) => {
+    const page = rawPage === 'dashboard' ? 'operations' : rawPage; // the old dashboard no longer exists
     setActivePageRaw(page);
     try {
       if (typeof window !== 'undefined') {
@@ -760,6 +764,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPendingIntent(makeIntent(page, opts, Date.now(), intentSeqRef.current));
     setActivePage(page);
   }, [setActivePage]);
+  const navigateToRecord = useCallback((page: string, recordId: string, portRef?: string) => {
+    setGlobalSearchFilter(portRef || '');
+    navigateWithIntent(page, { recordId });
+  }, [navigateWithIntent]);
   const consumeIntent = useCallback((id: number) => {
     setPendingIntent(current => (current && current.id === id ? null : current));
   }, []);
@@ -1807,7 +1815,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // everything else follows in small parallel requests instead of one huge response.
     const CORE_KEYS = ['sites', 'users', 'userGroups', 'fieldOptions', 'rolePermissions', 'appSettings', 'tableSchemas'];
     const PAGE_KEYS: Record<string, string[]> = {
-      operations: ['maintenance', 'compliance', 'escalations', 'audit', 'roomChecks', 'welfareChecks'],
+      operations: ['maintenance', 'compliance', 'escalations', 'audit', 'roomChecks', 'welfareChecks', 'housekeeping', 'dailyRegisterRooms'],
       dashboard: ['referrals', 'vulnerable', 'challenging', 'maintenance', 'escalations', 'compliance'],
       referrals: ['referrals'], referralsArchive: ['referrals'],
       vulnerable: ['vulnerable'], vulnerableArchive: ['vulnerable'],
@@ -4282,6 +4290,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- CRUD: Daily Register Records (daily_register_records) ---
   const addDailyRegisterRecord = useCallback((data: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
+    // A new arrival cannot be put in a room until the onboarding checklist is finished (applies from every screen).
+    const ref = (data.portRef || '').trim().toLowerCase();
+    const waiting = ref ? newArrivalsRecords.find(a => (a.portReference || '').trim().toLowerCase() === ref) : undefined;
+    const blocked = waiting ? allocationBlockedReason(waiting, false) : null;
+    if (blocked) {
+      reportPersistFailure('Allocating a room', blocked);
+      return;
+    }
     const now = new Date().toISOString();
     const newRecord: DailyRegisterRecord = {
       ...data,
@@ -4296,7 +4312,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       details: `Logged register occupancy for ${newRecord.name} in Room ${newRecord.roomNo}.`
     });
     reconcileRegisterRooms([newRecord, ...dailyRegisterRecords], [newRecord]);
-  }, [persistCreate, reconcileRegisterRooms, dailyRegisterRecords]);
+  }, [persistCreate, reconcileRegisterRooms, dailyRegisterRecords, newArrivalsRecords, reportPersistFailure]);
 
   const updateDailyRegisterRecord = useCallback((id: string, updates: Partial<DailyRegisterRecord>) => {
     const current = dailyRegisterRecords.find(r => r.id === id);
@@ -5900,6 +5916,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       globalSearchFilter,
       setGlobalSearchFilter,
       navigateWithIntent,
+      navigateToRecord,
       pendingIntent,
       consumeIntent,
       refreshLiveData,

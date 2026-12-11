@@ -23,6 +23,8 @@ import { TransportChallengesSection } from './TransportChallengesSection';
 import { TransportFundingSection } from './TransportFundingSection';
 import { OysterCardsSection } from './OysterCardsSection';
 import { TabSwitcher } from '../common/TrackerLayout';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 export type TransportTab = 'overview' | 'feedback' | 'challenges' | 'funding' | 'oyster';
 
@@ -59,6 +61,13 @@ export const PublicTransportTrackerView: React.FC = () => {
     transportFundingRequests,
     transportRoomMoveRecords
   } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('publicTransport', intent => {
+    if (!intent.recordId) return;
+    const target = publicTransportRecords.find((r: any) => r.id === intent.recordId);
+    if (target) setViewingRecord(target as any);
+  });
+
 
   const [activeTab, setActiveTab] = useState<TransportTab>('overview');
 
@@ -260,7 +269,7 @@ export const PublicTransportTrackerView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Public_Transport_Authorizations.csv', headers, rows });
+      exportTableToCsv({ filename: 'Public_Transport_Authorizations.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Public_Transport_Authorizations.pdf',
@@ -483,6 +492,7 @@ export const PublicTransportTrackerView: React.FC = () => {
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

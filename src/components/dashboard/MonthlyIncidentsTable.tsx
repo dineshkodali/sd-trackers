@@ -69,7 +69,7 @@ export const MonthlyIncidentsTable: React.FC<MonthlyIncidentsTableProps> = ({
     ]);
 
     exportTableToCsv({
-      filename: `Monthly_Incident_Types_Breakdown_${new Date().toISOString().slice(0, 10)}.csv`,
+      filename: `Monthly_Incident_Types_Breakdown_${new Date().toISOString().slice(0, 10)}.xlsx`,
       headers,
       rows
     });

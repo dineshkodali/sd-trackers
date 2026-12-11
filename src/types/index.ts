@@ -878,6 +878,8 @@ export interface NewArrivalRecord {
   nhsNumber?: string;
   disabilityCategory?: string;
   disabilityType?: string;
+  /** Onboarding checklist. A room cannot be allocated until it is completed (see utils/arrivalOnboarding). */
+  onboarding?: import('../utils/arrivalOnboarding').ArrivalOnboarding;
   attachments?: RecordAttachment[];
   attachmentUrl?: string;
   attachment_url?: string;

@@ -8,12 +8,6 @@ export interface AppModulePage {
 export const APP_PAGES_REGISTRY: AppModulePage[] = [
   // Overview
   {
-    id: 'dashboard',
-    title: 'Executive Dashboard',
-    category: 'Overview',
-    description: 'Site activity, risk levels and property occupancy.'
-  },
-  {
     id: 'operations',
     title: 'Operations Dashboard',
     category: 'Overview',
@@ -107,7 +101,7 @@ export const APP_PAGES_REGISTRY: AppModulePage[] = [
   },
   {
     id: 'documentBuilder',
-    title: 'HO Report Generator',
+    title: 'Incident Report Generator',
     category: 'Safeguarding',
     description: 'Official Home Office Incident Report (IR) document builder and export engine.'
   },

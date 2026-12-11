@@ -92,7 +92,7 @@ export const PageMaintenanceView: React.FC<PageMaintenanceViewProps> = ({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
           <button
             type="button"
-            onClick={() => setActivePage('dashboard')}
+            onClick={() => setActivePage('operations')}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-semibold rounded-xs shadow-xs transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

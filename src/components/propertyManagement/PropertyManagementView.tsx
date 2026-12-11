@@ -30,6 +30,7 @@ const propertyExportColumnsBase: ExportColumnOption[] = [
 
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { belongsToInactiveSite } from '../../config/recordLifecycle';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 export const PropertyManagementView: React.FC = () => {
   const { sites, canAccessAllSites, isSitePermitted, assignedSite, allowedSites, inactiveSiteKeys, canManageProperties, canEditPropertyData, requestConfirmation } = useApp();
@@ -214,7 +215,7 @@ export const PropertyManagementView: React.FC = () => {
     });
 
     if (options.format === 'csv') {
-      exportTableToCsv({ filename: `Properties-Master-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows });
+      exportTableToCsv({ filename: `Properties-Master-${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows });
     } else {
       exportTableToPdf({
         title: 'Properties Master Register',
@@ -553,6 +554,7 @@ export const PropertyManagementView: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10 select-none">
                         <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+                          <RecordExportButton record={prop as any} />
                           <button
                             type="button"
                             onClick={() => setSelectedProperty(prop)}

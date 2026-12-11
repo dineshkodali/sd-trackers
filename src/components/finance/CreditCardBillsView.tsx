@@ -19,6 +19,7 @@ import { QuickOptionModal } from '../common/QuickOptionModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_CREDIT_CARD_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const creditCardExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Property / Site' },
@@ -332,7 +333,7 @@ export const CreditCardBillsView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Credit-Card-Bills-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Credit-Card-Bills-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -701,6 +702,7 @@ export const CreditCardBillsView: React.FC = () => {
                               </button>
                             )}
                           </>
+                        <RecordExportButton record={bill as any} />
                         <button
                           type="button"
                           onClick={() => {

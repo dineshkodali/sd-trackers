@@ -92,6 +92,25 @@ export const DEFAULT_RULES = [
     createdAt: '2026-12-07T00:00:00Z',
     updatedAt: '2026-12-07T00:00:00Z'
   },
+  {
+    id: 'rule-sched-5',
+    eventCode: 'ops.daily_digest',
+    module: 'Operations',
+    title: 'Daily Operations & Deadlines Digest',
+    description: 'Sent every morning at 09:00 (London time) to General Managers: what is overdue and what expires or falls due soon, for their properties.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['General Manager'],
+    notifySiteManager: false,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[DAILY DIGEST] {{overdueCount}} overdue, {{dueSoonCount}} due soon - {{date}}',
+    bodyTemplate: 'Overdue: {{overdueCount}}. Due today or this week: {{dueSoonCount}}. Upcoming in the next 30 days: {{upcomingCount}}.',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
   // Safeguarding
   {
     id: 'rule-sg-01',
@@ -808,6 +827,8 @@ function renderNotificationHtml(options: {
   actionRequired?: string;
   metadata?: Record<string, any>;
   link?: string;
+  /** Trusted, server-built HTML (already escaped by its builder). Never pass request data here. */
+  extraHtml?: string;
 }): string {
   // Every value can originate from a request body, so all of it is HTML-escaped:
   // otherwise any signed-in user could inject links or markup into mail sent
@@ -873,6 +894,8 @@ function renderNotificationHtml(options: {
         </table>
 
         ${options.link && /^https?:\/\//i.test(options.link) ? `<p style="margin: 0 0 18px 0;"><a href="${escapeHtml(options.link)}" style="display: inline-block; background: #0d9488; color: #ffffff; text-decoration: none; padding: 9px 16px; border-radius: 4px; font-size: 13px; font-weight: 600;">View Record</a></p>` : ''}
+
+        ${options.extraHtml || ''}
 
         <!-- Action Required Box -->
         ${actionRequired ? `
@@ -1113,6 +1136,10 @@ interface DispatchInput {
   changed?: string[];
   /** Record events honour the admin's switch only, not a severity threshold. */
   ignoreSeverity?: boolean;
+  /** Mail exactly `targetRecipients` (no role / site-manager lookup): used for per-person digests. */
+  onlyTargetRecipients?: boolean;
+  /** Server-built HTML (already escaped) shown below the message, e.g. the daily digest table. */
+  bodyHtml?: string;
 }
 interface DispatchOutcome { status: number; body: any }
 
@@ -1153,7 +1180,7 @@ export async function dispatchNotification(input: DispatchInput): Promise<Dispat
   // 6. Recipients
   const resolvedRecipients = new Set<string>();
   const add = (email: unknown) => { if (typeof email === 'string' && email.includes('@')) resolvedRecipients.add(email.trim()); };
-  (Array.isArray(rule.customRecipients) ? rule.customRecipients : []).forEach(add);
+  if (!input.onlyTargetRecipients) (Array.isArray(rule.customRecipients) ? rule.customRecipients : []).forEach(add);
   // Ad-hoc recipients let a caller mail any address through the organisation's SMTP account, so only administrators may supply them.
   if (callerIsAdmin) {
     (Array.isArray(targetRecipients) ? targetRecipients : []).forEach(add);
@@ -1161,7 +1188,7 @@ export async function dispatchNotification(input: DispatchInput): Promise<Dispat
   }
   try {
     const admin = getSupabaseAdmin();
-    if (admin) {
+    if (admin && !input.onlyTargetRecipients) {
       if (Array.isArray(rule.recipientRoles) && rule.recipientRoles.length > 0) {
         const { data } = await admin.from('profiles').select('email, role').in('role', rule.recipientRoles).eq('status', 'Active');
         (data || []).forEach((p: any) => add(p.email));
@@ -1178,6 +1205,7 @@ export async function dispatchNotification(input: DispatchInput): Promise<Dispat
     }
   } catch {}
 
+  if (resolvedRecipients.size === 0 && input.onlyTargetRecipients) return { status: 200, body: { success: true, skipped: true, reason: 'No recipient.' } };
   if (resolvedRecipients.size === 0) add(process.env.SMTP_USER || 'admin@sdcommercial.co.uk');
   const validRecipients = Array.from(resolvedRecipients).filter(isRealDomainEmail);
   const recipientList = validRecipients.length > 0 ? validRecipients : [process.env.SMTP_USER || 'admin@sdcommercial.co.uk'];
@@ -1225,7 +1253,8 @@ export async function dispatchNotification(input: DispatchInput): Promise<Dispat
     details,
     actionRequired: isRecordEvent ? undefined : (payload.actionRequired || payload.actionTaken),
     metadata: rule.includeMetadata && !isRecordEvent ? payload : undefined,
-    link: rule.includeLink !== false && appUrl ? appUrl : undefined
+    link: rule.includeLink !== false && appUrl ? appUrl : undefined,
+    extraHtml: input.bodyHtml
   });
 
   // 8. Dispatch

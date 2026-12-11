@@ -110,7 +110,7 @@ export function TrackerExport<T>({
         format: ExportFormat; scope: ExportScope; orientation: ExportOrientation; startDate?: string; endDate?: string; selectedColumns?: string[];
       }) => {
         const { headers, rows } = build(scope, selectedColumns, startDate, endDate);
-        if (format === 'csv') exportTableToCsv({ filename: `${filename}.csv`, headers, rows });
+        if (format === 'csv') exportTableToCsv({ filename: `${filename}.xlsx`, headers, rows });
         else exportTableToPdf({ filename: `${filename}.pdf`, title, headers, rows, orientation });
       }}
       buttonVariant="toolbar"

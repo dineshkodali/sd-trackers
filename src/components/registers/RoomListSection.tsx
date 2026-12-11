@@ -18,6 +18,7 @@ import {
 } from '../../utils/interconnectingRooms';
 import { roomKey } from '../../utils/roomAllocation';
 import { dedupeRooms, roomPresence } from '../../utils/registerCounts';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 interface RoomListSectionProps {
   selectedSite: string;
@@ -201,7 +202,7 @@ export const RoomListSection: React.FC<RoomListSectionProps> = ({
       String(r.voidBedspaces || 0), r.voidReason || '', String(r.sizeSqm || ''), String(r.potentialMaxCapacity || ''),
       isInterconnecting(r) ? 'Interconnecting' : 'Standard', connectedRooms(dailyRegisterRooms, r).map(c => c.roomNo).join(' / ')
     ]);
-    exportTableToCsv({ filename: `Room_List_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows });
+    exportTableToCsv({ filename: `Room_List_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows });
   };
 
   const handleExportPdf = () => {
@@ -381,6 +382,7 @@ export const RoomListSection: React.FC<RoomListSectionProps> = ({
                             <Link2 className="w-3.5 h-3.5" />
                           </button>
                         )}
+                        <RecordExportButton record={room as any} />
                         <button
                           onClick={() => setViewingRecord(room)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs"

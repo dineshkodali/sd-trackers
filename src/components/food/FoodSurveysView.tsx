@@ -16,6 +16,8 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { FOOD_SURVEYS_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MEAL_TYPES: Array<'Breakfast' | 'Lunch' | 'Dinner'> = ['Breakfast', 'Lunch', 'Dinner'];
@@ -54,6 +56,13 @@ export const FoodSurveysView: React.FC = () => {
     currentUserName,
     authProfile
   , requestConfirmation } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('foodSurveys', intent => {
+    if (!intent.recordId) return;
+    const target = foodSurveys.find((r: any) => r.id === intent.recordId);
+    if (target) handleOpenView(target as any);
+  });
+
 
   const loggedInUserName = authProfile?.name || authProfile?.email?.split('@')[0] || currentUserName || (currentUserRole ? `${currentUserRole} (User)` : 'Duty Officer');
 
@@ -278,7 +287,7 @@ export const FoodSurveysView: React.FC = () => {
     }));
 
     if (options.format === 'csv') {
-      exportTableToCsv({ filename: 'Food_Surveys_Export.csv', headers, rows });
+      exportTableToCsv({ filename: 'Food_Surveys_Export.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Food_Surveys_Export.pdf',
@@ -514,6 +523,7 @@ export const FoodSurveysView: React.FC = () => {
                     ))}
                     <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10">
                       <div className="flex items-center justify-end gap-1">
+                        <RecordExportButton record={rec as any} />
                         <button
                           type="button"
                           onClick={() => handleOpenView(rec)}

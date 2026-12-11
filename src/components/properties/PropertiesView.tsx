@@ -25,6 +25,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { sitesTableConfig } from '../../config/trackerTableConfigs';
 import { getUserDropdownOptions } from '../../utils/userSelectOptions';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const propertyExportColumnsBase: ExportColumnOption[] = [
   { id: 'pid', label: 'PID (Hotel Code)' },
@@ -212,7 +213,7 @@ export const PropertiesView: React.FC = () => {
         </p>
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
-            onClick={() => setActivePage('dashboard')}
+            onClick={() => setActivePage('operations')}
             className="px-4 py-2 bg-[#f3f2f1] hover:bg-[#edebe9] text-[#323130] font-semibold text-xs rounded-xs border border-[#8a8886] transition-colors"
           >
             Return to Dashboard
@@ -317,7 +318,7 @@ export const PropertiesView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Properties-Directory-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Properties-Directory-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -924,6 +925,7 @@ export const PropertiesView: React.FC = () => {
                       {hasAdminAuthority && (
                         <td className="p-3 text-right sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                           <div className="flex items-center justify-end gap-1">
+                            <RecordExportButton record={prop as any} />
                             <button
                               onClick={() => setViewingProperty(prop)}
                               className="p-1.5 text-neutral-600 hover:text-[#0d9488] hover:bg-neutral-100 rounded transition-colors cursor-pointer"

@@ -243,7 +243,7 @@ export const DashboardView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `SG-Dashboard-Export-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `SG-Dashboard-Export-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });

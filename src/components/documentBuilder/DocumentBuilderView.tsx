@@ -1120,7 +1120,7 @@ export const DocumentBuilderView: React.FC = () => {
               <div className="h-4 w-px bg-[#cbd5e1] mx-0.5" />
 
               <span className="text-xs font-bold text-[#1e293b] max-w-[260px] truncate" title={selectedTemplate.name}>
-                {isCustomizing && isAdmin ? `HO Report Designer: ${selectedTemplate.name}` : `HO Report Generator: ${selectedTemplate.name}`}
+                {isCustomizing && isAdmin ? `Incident Report Designer: ${selectedTemplate.name}` : `Incident Report Generator: ${selectedTemplate.name}`}
               </span>
 
               {isCustomizing && isAdmin ? (
@@ -1133,7 +1133,7 @@ export const DocumentBuilderView: React.FC = () => {
           ) : (
             <div className="flex items-center gap-1.5">
               <FilePlus className="w-4 h-4 text-[#0d9488]" />
-              <span className="text-xs font-bold text-[#1e293b]">HO Report Generator</span>
+              <span className="text-xs font-bold text-[#1e293b]">Incident Report Generator</span>
 
               {/* Tabs */}
               <div className="flex items-center gap-1 ml-2 bg-[#f1f5f9] p-0.5 rounded-xs text-[11px]">

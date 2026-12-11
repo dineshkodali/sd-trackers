@@ -59,7 +59,7 @@ export function formatNotificationTime(isoStr?: string): string {
  * Map module or audit entity to application navigation page
  */
 export function getModuleLinkPage(moduleName?: string): string {
-  if (!moduleName) return 'dashboard';
+  if (!moduleName) return 'operations';
   const m = moduleName.toLowerCase().replace(/[^a-z0-9]/g, '');
 
   if (m.includes('maintenance') || m.includes('defect')) return 'maintenance';
@@ -84,7 +84,7 @@ export function getModuleLinkPage(moduleName?: string): string {
   if (m.includes('setting') || m.includes('option')) return 'settings';
   if (m.includes('audit')) return 'audit';
 
-  return 'dashboard';
+  return 'operations';
 }
 
 /**

@@ -9,6 +9,7 @@ import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const challengesExportColumnsBase: ExportColumnOption[] = [
   { id: 'recordNo', label: '#' },
@@ -263,7 +264,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
     });
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Site_Transport_Challenges.csv', headers, rows });
+      exportTableToCsv({ filename: 'Site_Transport_Challenges.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Site_Transport_Challenges.pdf',
@@ -503,6 +504,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={item as any} />
                           <button
                             type="button"
                             onClick={() => setViewingItem(item)}

@@ -240,7 +240,7 @@ export const RequestsApprovalsView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Change_Requests_Workflow.csv', headers, rows });
+      exportTableToCsv({ filename: 'Change_Requests_Workflow.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Change_Requests_Workflow.pdf',

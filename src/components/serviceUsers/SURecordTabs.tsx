@@ -28,7 +28,7 @@ function RecordTable<T extends { id: string }>({ title, rows, columns, empty, re
   resolve?: (row: T) => ViewTarget | null;
 }) {
   const pg1 = usePagedRows(rows);
-  const { navigateToPageWithSearch } = useApp();
+  const { navigateToRecord } = useApp();
   const [viewing, setViewing] = useState<ViewTarget | null>(null);
   const ref = (viewing?.record?.portRef || viewing?.record?.portReference || viewing?.record?.portOrNassRef || viewing?.record?.suReference || '') as string;
   return (
@@ -71,7 +71,7 @@ function RecordTable<T extends { id: string }>({ title, rows, columns, empty, re
           title={viewing.heading}
           record={viewing.record}
           onClose={() => setViewing(null)}
-          openPage={viewing.page ? { label: 'Open full page', onClick: () => { navigateToPageWithSearch(viewing.page!, ref); setViewing(null); } } : undefined}
+          openPage={viewing.page ? { label: 'Open this record on its page', onClick: () => { navigateToRecord(viewing.page!, String(viewing.record?.id || ''), ref); setViewing(null); } } : undefined}
         />
       )}
     </div>

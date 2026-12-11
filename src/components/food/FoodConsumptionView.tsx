@@ -348,7 +348,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
 
     if (opts.format === 'csv') {
       exportTableToCsv({
-        filename: `food_consumption_reports_${selectedDate || 'all'}.csv`,
+        filename: `food_consumption_reports_${selectedDate || 'all'}.xlsx`,
         headers,
         rows
       });
@@ -382,7 +382,7 @@ export const FoodConsumptionView: React.FC<FoodConsumptionViewProps> = ({
 
     if (opts.format === 'csv') {
       exportTableToCsv({
-        filename: `food_box_requests_${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `food_box_requests_${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });

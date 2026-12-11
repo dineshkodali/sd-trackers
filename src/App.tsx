@@ -9,7 +9,6 @@ import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { ConfirmationModal } from './components/common/ConfirmationModal';
-import { DashboardView } from './components/dashboard/DashboardView';
 import { OperationsDashboardView } from './components/operations/OperationsDashboardView';
 import { ReferralsView } from './components/referrals/ReferralsView';
 import { VulnerableView } from './components/vulnerable/VulnerableView';
@@ -243,7 +242,6 @@ function AppLayout() {
           ? <PageAccessView />
           : <AccessDeniedView pageName="Page Access Management" requiredRole="Super Admin" />;
       case 'dashboard':
-        return <DashboardView />;
       case 'operations':
         return <OperationsDashboardView />;
       case 'referrals':
@@ -356,7 +354,7 @@ function AppLayout() {
           ? <SettingsView />
           : <AccessDeniedView pageName="System Settings & Preferences" requiredRole="Super Admin" />;
       default:
-        return <DashboardView />;
+        return <OperationsDashboardView />;
     }
   };
 

@@ -20,6 +20,7 @@ import { ManageableSelect } from '../common/ManageableSelect';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_DELIVERY_NOTES_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const deliveryNoteExportColumnsBase: ExportColumnOption[] = [
   { id: 'billNumber', label: 'Delivery Note #' },
@@ -357,7 +358,7 @@ export const DeliveryNotesView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Delivery-Notes-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Delivery-Notes-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -663,6 +664,7 @@ export const DeliveryNotesView: React.FC = () => {
                       onClick={e => e.stopPropagation()}
                     >
                       <div className="flex items-center justify-end gap-1">
+                        <RecordExportButton record={bill as any} />
                         <button
                           type="button"
                           onClick={() => {

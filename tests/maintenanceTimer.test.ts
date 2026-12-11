@@ -57,9 +57,10 @@ test('overdue duration: open past Complete By, closed late, or nothing', () => {
 test('closing needs an after image, but only at the moment of closing', () => {
   const open = { defectStatus: 'In Process', action: 'Open' };
   const closed = { defectStatus: 'Completed', action: 'Closed' };
-  assert.match(closeBlockedReason(open, closed)!, /After work/);
-  assert.equal(closeBlockedReason(open, { ...closed, afterImages: [{ id: '1' }] }), null);
+  assert.match(closeBlockedReason(open, closed)!, /Before work/);
+  assert.match(closeBlockedReason(open, { ...closed, beforeImages: [{ id: 'b' }] })!, /After work/);
+  assert.equal(closeBlockedReason(open, { ...closed, beforeImages: [{ id: 'b' }], afterImages: [{ id: '1' }] }), null);
   assert.equal(closeBlockedReason(closed, closed), null);        // closed earlier: left alone
   assert.equal(closeBlockedReason(open, { ...open }), null);     // not closing
-  assert.match(closeBlockedReason(open, { defectStatus: 'Completed', afterImages: [] })!, /After work/);
+  assert.match(closeBlockedReason(open, { defectStatus: 'Completed', beforeImages: [{ id: 'b' }], afterImages: [] })!, /After work/);
 });

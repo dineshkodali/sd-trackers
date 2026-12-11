@@ -11,28 +11,28 @@ test('no override rows => unrestricted (existing users unchanged)', () => {
 });
 
 test('restricted user: absent page and false action are denied', () => {
-  const perms = { dashboard: { view: true }, reports: { view: true, export: false } };
-  assert.equal(evaluateOverride(perms, 'dashboard', 'view').allowed, true);
+  const perms = { operations: { view: true }, reports: { view: true, export: false } };
+  assert.equal(evaluateOverride(perms, 'operations', 'view').allowed, true);
   assert.equal(evaluateOverride(perms, 'referrals', 'view').allowed, false);
   assert.equal(evaluateOverride(perms, 'reports', 'export').allowed, false);
-  assert.equal(evaluateOverride(perms, 'dashboard', 'edit').allowed, false);
+  assert.equal(evaluateOverride(perms, 'operations', 'edit').allowed, false);
 });
 
 test('sanitize drops unknown pages/irrelevant actions and requires view', () => {
   const out = sanitizePermissions({
-    dashboard: { view: true, delete: true },
+    operations: { view: true, delete: true },
     nonsense: { view: true },
     referrals: { view: false, edit: true },
     '__proto__': { view: true },
   });
   assert.equal(out.nonsense, undefined);
-  assert.equal(out.dashboard.delete, false); // not relevant for dashboard
+  assert.equal(out.operations.delete, false); // not relevant for operations
   assert.equal(out.referrals.edit, false);   // no view => nothing
   assert.equal(Object.getPrototypeOf(out), Object.prototype);
 });
 
 test('action relevance', () => {
-  assert.deepEqual(actionsForPage('dashboard'), ['view']);
+  assert.deepEqual(actionsForPage('operations'), ['view']);
   assert.ok(actionsForPage('financeApprovals').includes('approve'));
   assert.ok(!actionsForPage('referrals').includes('approve'));
 });

@@ -54,7 +54,7 @@ export const PropertyInventoryPanel: React.FC<Props> = ({ propertyId, propertyNa
   const totalRooms = rows.reduce((n, r) => n + r.inRooms, 0);
 
   const exportCsv = () => exportTableToCsv({
-    filename: `inventory-${propertyName.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`,
+    filename: `inventory-${propertyName.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.xlsx`,
     headers: ['Item code', 'Item', 'Category', 'Type', 'In stock', 'Minimum', 'In rooms', 'Damaged', 'Missing', 'Storage location'],
     rows: rows.map(r => [r.item.itemCode || '', r.item.itemName, r.item.category, r.item.itemType, r.onHand, r.minimum, r.inRooms, r.damaged, r.missing, r.stockRow?.storageLocation || '']),
   });

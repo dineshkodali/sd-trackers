@@ -217,8 +217,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
   family_groups: { page: 'Family Groups', table: 'family_groups', read: 'suEditor', write: 'manager', remove: 'none', alias: true },
   familyMembers: { page: 'Family Groups', table: 'family_members', read: 'suEditor', write: 'manager', remove: 'none' },
   family_members: { page: 'Family Groups', table: 'family_members', read: 'suEditor', write: 'manager', remove: 'none', alias: true },
-  suArchiveRequests: { page: 'SU Archive', table: 'su_archive_requests', read: 'manager', write: 'none', remove: 'none' },
-  su_archive_requests: { page: 'SU Archive', table: 'su_archive_requests', read: 'manager', write: 'none', remove: 'none', alias: true },
+  suArchiveRequests: { page: 'SU Archive', table: 'su_archive_requests', read: 'suEditor', write: 'none', remove: 'none' },
+  su_archive_requests: { page: 'SU Archive', table: 'su_archive_requests', read: 'suEditor', write: 'none', remove: 'none', alias: true },
 
   // Room Management: beds, items in rooms, common stock, ledger, kits, issues, timeline
   roomBeds: { page: 'Room Beds', table: 'room_beds' },

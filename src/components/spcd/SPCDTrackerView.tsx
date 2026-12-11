@@ -17,6 +17,7 @@ import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { spcdTableConfig } from '../../config/trackerTableConfigs';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const spcdExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Case Date' },
@@ -284,7 +285,7 @@ export const SPCDTrackerView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `SPCD-${activeTab}-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `SPCD-${activeTab}-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -675,6 +676,7 @@ export const SPCDTrackerView: React.FC = () => {
                           </button>
                         )}
 
+                        <RecordExportButton record={item as any} />
                         <button
                           onClick={() => setViewDetailRecord(item)}
                           title="View SPCD Case Details"

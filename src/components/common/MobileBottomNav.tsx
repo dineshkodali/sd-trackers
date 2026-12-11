@@ -7,7 +7,7 @@ import { useApp } from '../../context/AppContext';
  * Four quick destinations plus search and the full menu, so navigation is always one thumb tap away.
  */
 const TABS: { page: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { page: 'dashboard', label: 'Home', icon: Compass },
+  { page: 'operations', label: 'Home', icon: Compass },
   { page: 'dailyRegisters', label: 'Registers', icon: Building2 },
   { page: 'maintenance', label: 'Defects', icon: Wrench }
 ];

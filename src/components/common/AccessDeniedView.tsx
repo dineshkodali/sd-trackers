@@ -59,7 +59,7 @@ export const AccessDeniedView: React.FC<AccessDeniedViewProps> = ({
         <div className="pt-2">
           <button
             type="button"
-            onClick={() => setActivePage('dashboard')}
+            onClick={() => setActivePage('operations')}
             className="w-full py-2 px-4 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-semibold rounded-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

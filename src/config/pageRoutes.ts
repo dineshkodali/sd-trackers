@@ -6,16 +6,17 @@
  *   /su-users and /service-users            -> suUsers
  *   /property-management and /properties    -> propertyManagement
  * so the page whose id is "properties" gets /site-properties instead of clashing with the /properties alias.
- * Every other page is its id in kebab-case (roomChecks -> /room-checks). The dashboard is "/".
+ * Every other page is its id in kebab-case (roomChecks -> /room-checks). The Operations Dashboard is "/".
  */
 const OVERRIDES: Record<string, string> = {
-  dashboard: '/',
+  operations: '/',
   suUsers: '/su-users',
   propertyManagement: '/property-management',
   properties: '/site-properties'
 };
 
 const ALIASES: Record<string, string> = {
+  '/dashboard': 'operations',
   '/service-users': 'suUsers',
   '/properties': 'propertyManagement'
 };

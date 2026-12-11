@@ -16,6 +16,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const dispersalExportColumnsBase: ExportColumnOption[] = [
   { id: 'sno', label: 'S.No' },
@@ -258,7 +259,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Dispersal_Tracker_Sheet.csv', headers, rows });
+      exportTableToCsv({ filename: 'Dispersal_Tracker_Sheet.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Dispersal_Tracker_Sheet.pdf',
@@ -487,6 +488,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors cursor-pointer"

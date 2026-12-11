@@ -17,6 +17,8 @@ import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { challengingTableConfig } from '../../config/trackerTableConfigs';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const challengingExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Log Date' },
@@ -70,6 +72,13 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
     setGlobalSearchFilter,
     isMobileCompactView
   , requestConfirmation } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('challenging', intent => {
+    if (!intent.recordId) return;
+    const target = challengingSUs.find((r: any) => r.id === intent.recordId);
+    if (target) setViewRecord(target as any);
+  });
+
 
   const loggedInUserName = authProfile?.name || authProfile?.email?.split('@')[0] || currentUserName || (currentUserRole ? `${currentUserRole} (User)` : 'Duty Officer');
 
@@ -295,7 +304,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `challenging-sus-${isArchive ? 'archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `challenging-sus-${isArchive ? 'archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -742,6 +751,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
                         ))}
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                           <div className="flex items-center justify-end gap-1">
+                            <RecordExportButton record={c as any} />
                             <button
                               onClick={() => setViewRecord(c)}
                               className="p-1 text-neutral-500 hover:text-[#0d9488] hover:bg-[#edebe9] rounded"

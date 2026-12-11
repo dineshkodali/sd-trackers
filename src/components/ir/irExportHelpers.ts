@@ -102,7 +102,7 @@ export const performIRExport = ({
   const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
   if (format === 'csv') {
-    exportTableToCsv({ filename: 'IR_Tracker_Incident_Reports.csv', headers, rows });
+    exportTableToCsv({ filename: 'IR_Tracker_Incident_Reports.xlsx', headers, rows });
   } else {
     exportTableToPdf({
       filename: 'IR_Tracker_Incident_Reports.pdf',

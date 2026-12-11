@@ -62,7 +62,7 @@ router.post('/archive/request', async (req: Request, res: Response) => {
   if (!(await visibleServiceUser(client, req, suId))) return res.status(404).json({ success: false, error: 'Service User not found.' });
 
   const { data, error } = await client.rpc('request_su_archive', {
-    p_su_id: suId, p_type: type, p_reason: reason, p_user_id: req.user.id, p_user_name: req.user.name || req.user.email
+    p_su_id: suId, p_type: type, p_reason: reason, p_user_id: req.user.id, p_user_name: req.user.name || req.user.email, p_user_role: req.user.role
   });
   if (error) return res.status(httpStatusForDbError(error)).json({ success: false, error: error.message });
 
@@ -100,7 +100,7 @@ router.post('/archive/requests/:id/decision', async (req: Request, res: Response
 
   recordAuditTrailEntry(req, {
     defaultAction: existing.request_type === 'Restore' ? 'RESTORE' : 'ARCHIVE', entity: 'serviceUsers', entityId: existing.su_id,
-    defaultDetails: `${existing.request_type} request ${decision.toLowerCase()} for Service User [${existing.su_id}]${reason ? `. Reason: ${reason}` : ''}`
+    defaultDetails: `${existing.request_type} request ${decision.toLowerCase()} for Service User [${existing.su_id}]${existing.requested_by_id === req.user.id && decision !== 'Cancelled' ? ` (self-approved by ${req.user.role}: the same person raised and decided this request)` : ''}${reason ? `. Reason: ${reason}` : ''}`
   });
   res.json({ success: true, request: data });
 });

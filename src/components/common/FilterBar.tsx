@@ -180,7 +180,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   id="btn-export-dropdown-toggle"
                   onClick={() => setIsExportMenuOpen(prev => !prev)}
                   className="inline-flex w-8 items-center justify-center bg-[#f3f8fd] hover:bg-[#f0fdfa] text-[#0f766e] border border-[#71afe5] rounded-r-xs font-semibold transition-colors"
-                  title="Choose export format (PDF or CSV)"
+                  title="Choose export format (PDF or Excel)"
                   aria-expanded={isExportMenuOpen}
                 >
                   <ChevronDown className="w-3.5 h-3.5" />
@@ -205,7 +205,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   >
                     <FileSpreadsheet className="w-4 h-4 text-[#107c10]" />
                     <div>
-                      <div className="font-semibold text-[#242424]">Export CSV</div>
+                      <div className="font-semibold text-[#242424]">Export Excel (.xlsx)</div>
                       <div className="text-[10px] text-[#605e5c]">Excel spreadsheet</div>
                     </div>
                   </button>

@@ -14,6 +14,7 @@ import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const DEFAULT_UNITS = ['kg', 'grams', 'litres', 'portions', 'trays'];
 
@@ -511,7 +512,7 @@ export const FoodWastageView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: `Food_Wastage_Tracker_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows });
+      exportTableToCsv({ filename: `Food_Wastage_Tracker_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows });
     } else {
       exportTableToPdf({
         filename: `Food_Wastage_Tracker_${new Date().toISOString().slice(0, 10)}.pdf`,
@@ -889,6 +890,7 @@ export const FoodWastageView: React.FC = () => {
                       {/* Actions */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={record as any} />
                           <button
                             type="button"
                             onClick={() => setViewingRecord(record)}

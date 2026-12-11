@@ -27,7 +27,7 @@ export const StockLedgerPanel: React.FC<{ propertyName: string; movements: Inven
   [movements, type, search, rooms]);
 
   const exportCsv = () => exportTableToCsv({
-    filename: `stock-ledger-${propertyName.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`,
+    filename: `stock-ledger-${propertyName.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.xlsx`,
     headers: ['When', 'Type', 'Item', 'Quantity', 'From', 'To', 'Reference', 'Reason', 'By'],
     rows: shown.map(m => [m.performedAt || '', m.movementType, m.itemName, m.quantity, roomLabel(m.fromRoomId), roomLabel(m.toRoomId), m.reference || '', m.reason || '', m.performedByName || '']),
   });

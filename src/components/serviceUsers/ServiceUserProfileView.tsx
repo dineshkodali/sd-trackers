@@ -35,6 +35,8 @@ import { SuOysterUsage } from '../transport/OysterCardsSection';
 import { isChildByDob } from '../../utils/suEnhancementsLogic';
 import { MoveAccommodationModal } from './MoveAccommodationModal';
 import { MasterDocumentModal } from '../common/MasterDocumentModal';
+import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
+import { allocationBlockedReason, isOnboardingComplete } from '../../utils/arrivalOnboarding';
 import { 
   SUOverviewTab, 
   SUPersonalTab, 
@@ -63,9 +65,9 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   onRefreshData
 }) => {
   const {
-    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToPageWithSearch,
+    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
-    gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments
+    gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
@@ -314,8 +316,16 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     }
   };
 
+  // The arrival this Service User was registered from (matched on Port ref); holds the onboarding checklist.
+  const arrivalRecord = (() => {
+    const ref = (serviceUser.externalReference || serviceUser.suReference || '').trim().toLowerCase();
+    return ref ? (newArrivalsRecords || []).find(a => (a.portReference || '').trim().toLowerCase() === ref) || null : null;
+  })();
+  const placementBlockedReason = arrivalRecord ? allocationBlockedReason(arrivalRecord, !!activePlacement) : null;
+
   const tabs = [
     { id: 'overview', label: 'Overview' },
+    ...(arrivalRecord?.onboarding ? [{ id: 'onboarding', label: `Onboarding${isOnboardingComplete(arrivalRecord) ? ' ✓' : ' (in progress)'}` }] : []),
     { id: 'personal', label: 'Personal & Contact' },
     { id: 'accommodation', label: 'Accommodation' },
     { id: 'household', label: `Household (${household.length})` },
@@ -580,6 +590,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
             />
           )}
 
+          {activeTab === 'onboarding' && <SUOnboardingTab arrival={arrivalRecord} />}
           {activeTab === 'incidents' && <SUIncidentsTab rows={suRecords.incidents} />}
           {activeTab === 'referrals' && <SUReferralsTab rows={suRecords.referrals} />}
           {activeTab === 'gp' && (
@@ -717,6 +728,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           currentPlacement={activePlacement}
           currentProperty={currentProperty}
           currentRoom={currentRoom}
+          blockedReason={placementBlockedReason}
           onSuccess={() => {
             loadProfileData(serviceUser.id);
             onRefreshData();
@@ -730,7 +742,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           subtitle={`${serviceUser.firstName} ${serviceUser.lastName} • ${serviceUser.externalReference || serviceUser.suReference}`}
           record={viewing.record}
           onClose={() => setViewing(null)}
-          openPage={viewing.page ? { label: 'Open full page', onClick: () => { navigateToPageWithSearch(viewing.page!, serviceUser.externalReference || serviceUser.suReference); setViewing(null); } } : undefined}
+          openPage={viewing.page ? { label: 'Open this record on its page', onClick: () => { navigateToRecord(viewing.page!, String(viewing.record?.id || ''), serviceUser.externalReference || serviceUser.suReference); setViewing(null); } } : undefined}
         />
       )}
 

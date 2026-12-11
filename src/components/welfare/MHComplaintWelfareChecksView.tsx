@@ -16,6 +16,8 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const mhExportColumns: ExportColumnOption[] = [
   { id: 'date', label: 'Complaint Date' },
@@ -53,6 +55,13 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
     currentUserRole,
     requestConfirmation
   } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('mhComplaintWelfare', intent => {
+    if (!intent.recordId) return;
+    const target = mhComplaintWelfareRecords.find((r: any) => r.id === intent.recordId);
+    if (target) setViewingRecord(target as any);
+  });
+
 
   // Table Schema Hook
   const {
@@ -184,7 +193,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
 
     if (opts.format === 'csv') {
       exportTableToCsv({
-        filename: `mh_complaint_welfare_checks_${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `mh_complaint_welfare_checks_${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -397,6 +406,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
 
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={rec as any} />
                           <button
                             onClick={() => setViewingRecord(rec)}
                             title="View Details"

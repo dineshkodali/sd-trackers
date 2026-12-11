@@ -19,15 +19,15 @@ export const SUArchivePanel: React.FC<{ serviceUser: ServiceUserMaster; onChange
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
   const load = useCallback(async () => {
-    if (!actor.isManager) return;
+    if (!actor.canEdit) return;
     const res = await suEnhancementsService.listArchiveRequests({ suId: serviceUser.id });
     if (res.success) setRequests(res.data); else setError(res.error || 'Could not load archive requests.');
-  }, [serviceUser.id, actor.isManager]);
+  }, [serviceUser.id, actor.canEdit]);
   useEffect(() => { void load(); }, [load, serviceUser.archiveStatus]);
 
   const state = serviceUser.archiveStatus || 'Active';
   const pending = requests.find(r => r.status === 'Pending') || null;
-  const can = archiveActionsFor(serviceUser, { request: actor.canRequestArchive, decide: actor.canDecideArchive }, pending, actor.userId);
+  const can = archiveActionsFor(serviceUser, { request: actor.canRequestArchive, decide: actor.canDecideArchive, selfDecide: actor.canSelfApproveArchive }, pending, actor.userId);
   if (state === 'Active' && !can.canRequestArchive && requests.length === 0) return null;
 
   const after = async (msg: string) => { setDialog(null); setMessage(msg); await load(); onChanged(); };
@@ -54,7 +54,7 @@ export const SUArchivePanel: React.FC<{ serviceUser: ServiceUserMaster; onChange
             {can.canDecide && <button type="button" className={primaryBtn} onClick={() => setDialog({ kind: 'decide', request: pending, decision: 'Approved' })}>Approve</button>}
             {can.canDecide && <button type="button" className={dangerBtn} onClick={() => setDialog({ kind: 'decide', request: pending, decision: 'Rejected' })}>Reject</button>}
             {can.canCancel && <button type="button" className={secondaryBtn} onClick={() => setDialog({ kind: 'decide', request: pending, decision: 'Cancelled' })}>Cancel my request</button>}
-            {!can.canDecide && !can.canCancel && <span className="text-amber-800">Waiting for an authorised approver{pending.requestedById === actor.userId ? ' (you cannot approve your own request)' : ''}.</span>}
+            {!can.canDecide && !can.canCancel && <span className="text-amber-800">Waiting for an authorised approver{pending.requestedById === actor.userId ? ' ' : ''}.</span>}
           </div>
         </div>
       )}
@@ -138,12 +138,12 @@ export const ArchiveRequestsQueue: React.FC<{ nameOf: (suId: string) => string; 
   const [requests, setRequests] = useState<ArchiveRequest[]>([]);
   const [dialog, setDialog] = useState<null | { request: ArchiveRequest; decision: 'Approved' | 'Rejected' }>(null);
   const load = useCallback(async () => {
-    if (!actor.isManager) return;
+    if (!actor.canEdit) return;
     const res = await suEnhancementsService.listArchiveRequests({ status: 'Pending' });
     if (res.success) setRequests(res.data);
-  }, [actor.isManager]);
+  }, [actor.canEdit]);
   useEffect(() => { void load(); }, [load]);
-  if (!actor.isManager || requests.length === 0) return null;
+  if (!actor.canEdit || requests.length === 0) return null;
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xs p-3 text-xs space-y-2" aria-label="Pending archive requests">
       <div className="font-bold text-amber-900">Archive requests waiting ({requests.length})</div>

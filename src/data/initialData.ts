@@ -404,7 +404,7 @@ export const INITIAL_ROLE_PERMISSIONS: Record<RoleType, RolePermissions> = {
     canCreateRecords: true,
     canEditRecords: true,
     canDeleteRecords: false,
-    canArchiveRestore: false,
+    canArchiveRestore: true,
     canExportData: false,
     canManageProperties: false,
     canManageFiles: false,

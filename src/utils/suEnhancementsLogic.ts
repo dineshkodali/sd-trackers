@@ -142,7 +142,7 @@ export const isArchivedSu = (su?: { status?: string; archiveStatus?: string } | 
 /** What a signed-in user can do about an SU's archive state (the server and database enforce the same rules). */
 export function archiveActionsFor(
   su: { archiveStatus?: string; status?: string },
-  can: { request: boolean; decide: boolean },
+  can: { request: boolean; decide: boolean; selfDecide?: boolean },
   pending?: { id: string; requestedById: string } | null,
   userId?: string
 ): { canRequestArchive: boolean; canRequestRestore: boolean; canDecide: boolean; canCancel: boolean } {
@@ -150,7 +150,7 @@ export function archiveActionsFor(
   return {
     canRequestArchive: can.request && state === 'Active',
     canRequestRestore: can.request && state === 'Archived',
-    canDecide: can.decide && !!pending && pending.requestedById !== userId && (state === 'Pending approval' || state === 'Restoration pending'),
+    canDecide: can.decide && !!pending && (pending.requestedById !== userId || !!can.selfDecide) && (state === 'Pending approval' || state === 'Restoration pending'),
     canCancel: !!pending && pending.requestedById === userId
   };
 }

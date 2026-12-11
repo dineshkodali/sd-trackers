@@ -16,6 +16,7 @@ import { suEnhancementsService, type OysterCard, type OysterTransaction } from '
 import { availableCardsFor, formatMoney, isOysterMethod } from '../../utils/oysterLogic';
 import { ServiceUserPicker, ServiceUserNotice } from '../common/ServiceUserPicker';
 import { useServiceUserSelection } from '../../hooks/useServiceUserSelection';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 export const EXCEPTIONAL_CIRCUMSTANCE_OPTIONS = [
   'Serious medical condition or chronic illness',
@@ -345,7 +346,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
     });
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Transport_Funding_Requests.csv', headers, rows });
+      exportTableToCsv({ filename: 'Transport_Funding_Requests.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Transport_Funding_Requests.pdf',
@@ -639,6 +640,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <RecordExportButton record={item as any} />
                           <button
                             type="button"
                             onClick={() => setViewingItem(item)}

@@ -44,6 +44,7 @@ import { ExportColumnOption } from '../common/ExportModal';
 import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ArchiveRequestsQueue } from './SUArchivePanel';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const suExportColumnsBase: ExportColumnOption[] = [
   { id: 'suReference', label: 'SU ID', defaultSelected: true },
@@ -370,7 +371,7 @@ export const ServiceUsersView: React.FC = () => {
     });
 
     if (options.format === 'csv') {
-      exportTableToCsv({ filename: `ServiceUsers-Master-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows });
+      exportTableToCsv({ filename: `ServiceUsers-Master-${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows });
     } else {
       exportTableToPdf({
         title: 'Service Users Master Register',
@@ -842,6 +843,7 @@ export const ServiceUsersView: React.FC = () => {
                       ))}
                       <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10 select-none">
                         <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+                          <RecordExportButton record={u as any} />
                           <button
                             type="button"
                             onClick={() => { setProfileInitialTab(undefined); setSelectedSUForProfile(u); }}

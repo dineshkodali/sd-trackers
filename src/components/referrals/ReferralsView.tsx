@@ -17,6 +17,8 @@ import { referralsTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const referralExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site' },
@@ -69,6 +71,13 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
     setGlobalSearchFilter,
     isMobileCompactView
   } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('referrals', intent => {
+    if (!intent.recordId) return;
+    const target = referrals.find((r: any) => r.id === intent.recordId);
+    if (target) setViewRecord(target as any);
+  });
+
 
   const loggedInUserName = authProfile?.name || authProfile?.email?.split('@')[0] || currentUserName || (currentUserRole ? `${currentUserRole} (User)` : 'Duty Officer');
 
@@ -314,7 +323,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `SG-Referrals-${isArchive ? 'Archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `SG-Referrals-${isArchive ? 'Archived-' : ''}${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -717,6 +726,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                           <div className="flex items-center justify-end gap-1">
                             {/* View details */}
+                            <RecordExportButton record={r as any} />
                             <button
                               id={`view-ref-${r.id}`}
                               onClick={() => setViewRecord(r)}

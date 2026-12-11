@@ -17,6 +17,8 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const welfareExportColumns: ExportColumnOption[] = [
   { id: 'date', label: 'Check Date' },
@@ -48,6 +50,13 @@ export const RFAWelfareChecksView: React.FC = () => {
     canDeleteRecord,
     currentUserRole
   , requestConfirmation } = useApp();
+  // Opened from a Service User profile: show exactly the record that was clicked (matched by id; the profile also filters by Port ref).
+  useNavigationIntent('rfaWelfare', intent => {
+    if (!intent.recordId) return;
+    const target = rfaWelfareRecords.find((r: any) => r.id === intent.recordId);
+    if (target) setViewingRecord(target as any);
+  });
+
 
   // Table Schema Hook
   const {
@@ -240,7 +249,7 @@ export const RFAWelfareChecksView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => resolveExportValue(row, c.id) ?? String((row as any)[c.id] ?? '')));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'RFA_Welfare_Checks.csv', headers, rows });
+      exportTableToCsv({ filename: 'RFA_Welfare_Checks.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'RFA_Welfare_Checks.pdf',
@@ -449,6 +458,7 @@ export const RFAWelfareChecksView: React.FC = () => {
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

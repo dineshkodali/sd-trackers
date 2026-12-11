@@ -88,14 +88,16 @@ test('child status comes only from a date of birth, never from anything else', (
 });
 
 test('archive requests: only permitted roles raise them; approvers are managers above general level and never the requester', () => {
-  assert.equal(checkArchiveRequester('Staff', true).ok, false);
+  assert.equal(checkArchiveRequester('Staff', true).ok, true);   // front-line Staff may raise archive requests
+  assert.equal(checkArchiveRequester('Staff', false).ok, false); // ...unless their role permission is switched off
   assert.equal(checkArchiveRequester('General Manager', false).ok, false);
   assert.equal(checkArchiveRequester('General Manager', true).ok, true);
 
   assert.equal(checkArchiveDecider('Regional Manager', 'u2', 'u1', 'Approved').ok, true);
   assert.equal(checkArchiveDecider('Admin', 'u2', 'u1', 'Rejected').ok, true);
   assert.equal(checkArchiveDecider('General Manager', 'u2', 'u1', 'Approved').ok, false);
-  assert.equal(checkArchiveDecider('Staff', 'u2', 'u1', 'Approved').ok, false);
+  assert.equal(checkArchiveDecider('Staff', 'u2', 'u1', 'Approved').ok, true);
+  assert.equal(checkArchiveDecider('Staff', 'u1', 'u1', 'Approved').ok, true); // Staff may approve their own request (flagged and logged)
   const self = checkArchiveDecider('Super Admin', 'u1', 'u1', 'Approved');
   assert.equal(self.ok, false);
   assert.equal(self.status, 403);
@@ -191,6 +193,7 @@ test('archive actions: requester cannot decide their own request; archived SUs o
   const theirs = archiveActionsFor({ archiveStatus: 'Pending approval' }, can, pending, 'u2');
   assert.deepEqual([theirs.canDecide, theirs.canCancel], [true, false]);
   assert.equal(archiveActionsFor({ archiveStatus: 'Pending approval' }, { request: true, decide: false }, pending, 'u2').canDecide, false);
+  assert.equal(archiveActionsFor({ archiveStatus: 'Pending approval' }, { ...can, selfDecide: true }, pending, 'u1').canDecide, true);
   assert.equal(isArchivedSu({ status: 'Archived' }), true);
   assert.equal(isArchivedSu({ status: 'Active', archiveStatus: 'Pending approval' }), false);
 });
@@ -201,7 +204,7 @@ test('API policies: archive requests and history tables cannot be written throug
   for (const name of ['suArchiveRequests', 'su_archive_requests']) {
     assert.equal(ENTITY_REGISTRY[name].write, 'none');
     assert.equal(ENTITY_REGISTRY[name].remove, 'none');
-    assert.equal(ENTITY_REGISTRY[name].read, 'manager');
+    assert.equal(ENTITY_REGISTRY[name].read, 'suEditor');
   }
   for (const name of ['oysterCardEvents', 'suMealHistory']) {
     assert.equal(ENTITY_REGISTRY[name].write, 'none');

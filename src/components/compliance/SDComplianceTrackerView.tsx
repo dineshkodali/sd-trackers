@@ -22,6 +22,7 @@ import { IntentFilterBanner } from '../common/IntentFilterBanner';
 import { splitList } from '../../utils/navigationIntent';
 import { complianceCloseBlockedReason, hasEvidenceFile } from '../../utils/closureRules';
 import { complianceInfo, londonToday } from '../../utils/operationsRules';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const complianceExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Hotel / Site' },
@@ -285,7 +286,7 @@ export const SDComplianceTrackerView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'SD_Compliance_Register.csv', headers, rows });
+      exportTableToCsv({ filename: 'SD_Compliance_Register.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'SD_Compliance_Register.pdf',
@@ -508,6 +509,7 @@ export const SDComplianceTrackerView: React.FC = () => {
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

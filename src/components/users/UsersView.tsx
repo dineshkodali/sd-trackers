@@ -573,7 +573,7 @@ export const UsersView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `${filename}.csv`,
+        filename: `${filename}.xlsx`,
         headers,
         rows
       });

@@ -4,7 +4,7 @@ import { buildFullExportColumns, exportCellValue, extendColMapWithFullColumns } 
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconTool as Wrench, IconAlertTriangle as AlertTriangle, IconCircleCheck as CheckCircle2, IconClock as Clock, IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit3, IconSearch as Search, IconX as X, IconBook as BookOpen, IconFlame as Flame, IconHammer as Hammer, IconEye as Eye, IconArrowsSort as ArrowUpDown, IconArrowUp as ArrowUp, IconArrowDown as ArrowDown, IconAdjustmentsHorizontal as SlidersHorizontal } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
-import { MAINTENANCE_PRIORITY_RULES, canonicalTimescale, normalizePriority, calculateDueDate, getPriorityRule, getSlaInfo, slaLabel, formatDuration, nowTime, DUE_SOON_HOURS, isMaintenanceClosed, closingTimer, overdueDuration, closeBlockedReason } from '../../utils/maintenancePriority';
+import { MAINTENANCE_PRIORITY_RULES, canonicalTimescale, normalizePriority, calculateDueDate, getPriorityRule, getSlaInfo, slaLabel, formatDuration, nowTime, DUE_SOON_HOURS, isMaintenanceClosed, closingTimer, overdueDuration, closeBlockedReason, createBlockedReason } from '../../utils/maintenancePriority';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { IntentFilterBanner } from '../common/IntentFilterBanner';
 import { MaintenanceRecord, MaintenancePriority, DefectStatus, MaintenanceAction } from '../../types';
@@ -22,6 +22,7 @@ import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { maintenanceTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const DRAFT_KEY_MAINTENANCE_CREATE = 'maintenance_tracker_create';
 const getDraftKeyMaintenanceEdit = (id: string) => `maintenance_tracker_edit_${id}`;
@@ -549,7 +550,7 @@ export const MaintenanceTrackerView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Maintenance-Tracker-${scope}-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Maintenance-Tracker-${scope}-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });
@@ -1205,6 +1206,7 @@ export const MaintenanceTrackerView: React.FC = () => {
                                 <CheckCircle2 className="w-4 h-4" />
                               </button>
                             )}
+                            <RecordExportButton record={item as any} />
                             <button
                               onClick={() => setViewRecord(item)}
                               title="View Full Defect Details"
@@ -1273,6 +1275,9 @@ export const MaintenanceTrackerView: React.FC = () => {
           attachments: []
         }}
         onSave={(data) => {
+          // Keep the form open and say why when no "before work" picture has been added.
+          const missingBefore = createBlockedReason(data as any);
+          if (missingBefore) throw new Error(missingBefore);
           const today = data.date || new Date().toISOString().slice(0, 10);
           const effectiveSite = (!canAccessAllSites() && (allowedSites || []).length <= 1) ? (assignedSite || (allowedSites && allowedSites[0])) : (data.site || (siteFilter !== 'all' ? siteFilter : ((allowedSites && allowedSites[0]) || assignedSite)));
           const fullLocation = data.room ? `${effectiveSite} - ${data.room}` : `${effectiveSite} - ${data.location || 'General Premises'}`;

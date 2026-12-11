@@ -11,6 +11,8 @@ interface MoveAccommodationModalProps {
   currentPlacement: Placement | null;
   currentProperty: PropertyMaster | null;
   currentRoom: PropertyRoom | null;
+  /** When set, no room can be allocated (e.g. the onboarding checklist is not finished). */
+  blockedReason?: string | null;
   onSuccess: () => void;
 }
 
@@ -21,6 +23,7 @@ export const MoveAccommodationModal: React.FC<MoveAccommodationModalProps> = ({
   currentPlacement,
   currentProperty,
   currentRoom,
+  blockedReason,
   onSuccess
 }) => {
   const { sites } = useApp();
@@ -105,6 +108,10 @@ export const MoveAccommodationModal: React.FC<MoveAccommodationModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (blockedReason) {
+      setErrorMsg(blockedReason);
+      return;
+    }
     if (!targetSiteId || !targetPropertyId || !targetRoomId) {
       setErrorMsg('Please select target Site, Property, and Room.');
       return;
@@ -160,6 +167,9 @@ export const MoveAccommodationModal: React.FC<MoveAccommodationModalProps> = ({
 
         {/* Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1 text-xs">
+          {blockedReason && (
+            <div role="alert" className="px-3 py-2 rounded-xs bg-amber-50 border border-amber-200 text-amber-900 font-semibold">{blockedReason} Finish it from Live Daily Registers &rarr; New Arrivals.</div>
+          )}
           {errorMsg && (
             <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xs text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />

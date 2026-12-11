@@ -14,6 +14,7 @@ import { DynamicRecordFormModal } from '../common/DynamicRecordFormModal';
 import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const evictionExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotel', label: 'Hotel / Site' },
@@ -242,7 +243,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Eviction_Notices_Log.csv', headers, rows });
+      exportTableToCsv({ filename: 'Eviction_Notices_Log.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: `Evictions_${new Date().toISOString().slice(0, 10)}.pdf`,
@@ -455,6 +456,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
                     </td>
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={evict as any} />
                         <button
                           onClick={() => setViewingRecord(evict)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs cursor-pointer"

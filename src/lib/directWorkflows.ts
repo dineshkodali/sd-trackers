@@ -79,9 +79,10 @@ export async function runDirectWorkflow(method: string, path: string, body: any)
     if (!existing) return bad(404, 'Request not found.');
     const allowed = checkArchiveDecider(me.role, me.id, existing.requested_by_id, decision);
     if (!allowed.ok) return bad(allowed.status, allowed.error);
-    const { data, error } = await supabase.rpc('decide_su_archive_request', { p_request_id: id, p_decision: decision, p_decision_reason: reason, p_user_id: me.id, p_user_name: me.name });
+    const { data, error } = await supabase.rpc('decide_su_archive_request', { p_request_id: id, p_decision: decision, p_decision_reason: reason, p_user_id: me.id, p_user_name: me.name, p_user_role: me.role });
     if (error) return rpcFail(error);
-    await audit('serviceUsers', existing.su_id, existing.request_type === 'Restore' ? 'RESTORE' : 'ARCHIVE', `${existing.request_type} request ${decision.toLowerCase()} for Service User [${existing.su_id}]${reason ? `. Reason: ${reason}` : ''}`, 'Service Users');
+    const selfNote = existing.requested_by_id === me.id && decision !== 'Cancelled' ? ` (self-approved by ${me.role}: the same person raised and decided this request)` : '';
+    await audit('serviceUsers', existing.su_id, existing.request_type === 'Restore' ? 'RESTORE' : 'ARCHIVE', `${existing.request_type} request ${decision.toLowerCase()} for Service User [${existing.su_id}]${selfNote}${reason ? `. Reason: ${reason}` : ''}`, 'Service Users');
     return done(200, { success: true, request: fromDatabaseRow('su_archive_requests', data) });
   }
 

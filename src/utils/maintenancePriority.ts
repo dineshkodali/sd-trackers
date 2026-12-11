@@ -226,6 +226,16 @@ export const reportedAt = (date?: string, time?: string): Date => {
 
 /** A job cannot be closed until at least one "after work" image has been uploaded. */
 export const REQUIRE_AFTER_IMAGE_TO_CLOSE = true;
+/** A job cannot be logged, or closed, without at least one "before work" image. */
+export const REQUIRE_BEFORE_IMAGE = true;
+
+/** Why a NEW maintenance job cannot be logged yet (no "before work" picture), or null. */
+export function createBlockedReason(record: { beforeImages?: unknown[] }): string | null {
+  if (!REQUIRE_BEFORE_IMAGE) return null;
+  return Array.isArray(record.beforeImages) && record.beforeImages.length > 0
+    ? null
+    : 'Upload at least one "Before work" picture of the defect before logging this job.';
+}
 
 /** '45m', '2h 35m', '3h', '1d 4h', '3d 12h', '2d' - whole minutes in, short text out. */
 export function formatElapsed(totalMinutes: number): string {
@@ -318,10 +328,12 @@ export function overdueDuration(r: TimerRecord, now: Date = new Date()): Overdue
  */
 export function closeBlockedReason(
   current: { defectStatus?: string; action?: string },
-  merged: { defectStatus?: string; action?: string; afterImages?: unknown[] }
+  merged: { defectStatus?: string; action?: string; afterImages?: unknown[]; beforeImages?: unknown[] }
 ): string | null {
-  if (!REQUIRE_AFTER_IMAGE_TO_CLOSE) return null;
   if (isMaintenanceClosed(current) || !isMaintenanceClosed(merged)) return null;
+  const hasBefore = Array.isArray(merged.beforeImages) && merged.beforeImages.length > 0;
   const hasAfter = Array.isArray(merged.afterImages) && merged.afterImages.length > 0;
-  return hasAfter ? null : 'Upload at least one "After work" image before closing this job.';
+  if (REQUIRE_BEFORE_IMAGE && !hasBefore) return 'Upload at least one "Before work" image before closing this job.';
+  if (REQUIRE_AFTER_IMAGE_TO_CLOSE && !hasAfter) return 'Upload at least one "After work" image before closing this job.';
+  return null;
 }

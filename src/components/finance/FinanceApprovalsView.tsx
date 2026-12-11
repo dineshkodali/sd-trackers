@@ -219,7 +219,7 @@ export const FinanceApprovalsView: React.FC = () => {
 
     if (format === 'csv') {
       exportTableToCsv({
-        filename: `Finance-Approvals-${new Date().toISOString().slice(0, 10)}.csv`,
+        filename: `Finance-Approvals-${new Date().toISOString().slice(0, 10)}.xlsx`,
         headers,
         rows
       });

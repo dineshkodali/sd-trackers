@@ -17,6 +17,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
+import { RecordExportButton } from '../common/RecordExportButton';
 
 const bookletExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotelName', label: 'Hotel / Site' },
@@ -284,7 +285,7 @@ export const BookletCollectionView: React.FC = () => {
     const rows = raw.map(row => cols.map(c => exportCellValue(row, c.id)));
 
     if (format === 'csv') {
-      exportTableToCsv({ filename: 'Booklets_Collection_Register.csv', headers, rows });
+      exportTableToCsv({ filename: 'Booklets_Collection_Register.xlsx', headers, rows });
     } else {
       exportTableToPdf({
         filename: 'Booklets_Collection_Register.pdf',
@@ -518,6 +519,7 @@ export const BookletCollectionView: React.FC = () => {
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <div className="flex items-center justify-end gap-1.5">
+                        <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors"

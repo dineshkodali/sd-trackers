@@ -535,7 +535,7 @@ export const SUReportsHistoryTab: React.FC<SUReportsHistoryTabProps> = ({
               className="px-3.5 py-1.5 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Generate HO Report</span>
+              <span>Generate Incident Report</span>
             </button>
           )}
         </div>

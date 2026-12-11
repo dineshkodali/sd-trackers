@@ -107,7 +107,7 @@ export const OperationsDashboardView: React.FC = () => {
     newArrivalsRecords, dispersalRecords, evictionRecords, financeBills, transportFundingRequests,
     referrals, vulnerableSUs, challengingSUs, laundryRecords, foodRecords, propertyLaundryLogs, foodVendorBuffetLogs, spcdRecords,
     publicTransportRecords, gpAppointmentRecords, rfaWelfareRecords, mhComplaintWelfareRecords, bookletRecords, irRecords,
-    foodWastageRecords, dailyRegisterRecords, welfareChecks, foodSurveys, roomChecks
+    foodWastageRecords, dailyRegisterRecords, welfareChecks, foodSurveys, roomChecks, housekeepingRecords, dailyRegisterRooms
   } = useApp();
 
   // What this user may see. A source they cannot view is never requested, counted or shown.
@@ -125,7 +125,8 @@ export const OperationsDashboardView: React.FC = () => {
     publicTransport: canAccessPage('publicTransport'),
     dispersal: canAccessPage('dispersal'),
     finance: canAccessPage('finance'),
-    suUsers: canAccessPage('suUsers')
+    suUsers: canAccessPage('suUsers'),
+    housekeeping: canAccessPage('housekeeping')
   };
 
   const master = useOperationsData({ property: can.property, peep: can.peep, followUps: can.followUps, residents: false });
@@ -194,15 +195,16 @@ export const OperationsDashboardView: React.FC = () => {
   const visible: Record<TaskModule, boolean> = {
     Maintenance: can.maintenance, Compliance: can.compliance, Escalations: can.escalations, PEEP: can.peep, 'Absence follow-up': can.followUps,
     'Room inspection': can.property, 'Room issue': can.property, 'Room check': can.roomChecks, 'Welfare check': can.welfareChecks,
-    Dispersal: can.dispersal, Eviction: can.dispersal, Finance: can.finance, Transport: can.publicTransport
+    Dispersal: can.dispersal, Eviction: can.dispersal, Finance: can.finance, Transport: can.publicTransport, Housekeeping: can.housekeeping
   };
   const tasksResult = useMemo(() => selectUnifiedTasks({
     ...opsInput, ...flowInput,
     roomRows: can.roomChecks ? roomObligations.rows : [], welfareRows: can.welfareChecks ? welfareObligations.rows : [],
     bills: can.finance ? financeBills : [], transport: can.publicTransport ? transportFundingRequests : [],
     roomLog: can.roomChecks ? roomChecks : [], welfareLog: can.welfareChecks ? welfareChecks : [],
+    housekeepingLogs: can.housekeeping ? housekeepingRecords : [], registerRooms: can.housekeeping ? dailyRegisterRooms : [],
     visible
-  }, scope, now), [opsInput, flowInput, can.roomChecks, can.welfareChecks, can.finance, can.publicTransport, roomObligations.rows, welfareObligations.rows, financeBills, transportFundingRequests, roomChecks, welfareChecks, scope, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, scope, now), [opsInput, flowInput, can.roomChecks, can.welfareChecks, can.finance, can.publicTransport, roomObligations.rows, welfareObligations.rows, financeBills, transportFundingRequests, roomChecks, welfareChecks, housekeepingRecords, dailyRegisterRooms, can.housekeeping, scope, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const tasks = tasksResult.tasks;
   const counts = useMemo(() => countTasks(tasks), [tasks]);
 
