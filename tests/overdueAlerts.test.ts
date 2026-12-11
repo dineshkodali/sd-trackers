@@ -33,3 +33,11 @@ test('overdue register items become alerts with a per-item, per-due-date key; ve
   assert.equal(alerts.find(a => a.kind === 'action_plan.overdue')!.dedupeKey, 'action_plan.overdue|action_plans:p1|2026-12-09');
   assert.equal(alerts.find(a => a.kind === 'order.not_received_overdue')!.site, 'Beta House');
 });
+
+import { scopeFor, buildDigest } from '../server/dailyDigest.ts';
+test('the digest copes with sites or assignments that have no name or id', () => {
+  const sites: any[] = [{ id: 's1', name: 'Alpha' }, { id: 's2' }, { name: 'No id' }];
+  assert.doesNotThrow(() => scopeFor(['Alpha', undefined as any, ''], sites));
+  const src: any = { ...base, sites, registers: { action_plans: [{ id: 'p', site: 'Alpha', targetDate: '2026-12-01', status: 'Open' }] } };
+  assert.doesNotThrow(() => buildDigest(src, scopeFor(['Alpha'], sites), now));
+});

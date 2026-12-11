@@ -31,7 +31,7 @@ export interface DigestRow { type: string; task: string; property: string; due: 
 
 const siteNameAllowed = (scope: OpsScope, name: string, sites: DigestSource['sites']) => {
   if (scope.allowedSiteIds === 'all') return true;
-  const hit = sites.find(x => x.name.trim().toLowerCase() === String(name || '').trim().toLowerCase());
+  const hit = sites.find(x => String(x.name ?? '').trim().toLowerCase() === String(name || '').trim().toLowerCase());
   return !!hit && (scope.allowedSiteIds as Set<string>).has(hit.id);
 };
 export interface Digest {
@@ -46,9 +46,9 @@ const MODULES: TaskModule[] = ['Maintenance', 'Compliance', 'Escalations', 'Disp
 
 /** Site ids a manager is responsible for, from their property assignments; empty = every property. */
 export function scopeFor(assignedPropertyNames: string[], sites: DigestSource['sites']): OpsScope {
-  const wanted = new Set(assignedPropertyNames.map(n => n.trim().toLowerCase()).filter(Boolean));
+  const wanted = new Set(assignedPropertyNames.map(n => String(n ?? '').trim().toLowerCase()).filter(Boolean));
   if (wanted.size === 0) return { allowedSiteIds: 'all', siteId: 'all' };
-  const ids = sites.filter(s => wanted.has(s.name.trim().toLowerCase()) || wanted.has(s.id.trim().toLowerCase())).map(s => s.id);
+  const ids = sites.filter(s => wanted.has(String(s.name ?? '').trim().toLowerCase()) || wanted.has(String(s.id ?? '').trim().toLowerCase())).map(s => s.id);
   return { allowedSiteIds: new Set(ids), siteId: 'all' };
 }
 
