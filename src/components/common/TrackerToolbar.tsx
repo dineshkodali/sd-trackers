@@ -73,7 +73,7 @@ export interface TrackerExportColumn<T> extends ExportColumnOption {
  * `dateOf` gives the date used by the "custom date range" scope.
  */
 export function TrackerExport<T>({
-  buttonLabel, moduleName, filename, title, columns, allRows, filteredRows, dateOf
+  buttonLabel, moduleName, filename, title, columns, allRows, filteredRows, dateOf, suRecords, suDateKey
 }: {
   buttonLabel?: string;
   moduleName: string;
@@ -83,6 +83,9 @@ export function TrackerExport<T>({
   allRows: T[];
   filteredRows: T[];
   dateOf?: (row: T) => string;
+  /** Records linked to residents, for "Export individual SU report" (use when rows wrap the record, e.g. { plan, d }). */
+  suRecords?: any[];
+  suDateKey?: string;
 }) {
   const rowsFor = (scope: ExportScope, start?: string, end?: string) => {
     if (scope === 'filtered') return filteredRows;
@@ -102,6 +105,8 @@ export function TrackerExport<T>({
       defaultOrientation="landscape"
       dateRangeRecordCount={dateOf ? (s, e) => rowsFor('custom', s, e).length : undefined}
       availableColumns={columns.map(({ id, label, defaultSelected }) => ({ id, label, defaultSelected }))}
+      suRecords={suRecords ?? (allRows as any[])}
+      suReport={suDateKey ? { dateKey: suDateKey } : undefined}
       getPreviewData={({ scope, startDate, endDate, selectedColumns }) => {
         const b = build(scope, selectedColumns, startDate, endDate);
         return { headers: b.headers, rows: b.rows.slice(0, 5) };

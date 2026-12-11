@@ -3,8 +3,7 @@ import {
   IconPlus as Plus, IconSearch as Search, IconPencil as Pencil, IconHistory as History,
   IconX as X, IconLock as Lock, IconTrash as Trash2, IconCalendarCheck as CalendarCheck,
   IconEye as Eye, IconChevronDown as ChevronDown, IconDownload as Download,
-  IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconCalendar as Calendar
-} from '@tabler/icons-react';
+  IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconCalendar as Calendar, IconUser as UserRound } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import {
   suTrackerService, type AttendanceRecord, type AbsenceFollowUp, type SuDirectoryRow
@@ -13,6 +12,7 @@ import { canEditSuTrackers, canViewAttendanceNotes, formatUkDate } from '../../u
 import {
   addDays, todayIso, dayCounts, currentAbsenceEpisode, DEFAULT_ABSENCE_POLICY, type AttendanceEntry
 } from '../../utils/attendanceLogic';
+import { SuReportModal } from '../common/SuReportModal';
 import { SiteFilterSelect, ResetFiltersButton, filterInputCls, type TrackerExportColumn } from '../common/TrackerToolbar';
 import {
   TrackerHeader, TabSwitcher, CustomizeTableButton, PrimaryButton, TablePanel, SortableTh, ActionsTh, actionsTdCls, EmptyRow, SkeletonRows,
@@ -478,6 +478,7 @@ export const SUAttendanceTrackerView: React.FC = () => {
     defaultFormat: ExportFormat;
   }>({ open: false, mode: 'roll', defaultFormat: 'pdf' });
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [suReportOpen, setSuReportOpen] = useState(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -644,6 +645,17 @@ export const SUAttendanceTrackerView: React.FC = () => {
 
                 {isExportMenuOpen && (
                   <div className="absolute right-0 mt-1 w-64 bg-white border border-[#edebe9] rounded-xs shadow-lg py-1 z-30 animate-in fade-in duration-100 text-xs text-[#323130]">
+                    <button
+                      type="button"
+                      onClick={() => { setIsExportMenuOpen(false); setSuReportOpen(true); }}
+                      className="w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-[#f3f8fd] text-[#323130] transition-colors cursor-pointer border-b border-[#edebe9]"
+                    >
+                      <UserRound className="w-4 h-4 text-[#0d9488]" />
+                      <div>
+                        <div className="font-semibold">Export individual SU report...</div>
+                        <div className="text-[10px] text-[#605e5c]">One resident's attendance, any date range</div>
+                      </div>
+                    </button>
                     {tab === 'roll' && (
                       <>
                         <div className="px-3 py-1.5 text-[10px] font-bold text-[#605e5c] uppercase tracking-wider border-b border-[#edebe9]">
@@ -1060,6 +1072,7 @@ export const SUAttendanceTrackerView: React.FC = () => {
         onResetToDefault={tab === 'roll' ? rollSchema.resetToDefault : tab === 'followups' ? fuSchema.resetToDefault : resetToDefault}
         currentUserRole={currentUserRole}
       />
+      <SuReportModal isOpen={suReportOpen} onClose={() => setSuReportOpen(false)} moduleName="SU Attendance" records={records} dateKey="attendanceDate" />
     </div>
   );
 };

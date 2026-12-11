@@ -152,7 +152,7 @@ export const GPRegistrationsTab: React.FC<{ tabSwitcher?: React.ReactNode }> = (
         actions={
           <>
             {currentUserRole === 'Super Admin' && <CustomizeTableButton onClick={() => setIsSchemaOpen(true)} />}
-            <TrackerExport<GpRow> moduleName="GP Registrations" filename="GP_Registrations" title="GP Registrations" allRows={rows} filteredRows={filtered} columns={exportCols} />
+            <TrackerExport<GpRow> moduleName="GP Registrations" filename="GP_Registrations" title="GP Registrations" allRows={rows} filteredRows={filtered} columns={exportCols} suRecords={rows.filter(x => x.reg).map(x => x.reg)} />
             {canEdit && <PrimaryButton onClick={() => setFormFor({})} label="+ Add GP Registration" />}
           </>
         }

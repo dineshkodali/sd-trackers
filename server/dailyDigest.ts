@@ -8,7 +8,8 @@
  */
 import { selectUnifiedTasks, type TaskInput, type UnifiedTask, type TaskModule } from '../src/utils/operationsTasks.js';
 import type { OpsScope } from '../src/utils/operationsSelectors.js';
-import { londonNow } from '../src/utils/operationsRules.js';
+import { londonNow, addDaysIso } from '../src/utils/operationsRules.js';
+import { SITE_REGISTER_BY_KEY, REGISTER_OVERDUE_EVENTS, isRegisterItemOverdue, registerDueDate, registerItemSummary } from '../src/config/siteRegisters.js';
 
 export const DIGEST_HOUR = '09:00';
 export const DIGEST_EVENT = 'ops.daily_digest';
@@ -22,9 +23,17 @@ export interface DigestSource {
   evictions: any[];
   housekeepingLogs: any[];
   registerRooms: any[];
+  /** Rows of the site-register tables that can become overdue (defects, action plans, orders), by table name. */
+  registers?: Record<string, any[]>;
 }
 
 export interface DigestRow { type: string; task: string; property: string; due: string; status: string }
+
+const siteNameAllowed = (scope: OpsScope, name: string, sites: DigestSource['sites']) => {
+  if (scope.allowedSiteIds === 'all') return true;
+  const hit = sites.find(x => x.name.trim().toLowerCase() === String(name || '').trim().toLowerCase());
+  return !!hit && (scope.allowedSiteIds as Set<string>).has(hit.id);
+};
 export interface Digest {
   date: string;
   overdue: DigestRow[];
@@ -65,10 +74,15 @@ export function buildDigest(src: DigestSource, scope: OpsScope, now: Date = new 
     visible
   } as TaskInput;
   const { tasks } = selectUnifiedTasks(input, scope, now);
-  const overdue = tasks.filter(t => t.bucket === 'overdue');
-  const dueSoon = tasks.filter(t => t.bucket === 'today' || t.bucket === 'tomorrow' || t.bucket === 'week');
-  const upcoming = tasks.filter(t => t.bucket === 'upcoming');
-  return { date: londonNow(now).date, overdue: overdue.map(row), dueSoon: dueSoon.map(row), upcoming: upcoming.map(row), total: overdue.length + dueSoon.length + upcoming.length };
+  const overdue = tasks.filter(t => t.bucket === 'overdue').map(row);
+  const dueSoon = tasks.filter(t => t.bucket === 'today' || t.bucket === 'tomorrow' || t.bucket === 'week').map(row);
+  const upcoming = tasks.filter(t => t.bucket === 'upcoming').map(row);
+  // Defects, action plans and orders from the site registers
+  const today = londonNow(now).date;
+  for (const item of registerOverdueItems(src, today)) {
+    if (siteNameAllowed(scope, item.site, src.sites)) overdue.push(item.row);
+  }
+  return { date: today, overdue, dueSoon, upcoming, total: overdue.length + dueSoon.length + upcoming.length };
 }
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -104,3 +118,65 @@ export function digestHtml(d: Digest, maxRowsPerSection = 60): string {
 
 /** True from 09:00 London time. */
 export const isDigestTime = (now: Date = new Date()) => londonNow(now).time >= DIGEST_HOUR;
+
+
+/** Items from the site registers that are past their due date and not done. */
+export function registerOverdueItems(src: DigestSource, today: string): Array<{ kind: string; key: string; recordId: string; site: string; due: string; summary: string; row: DigestRow }> {
+  const out: Array<{ kind: string; key: string; recordId: string; site: string; due: string; summary: string; row: DigestRow }> = [];
+  for (const [table, rows] of Object.entries(src.registers || {})) {
+    const reg = SITE_REGISTER_BY_KEY[table];
+    const kind = REGISTER_OVERDUE_EVENTS[table];
+    if (!reg || !kind) continue;
+    for (const r of rows || []) {
+      if (!isRegisterItemOverdue(reg, r, today)) continue;
+      const due = registerDueDate(reg, r).slice(0, 10);
+      const summary = registerItemSummary(reg, r);
+      out.push({
+        kind, key: `${table}:${r.id}`, recordId: String(r.id), site: String(r.site || ''), due, summary,
+        row: { type: reg.title, task: summary, property: String(r.site || ''), due, status: 'Overdue' }
+      });
+    }
+  }
+  return out;
+}
+
+export interface OverdueAlert { kind: string; dedupeKey: string; recordId: string; site: string; payload: Record<string, any> }
+
+const ALERT_KIND_BY_MODULE: Partial<Record<TaskModule, string>> = {
+  Maintenance: 'maintenance.overdue', Housekeeping: 'housekeeping.weekly_overdue', Escalations: 'escalation.overdue', Compliance: 'compliance.expired'
+};
+
+/** Only items that went overdue in the last week raise an alert (older ones stay in the daily digest), so a first run is not a flood. */
+export const ALERT_MAX_AGE_DAYS = 7;
+
+/** One alert per newly overdue item, to be sent once (the dedupe key holds the due date). */
+export function overdueAlerts(src: DigestSource, now: Date = new Date()): OverdueAlert[] {
+  const today = londonNow(now).date;
+  const oldest = addDaysIso(today, -ALERT_MAX_AGE_DAYS);
+  const out: OverdueAlert[] = [];
+  const visible = Object.fromEntries((['Maintenance', 'Compliance', 'Escalations', 'PEEP', 'Absence follow-up', 'Room inspection', 'Room issue', 'Room check', 'Welfare check', 'Dispersal', 'Eviction', 'Finance', 'Transport', 'Housekeeping'] as TaskModule[]).map(m => [m, MODULES.includes(m)])) as Record<TaskModule, boolean>;
+  const input = {
+    sites: src.sites, maintenance: src.maintenance, compliance: src.compliance, escalations: src.escalations,
+    properties: [], rooms: [], placements: [], roomIssues: [], peepPlans: [], followUps: [], newArrivals: [],
+    dispersals: src.dispersals, evictions: src.evictions, roomRows: [], welfareRows: [], bills: [], transport: [],
+    housekeepingLogs: src.housekeepingLogs, registerRooms: src.registerRooms, visible
+  } as TaskInput;
+  const { tasks } = selectUnifiedTasks(input, { allowedSiteIds: 'all', siteId: 'all' }, now);
+  for (const t of tasks) {
+    const kind = ALERT_KIND_BY_MODULE[t.module];
+    const due = (t.due || '').slice(0, 10);
+    if (t.bucket !== 'overdue' || !kind || !due || due < oldest) continue;
+    out.push({
+      kind, dedupeKey: `${kind}|${t.key}|${due}`, recordId: t.recordId || t.key, site: t.siteName,
+      payload: { site: t.siteName, task: t.task, due: t.due, remaining: t.remaining, module: t.module, location: t.location }
+    });
+  }
+  for (const item of registerOverdueItems(src, today)) {
+    if (item.due < oldest) continue;
+    out.push({
+      kind: item.kind, dedupeKey: `${item.kind}|${item.key}|${item.due}`, recordId: item.recordId, site: item.site,
+      payload: { site: item.site, task: item.summary, due: item.due, remaining: 'overdue', module: item.row.type }
+    });
+  }
+  return out;
+}

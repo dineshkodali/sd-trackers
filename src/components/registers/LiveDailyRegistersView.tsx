@@ -340,6 +340,7 @@ export const LiveDailyRegistersView: React.FC = () => {
               filteredRecordCount={exportConfig.filteredCount}
               defaultOrientation="landscape"
               availableColumns={exportConfig.columns}
+              suRecords={scopedRecords}
               getPreviewData={handleExportPreview}
               onExport={handlePerformExport}
               buttonVariant="toolbar"

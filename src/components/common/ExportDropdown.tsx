@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { IconDownload as Download, IconChevronDown as ChevronDown, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconCalendar as Calendar } from '@tabler/icons-react';
+import { IconDownload as Download, IconChevronDown as ChevronDown, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconCalendar as Calendar, IconUser as UserRound } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
+import { SuReportModal } from './SuReportModal';
+import { recordsHaveSuLink } from '../../utils/suRecordMatch';
 import { 
   ExportModal, 
   ExportFormat, 
@@ -37,6 +39,10 @@ interface ExportDropdownProps {
   }) => void;
   className?: string;
   buttonVariant?: 'primary' | 'secondary' | 'toolbar';
+  /** Offer "Export individual SU report". On by default whenever `records` are linked to residents; pass false to hide. */
+  suReport?: boolean | { dateKey?: string };
+  /** Records to search for the individual SU report when they differ from `records` (which also switches on the pick-records scope). */
+  suRecords?: any[];
 }
 
 export const ExportDropdown: React.FC<ExportDropdownProps> = ({
@@ -51,11 +57,16 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
   getPreviewData,
   onExport,
   className = '',
-  buttonVariant = 'toolbar'
+  buttonVariant = 'toolbar',
+  suReport,
+  suRecords
 }) => {
   const { canPageAction, activePage } = useApp();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSuReportOpen, setIsSuReportOpen] = useState(false);
+  const suReportOn = suReport !== false && recordsHaveSuLink(suRecords || records);
+  const suDateKey = typeof suReport === 'object' ? suReport.dateKey : undefined;
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>('pdf');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -156,7 +167,25 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
             <Calendar className="w-3.5 h-3.5 text-amber-600" />
             <span>Custom Date Range / Full Scope...</span>
           </button>
+
+          {suReportOn && (
+            <button
+              type="button"
+              onClick={() => { setIsMenuOpen(false); setIsSuReportOpen(true); }}
+              className="w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-[#f3f8fd] text-[#323130] transition-colors border-t border-[#edebe9] mt-1"
+            >
+              <UserRound className="w-4 h-4 text-[#0d9488]" />
+              <div>
+                <div className="font-semibold">Export individual SU report...</div>
+                <div className="text-[10px] text-[#605e5c]">One resident, any date range</div>
+              </div>
+            </button>
+          )}
         </div>
+      )}
+
+      {suReportOn && (
+        <SuReportModal isOpen={isSuReportOpen} onClose={() => setIsSuReportOpen(false)} moduleName={moduleName} records={suRecords || records || []} dateKey={suDateKey} />
       )}
 
       {/* Modal Dialog with Live Preview */}

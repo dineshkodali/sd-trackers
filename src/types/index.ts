@@ -978,6 +978,8 @@ export interface NotificationRule {
   /** Specific user ids to notify, in addition to roles and custom addresses. */
   recipientUsers?: string[];
   notifySiteManager?: boolean;
+  /** Server-set: expiry / overdue / alert rule whose property staff, managers and General Managers cannot be removed. */
+  mandatoryProperty?: boolean;
   /** Set on per-module rules: the table the module saves to. */
   entityTable?: string;
   eventKind?: 'record_created' | 'record_updated';

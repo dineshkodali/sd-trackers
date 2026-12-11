@@ -310,3 +310,38 @@ export const registerStatusOptions = (reg: Register): string[] => {
   if (field?.options) return field.options;
   return reg.key === 'crh_maintenance_defects' ? ['Open', 'Overdue', 'Closed'] : [];
 };
+
+/** The date an item was due (or requested for) and the label used in alerts, per register. */
+export function registerDueDate(reg: Register, r: Record<string, any>): string {
+  if (reg.key === 'crh_maintenance_defects') return String(r.closeDueDate || '');
+  if (reg.key === 'action_plans') return String(r.targetDate || '');
+  return String(r.requestedDeliveryDate || '');
+}
+
+/** Past its due date and still not done (defect not closed, action plan not completed, order not received). */
+export function isRegisterItemOverdue(reg: Register, r: Record<string, any>, today: string): boolean {
+  const due = registerDueDate(reg, r).slice(0, 10);
+  if (!due || due >= today) return false;
+  switch (reg.key) {
+    case 'crh_maintenance_defects': return !r.closedDate;
+    case 'action_plans': return r.status !== 'Completed';
+    default: return r.receivedStatus === 'Not Received';
+  }
+}
+
+/** Registers that can become overdue, and the alert each raises. */
+export const REGISTER_OVERDUE_EVENTS: Record<string, string> = {
+  crh_maintenance_defects: 'defect.overdue',
+  action_plans: 'action_plan.overdue',
+  order_booker: 'order.not_received_overdue', order_milk: 'order.not_received_overdue', order_fruit_snacks: 'order.not_received_overdue',
+  inventory_bedding: 'order.not_received_overdue', order_amazon: 'order.not_received_overdue', inventory_cutlery: 'order.not_received_overdue'
+};
+
+export function registerItemSummary(reg: Register, r: Record<string, any>): string {
+  const pick = (...keys: string[]) => keys.map(k => String(r[k] ?? '').trim()).find(Boolean) || '';
+  switch (reg.key) {
+    case 'crh_maintenance_defects': return `CRH / HO defect ${pick('defectNumber')}: ${pick('defectDescription').slice(0, 80)}`.trim();
+    case 'action_plans': return `${pick('category')} action: ${pick('issue', 'actionRequired').slice(0, 80)}`;
+    default: return `${reg.title}: ${pick('itemName', 'item') || 'order'}${pick('supplierName') ? ` (${pick('supplierName')})` : ''}`;
+  }
+}

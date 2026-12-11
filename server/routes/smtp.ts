@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '../supabase.js';
 import { requireRole } from '../middleware/requireAuth.js';
 import { userCanAccessAllSites, getUserAssignedSites, ENTITY_REGISTRY } from './db.js';
 import { TABLE_COLUMNS } from '../schemaAdapter.js';
+import { isMandatoryPropertyRule, effectiveRecipientRoles, resolveRoleRecipients } from '../../src/utils/notificationRecipients.js';
 import {
   buildModuleRegistry, changedFields, updateMatchesTrigger, genericEventCode, genericRuleId,
   LEGACY_CREATED_RULES, type NotificationModuleInfo
@@ -97,15 +98,129 @@ export const DEFAULT_RULES = [
     eventCode: 'ops.daily_digest',
     module: 'Operations',
     title: 'Daily Operations & Deadlines Digest',
-    description: 'Sent every morning at 09:00 (London time) to General Managers: what is overdue and what expires or falls due soon, for their properties.',
+    description: 'Sent every morning at 09:00 (London time) to each property\'s staff, managers and General Managers: what is overdue and what expires or falls due soon at their properties.',
     enabled: true,
     minSeverity: 'All',
-    recipientRoles: ['General Manager'],
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
     notifySiteManager: false,
     customRecipients: [],
     customCc: [],
     subjectTemplate: '[DAILY DIGEST] {{overdueCount}} overdue, {{dueSoonCount}} due soon - {{date}}',
     bodyTemplate: 'Overdue: {{overdueCount}}. Due today or this week: {{dueSoonCount}}. Upcoming in the next 30 days: {{upcomingCount}}.',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-6',
+    eventCode: 'maintenance.overdue',
+    module: 'Maintenance',
+    title: 'Maintenance Defect Overdue',
+    description: 'Sent once when a maintenance defect passes its target completion time without being closed.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] Maintenance defect at {{site}}',
+    bodyTemplate: '{{task}} was due {{due}} and is not closed ({{remaining}}).',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-7',
+    eventCode: 'housekeeping.weekly_overdue',
+    module: 'Operations',
+    title: 'Weekly Housekeeping Overdue',
+    description: 'Sent when a property has not completed its weekly housekeeping for every room by the end of the week.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] Weekly housekeeping at {{site}}',
+    bodyTemplate: '{{task}} (due {{due}}).',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-8',
+    eventCode: 'escalation.overdue',
+    module: 'Safeguarding',
+    title: 'Escalation Overdue',
+    description: 'Sent once when an escalation passes its response deadline without being resolved.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] Escalation at {{site}}',
+    bodyTemplate: '{{task}} was due {{due}} ({{remaining}}).',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-9',
+    eventCode: 'defect.overdue',
+    module: 'Maintenance',
+    title: 'CRH / HO Defect Overdue',
+    description: 'Sent once when a CRH / HO maintenance defect passes its close-due date without being closed.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] CRH / HO defect at {{site}}',
+    bodyTemplate: '{{task}} was due {{due}}.',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-10',
+    eventCode: 'action_plan.overdue',
+    module: 'Compliance',
+    title: 'Action Plan Overdue',
+    description: 'Sent once when an action plan passes its target completion date without being completed.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] Action plan at {{site}}',
+    bodyTemplate: '{{task}} was due {{due}}.',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-11T00:00:00Z',
+    updatedAt: '2026-12-11T00:00:00Z'
+  },
+  {
+    id: 'rule-sched-11',
+    eventCode: 'order.not_received_overdue',
+    module: 'Operations',
+    title: 'Order / Delivery Not Received',
+    description: 'Sent once when an order or delivery has not been received by its requested delivery date.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[OVERDUE] Delivery not received at {{site}}',
+    bodyTemplate: '{{task}} was requested for {{due}}.',
     includeMetadata: false,
     dispatchCount: 0,
     createdAt: '2026-12-11T00:00:00Z',
@@ -598,6 +713,11 @@ let runtimeRules: any[] = JSON.parse(JSON.stringify(DEFAULT_RULES));
 let runtimeLogs: any[] = [];
 let rulesLoadedFromDb = false;
 
+/** Adds what the Notifications page needs to lock the property team on expiry / overdue / alert rules. */
+function withMandatoryFlag(rule: any) {
+  return { ...rule, mandatoryProperty: isMandatoryPropertyRule(rule) };
+}
+
 export function notificationRuleToRow(rule: any) {
   return {
     id: rule.id,
@@ -991,7 +1111,7 @@ router.get('/rules', async (req: Request, res: Response) => {
   if (!loaded.persisted) {
     return res.status(503).json({ success: false, rules: [], persisted: false, error: loaded.error || 'Notification settings could not be read from the database.' });
   }
-  res.json({ success: true, rules: runtimeRules, source: 'database', persisted: true });
+  res.json({ success: true, rules: runtimeRules.map(withMandatoryFlag), source: 'database', persisted: true });
 });
 
 // PUT /api/smtp/rules/:id - Update an individual notification rule
@@ -1025,6 +1145,11 @@ router.put('/rules/:id', requireRole(...ADMIN_ROLES), async (req: Request, res: 
     ...(includeMetadata !== undefined ? { includeMetadata: !!includeMetadata } : {}),
     updatedAt: new Date().toISOString()
   };
+  // Expiry / overdue / alert rules always reach the property's staff, managers and General Managers: they cannot be removed.
+  if (isMandatoryPropertyRule(merged)) {
+    merged.recipientRoles = effectiveRecipientRoles(merged);
+    merged.notifySiteManager = true;
+  }
 
   const admin = getSupabaseAdmin();
   if (!admin) return res.status(503).json({ success: false, error: 'Database not configured' });
@@ -1056,7 +1181,7 @@ router.post('/rules/reset', requireRole(...ADMIN_ROLES), async (req: Request, re
 
   runtimeRules = defaults;
   rulesLoadedFromDb = true;
-  res.json({ success: true, rules: runtimeRules, message: 'Notification rules successfully reset to system defaults.' });
+  res.json({ success: true, rules: runtimeRules.map(withMandatoryFlag), message: 'Notification rules successfully reset to system defaults.' });
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1080,7 +1205,7 @@ async function readMasterEnabled(): Promise<boolean> {
  * The rule for an event, read from the database on every dispatch. A cached copy let one server instance keep
  * sending (or not sending) after another instance had saved the toggle, which looked like the ON/OFF switch not working.
  */
-async function readRule(eventCode: string): Promise<any | null> {
+export async function readRule(eventCode: string): Promise<any | null> {
   const admin = getSupabaseAdmin();
   if (admin) {
     const { data, error } = await admin.from('email_notification_rules').select('*').eq('event_code', eventCode).maybeSingle();
@@ -1189,18 +1314,26 @@ export async function dispatchNotification(input: DispatchInput): Promise<Dispat
   try {
     const admin = getSupabaseAdmin();
     if (admin && !input.onlyTargetRecipients) {
-      if (Array.isArray(rule.recipientRoles) && rule.recipientRoles.length > 0) {
-        const { data } = await admin.from('profiles').select('email, role').in('role', rule.recipientRoles).eq('status', 'Active');
-        (data || []).forEach((p: any) => add(p.email));
+      const siteName = String(site || payload.site || payload.siteName || payload.propertyName || '').trim();
+      const roles = effectiveRecipientRoles(rule);
+      if (roles.length > 0 || (siteName && rule.notifySiteManager)) {
+        // Roles are resolved per property: organisation-wide roles reach everyone, property roles only that property's team.
+        const [profilesRes, assignRes, siteRes] = await Promise.all([
+          admin.from('profiles').select('email, role, assigned_site, status'),
+          siteName ? admin.from('property_user_assignments').select('property_name, user_email, role') : Promise.resolve({ data: [] as any[] }),
+          siteName ? admin.from('sites').select('manager_email').eq('name', siteName) : Promise.resolve({ data: [] as any[] })
+        ]);
+        resolveRoleRecipients({
+          rule,
+          site: siteName,
+          profiles: ((profilesRes as any).data || []).map((p: any) => ({ email: p.email, role: p.role, assignedSite: p.assigned_site, status: p.status })),
+          assignments: ((assignRes as any).data || []).map((a: any) => ({ propertyName: a.property_name, userEmail: a.user_email, role: a.role })),
+          siteManagerEmails: ((siteRes as any).data || []).map((x: any) => x.manager_email).filter(Boolean)
+        }).forEach(add);
       }
       if (Array.isArray(rule.recipientUsers) && rule.recipientUsers.length > 0) {
         const { data } = await admin.from('profiles').select('email').in('id', rule.recipientUsers).eq('status', 'Active');
         (data || []).forEach((p: any) => add(p.email));
-      }
-      const siteName = site || payload.site || payload.siteName || payload.propertyName;
-      if (rule.notifySiteManager && siteName) {
-        const { data } = await admin.from('property_user_assignments').select('user_email, role').eq('property_name', siteName);
-        (data || []).filter((a: any) => /manager/i.test(String(a.role || ''))).forEach((a: any) => add(a.user_email));
       }
     }
   } catch {}

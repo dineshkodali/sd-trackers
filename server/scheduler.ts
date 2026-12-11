@@ -2,7 +2,9 @@ import { getSupabaseAdmin } from './supabase.js';
 import { fromDatabaseRow } from './schemaAdapter.js';
 import { dispatchNotification } from './routes/smtp.js';
 import { londonNow } from '../src/utils/operationsRules.js';
-import { buildDigest, digestHtml, scopeFor, isDigestTime, DIGEST_EVENT, type DigestSource } from './dailyDigest.js';
+import { buildDigest, digestHtml, scopeFor, isDigestTime, overdueAlerts, DIGEST_EVENT, type DigestSource } from './dailyDigest.js';
+import { SITE_REGISTERS } from '../src/config/siteRegisters.js';
+import { MANDATORY_PROPERTY_ROLES } from '../src/utils/notificationRecipients.js';
 import {
   complianceReminders, dispersalReminders, gpAppointmentReminders, mhComplaintReminders,
   type Reminder
@@ -27,6 +29,16 @@ async function loadRows(table: string): Promise<any[]> {
     return [];
   }
   return (data || []).map(row => fromDatabaseRow(table, row));
+}
+
+/** Rows of the site registers that can become overdue (defects, action plans, orders), by table. */
+async function loadRegisterRows(): Promise<Record<string, any[]>> {
+  const out: Record<string, any[]> = {};
+  for (const reg of SITE_REGISTERS) {
+    if (!['crh_maintenance_defects', 'action_plans'].includes(reg.key) && !reg.fields.some(f => f.key === 'receivedStatus')) continue;
+    out[reg.key] = await loadRows(reg.key);
+  }
+  return out;
 }
 
 async function alreadySent(keys: string[]): Promise<Set<string>> {
@@ -128,8 +140,10 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
   if (!admin || !isDigestTime(now)) return 0;
   const { date: today } = londonNow(now);
 
-  const managers: string[] = await admin.from('profiles').select('email').eq('role', 'General Manager').eq('status', 'Active')
-    .then(r => (r.data || []).map((p: any) => String(p.email || '').trim()).filter(Boolean), () => [] as string[]);
+  // Everyone on the property team (staff, area managers, General Managers) gets the digest for their own properties.
+  const people: Array<{ email: string; assignedSite: string }> = await admin.from('profiles').select('email, assigned_site').in('role', MANDATORY_PROPERTY_ROLES).eq('status', 'Active')
+    .then(r => (r.data || []).map((p: any) => ({ email: String(p.email || '').trim(), assignedSite: String(p.assigned_site || '') })).filter(p => p.email), () => [] as Array<{ email: string; assignedSite: string }>);
+  const managers = people.map(p => p.email);
   if (managers.length === 0) return 0;
 
   const keyFor = (email: string) => `${DIGEST_EVENT}|${today}|${email.toLowerCase()}`;
@@ -142,12 +156,15 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
     loadRows('dispersal_records'), loadRows('eviction_records'), loadRows('housekeeping_logs'), loadRows('daily_register_rooms'),
     admin.from('property_user_assignments').select('property_name, user_email').then(r => r.data || [], () => [] as any[])
   ]);
-  const src: DigestSource = { sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms };
+  const registers = await loadRegisterRows();
+  const src: DigestSource = { sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers };
 
   let delivered = 0;
   for (const email of pending) {
     try {
       const mine = (assignments as any[]).filter(a => String(a.user_email || '').trim().toLowerCase() === email.toLowerCase()).map(a => String(a.property_name || ''));
+      const home = people.find(p => p.email.toLowerCase() === email.toLowerCase())?.assignedSite || '';
+      if (home && !['all sites', 'all', 'pending assignment'].includes(home.trim().toLowerCase())) mine.push(home);
       const digest = buildDigest(src, scopeFor(mine, sites), now);
       const out = await dispatchNotification({
         eventCode: DIGEST_EVENT,
@@ -173,6 +190,46 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
   return delivered;
 }
 
+/**
+ * Sends one alert per item that has just gone overdue (maintenance, weekly housekeeping, escalations, defects, action plans,
+ * orders not received). The rule's recipients always include the property's staff, managers and General Managers.
+ * Deduped per item and due date in scheduled_notification_log.
+ */
+export async function runOverdueAlerts(now: Date = new Date()): Promise<number> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return 0;
+  const [sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers, assignments] = await Promise.all([
+    loadRows('sites'), loadRows('maintenance_records'), loadRows('compliance_records'), loadRows('escalations'),
+    loadRows('dispersal_records'), loadRows('eviction_records'), loadRows('housekeeping_logs'), loadRows('daily_register_rooms'),
+    loadRegisterRows(),
+    admin.from('property_user_assignments').select('property_name, user_email').then(r => r.data || [], () => [] as any[])
+  ]);
+  const alerts = overdueAlerts({ sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers }, now)
+    // Compliance already has its own expiry reminders and the "expired" rule; only the new overdue kinds go through here.
+    .filter(a => a.kind !== 'compliance.expired');
+  if (alerts.length === 0) return 0;
+  const sent = await alreadySent(alerts.map(a => a.dedupeKey));
+  let delivered = 0;
+  for (const a of alerts) {
+    if (sent.has(a.dedupeKey)) continue;
+    try {
+      const recipients = (assignments as any[]).filter(x => x.user_email && String(x.property_name || '').toLowerCase() === a.site.toLowerCase()).map(x => String(x.user_email).trim());
+      const out = await dispatchNotification({
+        eventCode: a.kind, payload: a.payload, site: a.site, severity: 'High', entityId: a.recordId,
+        targetRecipients: recipients, callerIsAdmin: true, actor: 'SDTracker overdue alert', ignoreSeverity: true
+      });
+      if (out.status < 300) {
+        memorySent.add(a.dedupeKey);
+        await admin.from('scheduled_notification_log').upsert({ dedupe_key: a.dedupeKey, kind: a.kind, record_id: a.recordId, recipients: recipients.join(', ') }, { onConflict: 'dedupe_key' });
+        if (!out.body?.skipped) delivered++;
+      }
+    } catch (err: any) {
+      console.warn(`[Overdue] ${a.kind} for ${a.recordId} failed: ${err?.message || err}`);
+    }
+  }
+  return delivered;
+}
+
 export function startReminderScheduler() {
   if (timer || process.env.REMINDERS === 'off') return;
   const tick = () => {
@@ -180,6 +237,8 @@ export function startReminderScheduler() {
     running = true;
     runReminderCycle()
       .then(n => { if (n > 0) console.log(`[Reminders] Sent ${n} reminder email(s).`); })
+      .then(() => runOverdueAlerts())
+      .then(n => { if (n > 0) console.log(`[Overdue] Sent ${n} overdue alert(s).`); })
       .then(() => runDailyDigest())
       .then(n => { if (n > 0) console.log(`[Digest] Sent ${n} daily digest email(s).`); })
       .catch(err => console.warn('[Reminders] Cycle failed:', err?.message || err))

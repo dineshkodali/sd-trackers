@@ -236,7 +236,7 @@ export const SuMealTrackerView: React.FC<{ tabSwitcher?: React.ReactNode }> = ({
         actions={
           <>
             <RefreshButton onClick={refresh} loading={loading} />
-            <TrackerExport<MealRow> moduleName="Service User Meals" filename={`SU_Meals_${dateFrom}${isRange ? `_to_${dateTo}` : ''}`} title={`Service User Meals ${rangeLabel}`} allRows={allRows} filteredRows={filtered} columns={exportCols} dateOf={x => x.date} />
+            <TrackerExport<MealRow> moduleName="Service User Meals" filename={`SU_Meals_${dateFrom}${isRange ? `_to_${dateTo}` : ''}`} title={`Service User Meals ${rangeLabel}`} allRows={allRows} filteredRows={filtered} columns={exportCols} dateOf={x => x.date} suRecords={records} suDateKey="mealDate" />
           </>
         }
         summary={

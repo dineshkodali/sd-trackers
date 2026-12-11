@@ -482,6 +482,7 @@ export const ServiceUsersView: React.FC = () => {
             </button>
 
             <ExportDropdown
+              suReport={false}
               moduleName="Service Users"
               totalRecordCount={serviceUsers.length}
               filteredRecordCount={filteredUsers.length}

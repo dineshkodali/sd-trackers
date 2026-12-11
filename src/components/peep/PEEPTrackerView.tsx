@@ -242,7 +242,7 @@ export const PEEPTrackerView: React.FC = () => {
         actions={
           <>
             {currentUserRole === 'Super Admin' && <CustomizeTableButton onClick={() => setIsSchemaOpen(true)} />}
-            <TrackerExport<PeepRow> moduleName="PEEP Tracker" filename="PEEP_Tracker" title="PEEP Tracker" allRows={rows} filteredRows={filtered} dateOf={x => x.plan.planDate || ''} columns={exportCols} />
+            <TrackerExport<PeepRow> moduleName="PEEP Tracker" filename="PEEP_Tracker" title="PEEP Tracker" allRows={rows} filteredRows={filtered} dateOf={x => x.plan.planDate || ''} suRecords={rows.map(x => x.plan)} suDateKey="planDate" columns={exportCols} />
             {canEdit && <PrimaryButton onClick={() => setDialog({ mode: 'create' })} label="+ New PEEP Plan" />}
           </>
         }

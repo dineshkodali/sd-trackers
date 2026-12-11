@@ -32,7 +32,7 @@ const MODULE_COLORS: Record<NotificationModule, { bg: string; text: string; bord
   'Governance': { bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200' }
 };
 
-const AVAILABLE_ROLES: RoleType[] = ['Super Admin', 'Admin', 'Regional Manager', 'General Manager', 'Area Manager', 'Staff'];
+import { ALL_NOTIFICATION_ROLES, MANDATORY_PROPERTY_ROLES, ORG_WIDE_ROLES, isMandatoryPropertyRule, effectiveRecipientRoles } from '../../utils/notificationRecipients';
 
 interface ModuleInfo { table: string; label: string; fields: string[] }
 
@@ -668,7 +668,7 @@ export const NotificationsManagementView: React.FC = () => {
                           <td className="py-3 px-3.5">
                             <div className="space-y-1 max-w-xs">
                               <div className="flex flex-wrap gap-1">
-                                {rule.recipientRoles.map(role => (
+                                {effectiveRecipientRoles(rule).map(role => (
                                   <span key={role} className="text-[10px] bg-[#f3f2f1] text-[#323130] font-medium px-1.5 py-0.2 rounded-xs border border-[#e1dfdd]">
                                     {role}
                                   </span>
@@ -1032,27 +1032,35 @@ export const NotificationsManagementView: React.FC = () => {
               {/* Target Recipient Roles */}
               <div>
                 <label className="block font-semibold text-[#323130] mb-1.5">
-                  Target Audience Roles (Delivered to all active staff in these roles):
+                  Who receives this (by role):
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#faf9f8] border border-[#edebe9] p-3 rounded-xs">
-                  {AVAILABLE_ROLES.map(role => {
-                    const isChecked = (editFormData.recipientRoles || []).includes(role);
+                {isMandatoryPropertyRule(editingRule) && (
+                  <div className="mb-2 text-[11px] bg-[#fff4ce] border border-[#f3d98b] text-[#7a5b00] px-3 py-2 rounded-xs">
+                    <strong>Mandatory.</strong> Expiry, overdue and alert emails always go to the staff, managers and General Managers of the affected property. These roles are locked on; you can add more on top.
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#faf9f8] border border-[#edebe9] p-3 rounded-xs">
+                  {ALL_NOTIFICATION_ROLES.map(role => {
+                    const locked = isMandatoryPropertyRule(editingRule) && MANDATORY_PROPERTY_ROLES.includes(role);
+                    const isChecked = locked || (editFormData.recipientRoles || []).includes(role as RoleType);
+                    const orgWide = (ORG_WIDE_ROLES as readonly string[]).includes(role);
                     return (
-                      <label key={role} className="flex items-center gap-2 cursor-pointer select-none">
+                      <label key={role} className={`flex items-start gap-2 select-none ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                         <input
                           type="checkbox"
                           checked={isChecked}
+                          disabled={locked}
                           onChange={e => {
                             const current = editFormData.recipientRoles || [];
-                            if (e.target.checked) {
-                              setEditFormData(prev => ({ ...prev, recipientRoles: [...current, role] }));
-                            } else {
-                              setEditFormData(prev => ({ ...prev, recipientRoles: current.filter(r => r !== role) }));
-                            }
+                            setEditFormData(prev => ({ ...prev, recipientRoles: e.target.checked ? [...current, role as RoleType] : current.filter(r => r !== role) }));
                           }}
-                          className="rounded-xs text-[#0d9488] focus:ring-[#0d9488]"
+                          className="mt-0.5 rounded-xs text-[#0d9488] focus:ring-[#0d9488]"
                         />
-                        <span className="text-xs text-[#323130]">{role}</span>
+                        <span className="text-xs text-[#323130]">
+                          <span className="font-semibold">{role}</span>
+                          {locked && <span className="ml-1 text-[10px] font-bold text-[#a4262c]">LOCKED</span>}
+                          <span className="block text-[10px] text-[#605e5c]">{orgWide ? 'Everyone with this role, all properties' : 'Only people working at the affected property'}</span>
+                        </span>
                       </label>
                     );
                   })}
@@ -1107,7 +1115,7 @@ export const NotificationsManagementView: React.FC = () => {
                 <div className="text-[11px] text-[#605e5c] mt-1">Hold Ctrl (or Cmd) to pick several.</div>
               </div>
               <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={!!editFormData.notifySiteManager} onChange={e => setEditFormData(prev => ({ ...prev, notifySiteManager: e.target.checked }))} className="rounded-xs text-[#0d9488]" />
+                <input type="checkbox" checked={isMandatoryPropertyRule(editingRule) || !!editFormData.notifySiteManager} disabled={isMandatoryPropertyRule(editingRule)} onChange={e => setEditFormData(prev => ({ ...prev, notifySiteManager: e.target.checked }))} className="rounded-xs text-[#0d9488]" />
                 <span>Also notify the manager(s) assigned to the affected property</span>
               </label>
 

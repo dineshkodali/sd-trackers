@@ -18,7 +18,7 @@ import {
 import { formatUkDate } from '../../utils/suTrackerAccess';
 import { todayIso } from '../../utils/attendanceLogic';
 import {
-  type Register, type RegisterView, type RegField, isFileField, defectStatusOf, registerRuleViolation, registerStatusOptions
+  type Register, type RegisterView, type RegField, isFileField, isRegisterItemOverdue, defectStatusOf, registerRuleViolation, registerStatusOptions
 } from '../../config/siteRegisters';
 
 type Row = Record<string, any> & { id: string; site: string };
@@ -55,13 +55,7 @@ export function registerColumns(reg: Register): TableColumnConfig<any>[] {
 }
 
 /** Past its due date and still not done. */
-export function isOverdue(reg: Register, r: Record<string, any>, today: string): boolean {
-  switch (reg.key) {
-    case 'crh_maintenance_defects': return !r.closedDate && !!r.closeDueDate && r.closeDueDate < today;
-    case 'action_plans': return r.status !== 'Completed' && !!r.targetDate && r.targetDate < today;
-    default: return r.receivedStatus === 'Not Received' && !!r.requestedDeliveryDate && r.requestedDeliveryDate < today;
-  }
-}
+export const isOverdue = (reg: Register, r: Record<string, any>, today: string) => isRegisterItemOverdue(reg, r, today);
 
 interface Props {
   register: Register;
