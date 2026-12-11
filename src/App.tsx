@@ -15,6 +15,7 @@ import { VulnerableView } from './components/vulnerable/VulnerableView';
 import { ChallengingView } from './components/challenging/ChallengingView';
 import { LaundryView } from './components/laundry/LaundryView';
 import { FoodView } from './components/food/FoodView';
+import { HostWithRegisters } from './components/siteRegisters/SiteRegistersPanel';
 import { EscalationsView } from './components/escalations/EscalationsView';
 import { DocumentsView } from './components/documents/DocumentsView';
 import { ReportsView } from './components/reports/ReportsView';
@@ -277,7 +278,7 @@ function AppLayout() {
       case 'suAttendance':
         return <SUAttendanceTrackerView />;
       case 'maintenance':
-        return <MaintenanceTrackerView />;
+        return <HostWithRegisters pageId="maintenance" pageTitle="Maintenance Tracker"><MaintenanceTrackerView /></HostWithRegisters>;
       case 'spcd':
         return <SPCDTrackerView />;
       case 'publicTransport':
@@ -287,15 +288,15 @@ function AppLayout() {
       case 'booklets':
         return <BookletCollectionView />;
       case 'compliance':
-        return <SDComplianceTrackerView />;
+        return <HostWithRegisters pageId="compliance" pageTitle="SD-Compliance Tracker"><SDComplianceTrackerView /></HostWithRegisters>;
       case 'vcsDirectory':
-        return <SDVCSDirectoryView />;
+        return <HostWithRegisters pageId="vcsDirectory" pageTitle="SD VCS Directory"><SDVCSDirectoryView /></HostWithRegisters>;
       case 'laundry':
-        return <LaundryView />;
+        return <HostWithRegisters pageId="laundry" pageTitle="Commercial Laundry Support"><LaundryView /></HostWithRegisters>;
       case 'housekeeping':
         return <HousekeepingView />;
       case 'food':
-        return <FoodView initialTab="vendor_buffet" />;
+        return <HostWithRegisters pageId="food" pageTitle="Hot Meals Tracker"><FoodView initialTab="vendor_buffet" /></HostWithRegisters>;
       case 'foodConsumption':
         return <FoodView initialTab="consumption" />;
       case 'foodWastage':
@@ -311,7 +312,7 @@ function AppLayout() {
       case 'financeCreditCards':
         return <CreditCardBillsView />;
       case 'financeDeliveryNotes':
-        return <DeliveryNotesView />;
+        return <HostWithRegisters pageId="financeDeliveryNotes" pageTitle="Delivery Notes"><DeliveryNotesView /></HostWithRegisters>;
       case 'financeApprovals':
         return <FinanceApprovalsView />;
       case 'documents':

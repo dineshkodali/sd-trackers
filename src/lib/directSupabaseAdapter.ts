@@ -2,6 +2,7 @@ import { getBrowserSupabaseClient } from './supabaseClient';
 import { toDatabaseRow, fromDatabaseRow } from '../../server/schemaAdapter.ts';
 import { belongsToInactiveSite, inactiveSiteKeys, isActiveRecord } from '../config/recordLifecycle';
 import type { AuditDescriptor, AuditUserContext, DbEntityName, WriteResult } from '../services/apiService';
+import { siteRegisterTableNames } from '../config/siteRegisterTables';
 
 const isPropertyLaundry = (r: any) => Boolean(r && (r.periodType || String(r.id || '').startsWith('prop-lau')));
 const isVendorBuffet = (r: any) => Boolean(r && (r.dailyCounts || String(r.id || '').startsWith('vendor-bf')));
@@ -212,6 +213,7 @@ export const ENTITY_TABLE_MAP: Record<string, EntityMapping> = {
   suReportHistory: { table: 'service_user_report_history' },
   service_user_report_history: { table: 'service_user_report_history' }
 };
+for (const t of siteRegisterTableNames()) ENTITY_TABLE_MAP[t] = { table: t };
 
 /**
  * Runs a write and retries it without anything the live table cannot accept: a column that is not in the

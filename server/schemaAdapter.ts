@@ -1,3 +1,4 @@
+import { siteRegisterFieldSpecs, siteRegisterFileFields } from '../src/config/siteRegisterTables.ts';
 /**
  * Schema Adapter for the SD Operations Supabase database.
  *
@@ -1277,6 +1278,10 @@ export const FIELD_SPECS: Record<string, Array<[string, string, ColType]>> = {
   ],
 };
 
+// Site registers (orders, visits, audits, action plans, meetings): defined once in src/config/siteRegisters.ts
+Object.assign(FIELD_SPECS, siteRegisterFieldSpecs());
+const SITE_REGISTER_FILE_FIELDS = siteRegisterFileFields();
+
 const DEFAULT_ORG_UUID = '00000000-0000-0000-0000-000000000001';
 const DEFAULT_PROFILE_UUID = 'ce98b46b-4a6a-4a66-a70a-72e6c56d7691';
 
@@ -1798,6 +1803,7 @@ export const ENTITY_MODULE_LABELS: Record<string, string> = {
   foodBoxRequests: 'Food Box Requests', food_box_requests: 'Food Box Requests',
   auditLogs: 'Audit Logs', audit_logs: 'Audit Logs'
 };
+Object.assign(ENTITY_MODULE_LABELS, Object.fromEntries(Object.keys(SITE_REGISTER_FILE_FIELDS).map(t => [t, 'Site Registers'])));
 export const moduleLabelFor = (entity?: string | null) => (entity && ENTITY_MODULE_LABELS[entity]) || entity || 'Settings';
 
 /** Tables that store the full application record in `data`. */
@@ -2591,6 +2597,19 @@ export function toDatabaseRow(
       for (const k of ['attachmentUrl', 'attachment_url', 'fileUrl', 'file_url']) {
         if (typeof dbRow.data[k] === 'string' && dbRow.data[k].startsWith('data:')) dbRow.data[k] = '';
       }
+    }
+  }
+
+  // Site registers keep each uploaded file once, in its own column; the `data` copy holds only the file details.
+  const registerFileKeys = SITE_REGISTER_FILE_FIELDS[tableName];
+  if (registerFileKeys && dbRow.data && typeof dbRow.data === 'object') {
+    for (const k of registerFileKeys) {
+      if (!Array.isArray(dbRow.data[k])) continue;
+      dbRow.data[k] = dbRow.data[k].map((a: any) => {
+        if (!a || typeof a !== 'object') return a;
+        const { dataUrl: _d, url: _u, ...meta } = a;
+        return typeof _u === 'string' && !_u.startsWith('data:') ? { ...meta, url: _u } : meta;
+      });
     }
   }
 

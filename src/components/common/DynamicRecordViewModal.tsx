@@ -197,8 +197,16 @@ export function DynamicRecordViewModal<T = any>({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {secCols.map(col => {
                   const key = String(col.key);
-                  const isFullWidth = col.colSpan === 2 || col.type === 'textarea' || col.type === 'images';
+                  const isFullWidth = col.colSpan === 2 || col.type === 'textarea' || col.type === 'images' || col.type === 'files';
                   const value = col.viewValue ? col.viewValue(record) : (record as any)[key];
+
+                  if (col.type === 'files') {
+                    return (
+                      <div key={key} className="sm:col-span-2">
+                        <AttachmentsSection title={col.label} attachments={Array.isArray(value) ? value : []} readOnly allowUpload={false} entityName={col.label} />
+                      </div>
+                    );
+                  }
 
                   if (col.type === 'images') {
                     return (

@@ -45,7 +45,7 @@ test('every mapped table points at a real page', () => {
 });
 
 test('migration RLS table list matches TABLE_PAGE_MAP', () => {
-  const sql = fs.readFileSync('db/migrations/026_page_access_management.sql', 'utf8');
+  const sql = fs.readFileSync('db/migrations/026_page_access_management.sql', 'utf8') + fs.readFileSync('db/migrations/044_site_registers.sql', 'utf8');
   const pairs = [...sql.matchAll(/\['([a-z_]+)','([A-Za-z]+)'\]/g)].map(m => [m[1], m[2]]);
   assert.equal(pairs.length, Object.keys(TABLE_PAGE_MAP).length);
   for (const [t, p] of pairs) assert.equal(TABLE_PAGE_MAP[t], p, t);

@@ -20,6 +20,8 @@ import { propertyOccupancy, formatOccupancy } from '../../utils/roomManagementLo
 import { ComplianceFormModal } from './ComplianceFormModal';
 import { repositoryDocsForProperty } from '../../utils/repositoryDocuments';
 import { PropertyDocumentsSection } from './PropertyDocumentsSection';
+import { RegisterGroupPanel } from '../siteRegisters/SiteRegistersPanel';
+import { PROFILE_GROUPS, SITE_REGISTER_BY_KEY } from '../../config/siteRegisters';
 import { 
   PropertyOverviewTab, 
   PropertyDetailsTab, 
@@ -41,7 +43,7 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
   onEditProperty,
   onRefreshData
 }) => {
-  const { sites, maintenanceRecords, canEditPropertyData, requestConfirmation, documents: repositoryDocuments } = useApp();
+  const { sites, maintenanceRecords, canEditPropertyData, requestConfirmation, documents: repositoryDocuments, canPageAction } = useApp();
   const canCRUD = canEditPropertyData(property.siteId);
 
   const [activeTab, setActiveTab] = useState('overview');
@@ -175,8 +177,13 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
     { id: 'documents', label: `Documents (${documents.length + repositoryDocsForProperty(repositoryDocuments, property).length})` },
     { id: 'assets', label: `Assets / Inventory (${assets.length})` },
     { id: 'facilities', label: `Facilities (${facilities.length})` },
-    { id: 'contacts', label: `Contacts (${contacts.length})` }
+    { id: 'contacts', label: `Contacts (${contacts.length})` },
+    // Registers for this property (orders, visits, audits, defects, action plans, meetings), gathered by subject
+    ...PROFILE_GROUPS
+      .filter(g => g.views.some(v => { const reg = SITE_REGISTER_BY_KEY[v.register]; return reg && canPageAction(reg.hostPage, 'view'); }))
+      .map(g => ({ id: `reg:${g.id}`, label: g.title }))
   ];
+  const activeRegisterGroup = PROFILE_GROUPS.find(g => `reg:${g.id}` === activeTab);
 
   return (
     <div className="space-y-3.5 animate-in fade-in duration-150">
@@ -400,6 +407,10 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
                 ))}
               </div>
             </div>
+          )}
+
+          {activeRegisterGroup && (
+            <RegisterGroupPanel key={activeRegisterGroup.id} group={activeRegisterGroup} lockedSite={currentSite?.name || property.propertyName} />
           )}
 
           {activeTab === 'contacts' && (

@@ -1,5 +1,6 @@
 import { getSupabaseUrl, getSupabaseSecretKey, getSupabasePublishableKey, getSupabaseAdmin } from './supabase.js';
 import { TABLE_COLUMNS } from './schemaAdapter.js';
+import { siteRegisterTableNames } from '../src/config/siteRegisterTables.ts';
 
 /**
  * The live database's tables and columns, as PostgREST currently sees them.
@@ -20,6 +21,7 @@ let inflight: Promise<LiveSchema | null> | null = null;
 
 export const KNOWN_TABLES = Array.from(
   new Set([
+    ...siteRegisterTableNames(),
     'referrals',
     'vulnerable_residents',
     'challenging_behavior',

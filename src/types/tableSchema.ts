@@ -10,6 +10,7 @@ export type FieldType =
   | 'textarea' 
   | 'checkbox' 
   | 'badge'
+  | 'files'    // uploaded documents (RecordAttachment[]), e.g. a delivery note or report
   | 'images';  // a gallery of photographs (RecordAttachment[]) with its own uploader
 
 export interface SelectOption {

@@ -20,6 +20,7 @@ import { enforceEntityPagePermission, userMayAccessTable } from '../pagePermissi
 import { notifyRecordEvent, getNotificationModules } from './smtp.js';
 import { applyAuditQuery, rowToAuditLog, AUDIT_MAX_PAGE_SIZE, type AuditQueryParams, type AuditSortField } from '../../src/utils/auditQuery.js';
 import { SU_MANAGER_ROLES, SU_EDITOR_ROLES, redactSensitiveRows, stripSensitiveUpdateFields, sanitizeFundingBody, sanitizeOysterCardBody } from '../suAccess.js';
+import { siteRegisterEntityDefs, siteRegisterSiteColumns } from '../../src/config/siteRegisterTables.ts';
 
 const router = Router();
 
@@ -258,6 +259,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
   foodBoxRequests: { page: 'Food Box Requests & Complaints', table: 'food_box_requests' },
   food_box_requests: { page: 'Food Box Requests & Complaints', table: 'food_box_requests', alias: true },
 };
+
+// Site registers: each is its own table and API entity (see src/config/siteRegisters.ts)
+Object.assign(ENTITY_REGISTRY, siteRegisterEntityDefs());
 
 /** Retained for callers that imported the old name. */
 export const PAGE_TABLE_REGISTRY = Object.fromEntries(
@@ -590,6 +594,7 @@ export const TABLE_SITE_COLUMN: Record<string, string> = {
   food_consumption_reports: 'site',
   food_box_requests: 'site'
 };
+Object.assign(TABLE_SITE_COLUMN, siteRegisterSiteColumns());
 
 /** Match a row against user assigned sites supporting both site names and site IDs */
 function rowMatchesUserSites(row: any, userAssignedSites: string[]): boolean {

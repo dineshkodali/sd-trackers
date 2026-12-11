@@ -10,6 +10,7 @@
  *    allows, so an override can never elevate a user above their role.
  */
 import { APP_PAGES_REGISTRY } from './pageRegistry';
+import { siteRegisterPageMap } from './siteRegisterTables';
 
 export type PageAction = 'view' | 'create' | 'edit' | 'delete' | 'export' | 'approve';
 
@@ -108,6 +109,7 @@ export const TABLE_PAGE_MAP: Record<string, string> = {
   ho_report_records: 'documentBuilder',
   doc_builder: 'documentBuilder',
 };
+Object.assign(TABLE_PAGE_MAP, siteRegisterPageMap());
 
 export function pageForTable(table: string): string | undefined {
   return TABLE_PAGE_MAP[table];

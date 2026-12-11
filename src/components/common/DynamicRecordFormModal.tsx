@@ -1118,6 +1118,22 @@ export function DynamicRecordFormModal<T = any>({
                   const options = col.type === 'select' || isSite || isUserColumn(col) || isSiteManager ? resolveOptions(col) : [];
 
                   // A photograph gallery (e.g. maintenance before / after work): its own uploader, never merged with another gallery.
+                  // Uploaded documents (delivery notes, reports, action plans...): its own uploader per field.
+                  if (col.type === 'files') {
+                    return (
+                      <div key={key} className="sm:col-span-2">
+                        <AttachmentsSection
+                          title={col.label}
+                          attachments={Array.isArray(formData[key]) ? formData[key] : []}
+                          onChange={files => handleChange(key, files)}
+                          readOnly={isReadOnly || isSubmitting}
+                          entityName={col.label}
+                        />
+                        {col.helperText && <p className="text-[10px] text-neutral-500 mt-1">{col.helperText}</p>}
+                      </div>
+                    );
+                  }
+
                   if (col.type === 'images') {
                     return (
                       <div key={key} className="sm:col-span-2">
