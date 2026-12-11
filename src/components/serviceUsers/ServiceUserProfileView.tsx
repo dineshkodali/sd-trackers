@@ -7,7 +7,7 @@ import { SUPeepTab } from './SUPeepTab';
 import { SUAttendanceTab } from './SUAttendanceTab';
 import { SUHealthcareCard } from './SUHealthcareCard';
 import { RecordDetailModal } from '../common/RecordDetailModal';
-import { IconEye as EyeIcon } from '@tabler/icons-react';
+import { IconEye as EyeIcon, IconClipboardCheck as ClipboardCheck } from '@tabler/icons-react';
 import { SUIncidentsTab, SUReferralsTab, SUGpTab, SUTransportTab, SUOtherWelfareTable } from './SURecordTabs';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight, IconBuilding as Building2, IconDoorEnter as DoorOpen, IconEdit as Edit3, IconArrowsLeftRight as ArrowRightLeft, IconFileText as FileText, IconUserMinus as UserMinus, IconTrash as Trash2 } from '@tabler/icons-react';
@@ -36,7 +36,9 @@ import { isChildByDob } from '../../utils/suEnhancementsLogic';
 import { MoveAccommodationModal } from './MoveAccommodationModal';
 import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
-import { allocationBlockedReason, isOnboardingComplete } from '../../utils/arrivalOnboarding';
+import { isOnboardingComplete, isDraftArrival, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
+import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
+import { suTrackerService } from '../../services/suTrackerService';
 import { 
   SUOverviewTab, 
   SUPersonalTab, 
@@ -67,7 +69,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   const {
     sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
-    gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords
+    gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords,
+    updateNewArrivalRecord, users: appUsers, currentUserName
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
@@ -321,11 +324,35 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     const ref = (serviceUser.externalReference || serviceUser.suReference || '').trim().toLowerCase();
     return ref ? (newArrivalsRecords || []).find(a => (a.portReference || '').trim().toLowerCase() === ref) || null : null;
   })();
-  const placementBlockedReason = arrivalRecord ? allocationBlockedReason(arrivalRecord, !!activePlacement) : null;
+  // A Service User registered through New Arrivals is a Draft until the onboarding checklist is 100% complete.
+  const isDraft = isDraftArrival(arrivalRecord);
+  const obProgress = onboardingProgress(arrivalRecord?.onboarding);
+  const [checklistOpen, setChecklistOpen] = useState(false);
+  const [gpPractices, setGpPractices] = useState<string[]>([]);
+  const autoOpened = React.useRef(false);
+  // A freshly registered arrival opens straight onto its checklist (once).
+  useEffect(() => {
+    if (isDraft && obProgress.done === 0 && !autoOpened.current && canCRUD) { autoOpened.current = true; setChecklistOpen(true); }
+  }, [isDraft, obProgress.done, canCRUD]);
+  useEffect(() => {
+    if (!checklistOpen || gpPractices.length) return;
+    suTrackerService.listGpRegistrations().then(res => {
+      if ((res as any).ok === false) return;
+      const rows: any[] = ((res as any).data || []);
+      setGpPractices(Array.from(new Set(rows.map(r => String(r.gpPractice || '').trim()).filter(Boolean))).sort());
+    }).catch(() => undefined);
+  }, [checklistOpen]);
+  const welfareOfficers = Array.from(new Set((appUsers || []).filter(u => u.status === 'Active').map(u => u.name).filter(Boolean))).sort();
+  const saveChecklist = async (onboarding: ArrivalOnboarding, complete: boolean) => {
+    if (!arrivalRecord) return;
+    updateNewArrivalRecord(arrivalRecord.id, { onboarding });
+    setChecklistOpen(false);
+    if (complete) alert(`${serviceUser.firstName} ${serviceUser.lastName} is now fully onboarded (checklist 100% complete).`);
+  };
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
-    ...(arrivalRecord?.onboarding ? [{ id: 'onboarding', label: `Onboarding${isOnboardingComplete(arrivalRecord) ? ' ✓' : ' (in progress)'}` }] : []),
+    ...(arrivalRecord?.onboarding ? [{ id: 'onboarding', label: `Onboarding${isOnboardingComplete(arrivalRecord) ? ' ✓' : ` (${obProgress.percent}%)`}` }] : []),
     { id: 'personal', label: 'Personal & Contact' },
     { id: 'accommodation', label: 'Accommodation' },
     { id: 'household', label: `Household (${household.length})` },
@@ -396,6 +423,11 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                 <span className={`w-1.5 h-1.5 rounded-full ${serviceUser.status === 'Active' ? 'bg-emerald-500' : 'bg-neutral-400'}`}></span>
                 {serviceUser.status}
               </span>
+              {arrivalRecord?.onboarding && (
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${isDraft ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                  {isDraft ? `DRAFT · onboarding ${obProgress.percent}%` : 'Onboarded'}
+                </span>
+              )}
               {serviceUser.interpreterRequired && (
                 <span className="text-[11px] font-semibold px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xs">
                   Interpreter Needed
@@ -427,6 +459,16 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {arrivalRecord?.onboarding && (
+              <button
+                type="button"
+                onClick={() => setChecklistOpen(true)}
+                className={`px-3.5 py-1.5 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer border ${isDraft ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600' : 'bg-white text-[#0d9488] border-[#0d9488] hover:bg-teal-50'}`}
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                <span>{isDraft ? `Onboarding checklist (${obProgress.percent}%)` : 'Onboarding checklist'}</span>
+              </button>
+            )}
             {canCRUD && (
               <button
                 onClick={() => onEditSU(serviceUser)}
@@ -720,15 +762,29 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
         </div>
       </div>
 
+      {checklistOpen && arrivalRecord && (
+        <ArrivalOnboardingModal
+          person={{
+            name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(), portReference: arrivalRecord.portReference,
+            hotel: arrivalRecord.hotel, room: currentRoom?.roomNumber || arrivalRecord.room,
+            aspenCard: arrivalRecord.aspenCard, contactNumber: arrivalRecord.contactNumber, email: arrivalRecord.email
+          }}
+          onboarding={arrivalRecord.onboarding}
+          actorName={currentUserName}
+          gpPractices={gpPractices}
+          welfareOfficers={welfareOfficers}
+          onClose={() => setChecklistOpen(false)}
+          onSave={saveChecklist}
+        />
+      )}
       {isMoveModalOpen && (
-        <MoveAccommodationModal
+      <MoveAccommodationModal
           isOpen={isMoveModalOpen}
           onClose={() => setIsMoveModalOpen(false)}
           serviceUser={serviceUser}
           currentPlacement={activePlacement}
           currentProperty={currentProperty}
           currentRoom={currentRoom}
-          blockedReason={placementBlockedReason}
           onSuccess={() => {
             loadProfileData(serviceUser.id);
             onRefreshData();

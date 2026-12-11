@@ -102,7 +102,6 @@ import { diagnosticLogger, parseJwtPayload } from '../utils/diagnosticLogger';
 import { makeIntent, type NavigationIntent } from '../utils/navigationIntent';
 import { resolveRecovery } from '../auth/recoveryFlow';
 import { closeBlockedReason } from '../utils/maintenancePriority';
-import { allocationBlockedReason } from '../utils/arrivalOnboarding';
 import { escalationCloseBlockedReason, complianceCloseBlockedReason } from '../utils/closureRules';
 import { AuthBlockedInfo } from '../components/auth/AuthenticationBlockedView';
 import { realtimeService, RealtimeTableChangeEvent } from '../services/realtimeService';
@@ -4290,14 +4289,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- CRUD: Daily Register Records (daily_register_records) ---
   const addDailyRegisterRecord = useCallback((data: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
-    // A new arrival cannot be put in a room until the onboarding checklist is finished (applies from every screen).
-    const ref = (data.portRef || '').trim().toLowerCase();
-    const waiting = ref ? newArrivalsRecords.find(a => (a.portReference || '').trim().toLowerCase() === ref) : undefined;
-    const blocked = waiting ? allocationBlockedReason(waiting, false) : null;
-    if (blocked) {
-      reportPersistFailure('Allocating a room', blocked);
-      return;
-    }
     const now = new Date().toISOString();
     const newRecord: DailyRegisterRecord = {
       ...data,

@@ -1,3 +1,4 @@
+import { isDraftArrival } from '../../utils/arrivalOnboarding';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
@@ -70,7 +71,7 @@ export const ServiceUsersView: React.FC = () => {
     irRecords, challengingSUs, referrals, welfareChecks, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords,
     fieldOptions,
-    sites, canAccessAllSites, assignedSite, allowedSites, defaultSiteFilter, isSitePermitted, canManageSuUsers, requestConfirmation } = useApp();
+    sites, canAccessAllSites, assignedSite, allowedSites, defaultSiteFilter, isSitePermitted, canManageSuUsers, requestConfirmation, newArrivalsRecords } = useApp();
   const canCRUD = canManageSuUsers();
   const [profileInitialTab, setProfileInitialTab] = useState<string | undefined>(undefined);
 
@@ -737,6 +738,7 @@ export const ServiceUsersView: React.FC = () => {
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-[#242424] group-hover:text-[#0d9488] transition-colors">
                           {u.firstName} {u.lastName}
+                          {isDraftArrival((newArrivalsRecords || []).find(x => [u.externalReference, u.suReference].some(r => r && (x.portReference || '').trim().toLowerCase() === r.trim().toLowerCase()))) && (<span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-900 border border-amber-300 align-middle">DRAFT</span>)}
                         </div>
                         {u.externalReference && (
                           <span className="text-[10px] text-neutral-400 font-mono block">

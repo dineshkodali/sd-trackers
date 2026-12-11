@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { IconUserPlus as UserPlus, IconPlus as Plus, IconEdit as Edit3, IconEye as Eye, IconBed as BedDouble, IconRefresh as RefreshCw, IconClipboardCheck as ClipboardCheck } from '@tabler/icons-react';
+import { IconUserPlus as UserPlus, IconPlus as Plus, IconEdit as Edit3, IconEye as Eye, IconBed as BedDouble, IconRefresh as RefreshCw, IconClipboardCheck as ClipboardCheck, IconTrash as Trash2 } from '@tabler/icons-react';
 import { useApp } from '../../context/AppContext';
 import { NewArrivalRecord } from '../../types';
 import { Pagination } from '../common/Pagination';
@@ -16,12 +16,12 @@ import { roomChoices } from '../../utils/interconnectingRooms';
 import { syncArrivalToServiceUser } from '../../utils/arrivalServiceUserSync';
 import { applyArrivalProfileDetails } from '../../services/arrivalProfileService';
 import { hasAnyDetail, type ArrivalProfileDetails } from '../../utils/arrivalProfileSync';
-import { sanitizeArrival, arrivalFormErrors } from '../../utils/arrivalFormRules';
+import { sanitizeArrival, arrivalFormErrors, arrivalCreateErrors } from '../../utils/arrivalFormRules';
 import { londonToday } from '../../utils/operationsRules';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
-import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
-import { allocationBlockedReason, isOnboardingComplete, needsOnboarding, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
+import { isDraftArrival, onboardingProgress } from '../../utils/arrivalOnboarding';
+import { suPropertyService } from '../../services/suPropertyService';
 
 /** Form fields that belong to the Service User's profile, not to the arrival record. */
 const INTAKE_KEYS = ['disabilityCategory', 'disabilityType', 'suComments', 'dietaryRequirements', 'availableToBook', 'gpRegistered', 'gpPractice', 'pharmacy', 'nhsNumber'];
@@ -56,7 +56,10 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     liveDataStatus,
     isSitePermitted,
     currentUserName,
-    sites
+    sites,
+    deleteNewArrivalRecord,
+    canDeleteRecord,
+    navigateToRecord
   } = useApp();
 
   // One save at a time: a double click (or Enter twice) must not create two arrivals or two profile updates.
@@ -93,7 +96,6 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<NewArrivalRecord | null>(null);
   const [viewingRecord, setViewingRecord] = useState<NewArrivalRecord | null>(null);
-  const [onboardingFor, setOnboardingFor] = useState<NewArrivalRecord | null>(null);
 
   // Sync with external triggers
   useEffect(() => {
@@ -198,12 +200,11 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
   // Editing an arrival changes the arrival only; the intake details live on the profile, so they are not offered here.
   const editColumns = useMemo(() => formColumns.filter(c => !INTAKE_KEYS.includes(String(c.key))), [formColumns]);
 
-  // A room is never chosen at registration: the arrival waits in "Awaiting Room Allocation" until the onboarding checklist
-  // is finished. Editing an arrival that has not finished onboarding cannot set a room either.
-  const createColumns = useMemo(() => formColumns.filter(c => String(c.key) !== 'room'), [formColumns]);
-  const editColumnsFor = (a: NewArrivalRecord) => (isOnboardingComplete(a) || !needsOnboarding(a, isArrivalAllocated(a, dailyRegisterRecords).allocated))
-    ? editColumns
-    : editColumns.filter(c => String(c.key) !== 'room');
+  // Registering an arrival collects the contact details and the hotel + room together (all mandatory); the onboarding
+  // checklist is then completed from the Service User profile, where the person stays a Draft until it is 100%.
+  const MANDATORY_ON_CREATE = ['contactNumber', 'email', 'hotel', 'room'];
+  const createColumns = useMemo(() => formColumns.map(c => MANDATORY_ON_CREATE.includes(String(c.key)) ? { ...c, required: true } : c), [formColumns]);
+  const editColumnsFor = (_a: NewArrivalRecord) => editColumns;
 
   const handleCreateSubmit = async (data: Partial<NewArrivalRecord>) => {
     if (savingRef.current) return;
@@ -218,7 +219,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
   const createArrival = async (raw: Partial<NewArrivalRecord>) => {
     // Clean every value, then check the whole form once more (the form already showed field messages; this is the safety net).
     const data = sanitizeArrival(raw as any) as Partial<NewArrivalRecord>;
-    const problems = arrivalFormErrors(data as any, londonToday());
+    const problems = { ...arrivalCreateErrors(data as any), ...arrivalFormErrors(data as any, londonToday()) };
     if (Object.keys(problems).length) {
       alert(`The arrival was not saved. Please correct:\n- ${Object.values(problems).join('\n- ')}`);
       return;
@@ -233,7 +234,15 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     }
 
     const checkInDate = data.checkInDate || new Date().toISOString().slice(0, 10);
-    // No room at registration: the onboarding checklist must be finished first (then "Allocate" becomes available).
+    // The room is chosen now: check it is free and register the person in it, so the arrival is allocated straight away.
+    const roomCheck = evaluateRegisterAllocation({
+      rooms: dailyRegisterRooms, records: dailyRegisterRecords, hotel: finalHotel, roomNo: String(data.room || '').trim(), portRef: data.portReference || ''
+    });
+    if (!roomCheck.ok) {
+      alert(`The arrival was not saved: ${roomCheck.error}`);
+      return;
+    }
+    const allocatedRoom = roomCheck.room!;
 
     addNewArrivalRecord({
       portReference: data.portReference || '',
@@ -242,15 +251,20 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       country: data.country || '',
       language: data.language || '',
       contactNumber: data.contactNumber || '',
-      hotel: finalHotel,
-      room: '',
+      hotel: allocatedRoom.hotel,
+      room: allocatedRoom.roomNo,
       email: data.email || '',
       aspenCard: data.aspenCard || '',
       checkInDate,
-      status: 'Arrived',
-      onboarding: { checklist: {} },
+      status: 'Checked In',
+      // Draft until the checklist (opened from the Service User profile) is 100% complete
+      onboarding: { values: {}, files: {} },
       attachments: []
     } as any);
+    checkIntoRegister({
+      hotel: allocatedRoom.hotel, roomNo: allocatedRoom.roomNo, floor: allocatedRoom.floor, portRef: data.portReference || '', name: data.name || '',
+      checkInDate, contactNo: data.contactNumber, email: data.email, aspenCard: data.aspenCard || '', dob: data.dob, nationality: data.country, language: data.language
+    });
     setIsCreateModalOpen(false);
 
     // Also register the person in Service User Management and the Rooms module.
@@ -263,8 +277,8 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
         language: data.language,
         contactNumber: data.contactNumber,
         email: data.email,
-        hotel: finalHotel,
-        room: '',
+        hotel: allocatedRoom.hotel,
+        room: allocatedRoom.roomNo,
         checkInDate,
         disabilityCategory: data.disabilityCategory,
         disabilityType: data.disabilityType
@@ -289,19 +303,15 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
         }
       }
       if (lines.length) alert(lines.join('\n'));
+      // Straight to the Service User profile, where the onboarding checklist opens
+      if (sync.serviceUser) navigateToRecord('suUsers', sync.serviceUser.id, data.portReference || '');
     } catch (err: any) {
       alert(`Arrival saved, but the Service User record could not be created: ${err?.message || 'unknown error'}`);
     }
   };
 
-  const handleOnboardingSave = (arrival: NewArrivalRecord, onboarding: ArrivalOnboarding, finished: boolean) => {
-    updateNewArrivalRecord(arrival.id, { onboarding });
-    setOnboardingFor(null);
-    if (finished) alert(`${arrival.name}'s onboarding checklist is complete and has been added to their profile. A room can now be chosen (Edit) and allocated.`);
-  };
-
   // Anyone who can see an arrival's property may edit it (arrival details are corrected by frontline staff).
-  // Records are never deleted from here.
+  // Mistakes and pending entries can be deleted (with confirmation) by roles allowed to delete records.
   const canEditArrival = (a: NewArrivalRecord) => isSitePermitted(a.hotel, 'all') || canEditRecord(a.hotel);
 
   const handleEditSubmit = (raw: Partial<NewArrivalRecord>) => {
@@ -312,23 +322,31 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       alert(`The changes were not saved. Please correct:\n- ${Object.values(problems).join('\n- ')}`);
       return;
     }
-    const allocatedNow = isArrivalAllocated(editingRecord, dailyRegisterRecords).allocated;
-    if ((data.room || '').trim() && (data.room || '').trim() !== (editingRecord.room || '').trim()) {
-      const blocked = allocationBlockedReason(editingRecord, allocatedNow);
-      if (blocked) { alert(blocked); return; }
-    }
     updateNewArrivalRecord(editingRecord.id, { ...editingRecord, ...data });
     setEditingRecord(null);
   };
 
+  /** Puts the person in the Live Daily Register for their room (the room list then shows it as occupied). */
+  const checkIntoRegister = (p: { hotel: string; roomNo: string; floor?: string; portRef: string; name: string; checkInDate: string; contactNo?: string; email?: string; aspenCard?: string; dob?: string; nationality?: string; language?: string }) => {
+    addDailyRegisterRecord({
+      hotel: p.hotel, roomNo: p.roomNo, floor: p.floor || undefined, registerDate: p.checkInDate,
+      dailyOccupancy: { [p.checkInDate]: 'Occupied' }, portRef: p.portRef, name: p.name, checkInDate: p.checkInDate,
+      contactNo: p.contactNo, email: p.email, aspenCard: p.aspenCard || '', dob: p.dob, nationality: p.nationality, language: p.language,
+      singleBed: 1, doubleBed: 0, singleBunk: 0, doubleBunk: 0, cot: 0, occupied: 'Yes', isVoid: 'No', availableToBook: 'No'
+    } as any);
+  };
+
+  /** Opens the Service User profile (and its onboarding checklist) for an arrival. */
+  const openProfile = async (arrival: NewArrivalRecord) => {
+    const ref = (arrival.portReference || '').trim().toLowerCase();
+    const res = await suPropertyService.getServiceUsers(undefined, { includeArchived: true });
+    const su = (res.data || []).find(u => [u.externalReference, u.suReference, u.caseReference].some(r => (r || '').trim().toLowerCase() === ref));
+    if (su) navigateToRecord('suUsers', su.id, arrival.portReference);
+    else alert(`No Service User profile was found for ${arrival.name} (${arrival.portReference}).`);
+  };
+
   // Quick Action: Assign to Daily Register
   const handleAssignToDailyRegister = (arrival: NewArrivalRecord) => {
-    const blocked = allocationBlockedReason(arrival, isArrivalAllocated(arrival, dailyRegisterRecords).allocated);
-    if (blocked) {
-      alert(blocked);
-      setOnboardingFor(arrival);
-      return;
-    }
     if (!arrival.room) {
       alert(`Please assign a room number to ${arrival.name} first.`);
       setEditingRecord(arrival);
@@ -355,29 +373,9 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     const allocatedRoom = check.room!;
     const checkInDate = arrival.checkInDate || new Date().toISOString().slice(0, 10);
 
-    addDailyRegisterRecord({
-      hotel: allocatedRoom.hotel,
-      roomNo: allocatedRoom.roomNo,
-      floor: allocatedRoom.floor || undefined,
-      registerDate: checkInDate,
-      dailyOccupancy: { [checkInDate]: 'Occupied' },
-      portRef: arrival.portReference,
-      name: arrival.name,
-      checkInDate,
-      contactNo: arrival.contactNumber,
-      email: arrival.email,
-      aspenCard: arrival.aspenCard || '',
-      dob: arrival.dob,
-      nationality: arrival.country,
-      language: arrival.language,
-      singleBed: 1,
-      doubleBed: 0,
-      singleBunk: 0,
-      doubleBunk: 0,
-      cot: 0,
-      occupied: 'Yes',
-      isVoid: 'No',
-      availableToBook: 'No'
+    checkIntoRegister({
+      hotel: allocatedRoom.hotel, roomNo: allocatedRoom.roomNo, floor: allocatedRoom.floor, portRef: arrival.portReference, name: arrival.name,
+      checkInDate, contactNo: arrival.contactNumber, email: arrival.email, aspenCard: arrival.aspenCard || '', dob: arrival.dob, nationality: arrival.country, language: arrival.language
     });
 
     // Store the canonical room number so the arrival, register and room list always line up.
@@ -580,22 +578,22 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
                         }`}>
                           {allocInfo.allocated
                             ? `Allocated (${allocInfo.roomNo || arrival.room})`
-                            : needsOnboarding(arrival, false) ? `Onboarding ${onboardingProgress(arrival.onboarding).done}/${onboardingProgress(arrival.onboarding).total}` : 'Ready for room'}
+                            : 'Awaiting room'}
                         </span>
                       </td>
                       <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                         <RowActions className="flex items-center justify-end gap-1.5">
-                          {!allocInfo.allocated && canEditArrival(arrival) && needsOnboarding(arrival, false) && (
+                          {isDraftArrival(arrival) && (
                             <button
-                              onClick={() => setOnboardingFor(arrival)}
+                              onClick={() => openProfile(arrival)}
                               className="p-1 hover:bg-amber-50 text-amber-800 rounded-xs flex items-center gap-0.5 text-[11px] font-semibold cursor-pointer"
-                              title="Complete the onboarding checklist (required before a room can be allocated)"
+                              title="Draft: open the Service User profile to complete the onboarding checklist"
                             >
                               <ClipboardCheck className="w-3.5 h-3.5" />
-                              <span>Onboard</span>
+                              <span>Draft {onboardingProgress(arrival.onboarding).percent}%</span>
                             </button>
                           )}
-                          {!allocInfo.allocated && canEditArrival(arrival) && !needsOnboarding(arrival, false) && (
+                          {!allocInfo.allocated && canEditArrival(arrival) && (
                             <button
                               onClick={() => handleAssignToDailyRegister(arrival)}
                               className="p-1 hover:bg-emerald-50 text-emerald-700 rounded-xs flex items-center gap-0.5 text-[11px] font-semibold cursor-pointer"
@@ -620,6 +618,15 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
                               title="Edit Arrival"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canDeleteRecord() && (
+                            <button
+                              onClick={() => deleteNewArrivalRecord(arrival.id)}
+                              className="p-1 hover:bg-rose-50 text-rose-600 rounded-xs"
+                              title="Delete this arrival (mistakes and pending entries)"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </RowActions>
@@ -667,15 +674,6 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
           initialValues={editingRecord}
           onSubmit={handleEditSubmit}
           submitLabel="Save Changes"
-        />
-      )}
-
-      {onboardingFor && (
-        <ArrivalOnboardingModal
-          arrival={newArrivalsRecords.find(r => r.id === onboardingFor.id) || onboardingFor}
-          actorName={currentUserName}
-          onClose={() => setOnboardingFor(null)}
-          onSave={(o, finished) => handleOnboardingSave(onboardingFor, o, finished)}
         />
       )}
 

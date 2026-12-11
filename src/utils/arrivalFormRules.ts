@@ -185,3 +185,13 @@ export function arrivalFormErrors(data: ArrivalFormData, today: string, only?: F
 }
 
 export { digitsOnly };
+
+/** Extra rules when a new arrival is first registered: contact details and the room are mandatory (the room is chosen with the hotel). */
+export function arrivalCreateErrors(data: ArrivalFormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!String(data.contactNumber ?? '').trim()) out.contactNumber = 'Contact number is required.';
+  if (!String(data.email ?? '').trim()) out.email = 'Email is required.';
+  if (!String(data.hotel ?? '').trim()) out.hotel = 'Hotel is required.';
+  if (!String(data.room ?? '').trim()) out.room = 'Choose a room.';
+  return out;
+}
