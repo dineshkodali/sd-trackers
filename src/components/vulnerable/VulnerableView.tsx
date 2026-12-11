@@ -18,6 +18,7 @@ import { vulnerableTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const vulnerableExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Hotel / Site' },
@@ -670,7 +671,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
                           </td>
                         ))}
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                          <div className="flex items-center justify-end gap-1">
+                          <RowActions className="flex items-center justify-end gap-1">
                             <RecordExportButton record={v as any} />
                             <button
                               onClick={() => setViewRecord(v)}
@@ -718,7 +719,7 @@ export const VulnerableView: React.FC<VulnerableViewProps> = ({ isArchive = fals
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
-                          </div>
+                          </RowActions>
                         </td>
                       </tr>
                     );

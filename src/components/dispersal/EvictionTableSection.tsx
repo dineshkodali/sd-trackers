@@ -15,6 +15,7 @@ import { DynamicRecordViewModal } from '../common/DynamicRecordViewModal';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const evictionExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotel', label: 'Hotel / Site' },
@@ -455,7 +456,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
                       </span>
                     </td>
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <RowActions className="flex items-center justify-end gap-1.5">
                         <RecordExportButton record={evict as any} />
                         <button
                           onClick={() => setViewingRecord(evict)}
@@ -484,7 +485,7 @@ export const EvictionTableSection: React.FC<EvictionTableSectionProps> = ({
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

@@ -26,6 +26,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { sitesTableConfig } from '../../config/trackerTableConfigs';
 import { getUserDropdownOptions } from '../../utils/userSelectOptions';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const propertyExportColumnsBase: ExportColumnOption[] = [
   { id: 'pid', label: 'PID (Hotel Code)' },
@@ -924,7 +925,7 @@ export const PropertiesView: React.FC = () => {
 
                       {hasAdminAuthority && (
                         <td className="p-3 text-right sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                          <div className="flex items-center justify-end gap-1">
+                          <RowActions className="flex items-center justify-end gap-1">
                             <RecordExportButton record={prop as any} />
                             <button
                               onClick={() => setViewingProperty(prop)}
@@ -969,7 +970,7 @@ export const PropertiesView: React.FC = () => {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                          </div>
+                          </RowActions>
                         </td>
                       )}
                     </tr>

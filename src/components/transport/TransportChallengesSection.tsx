@@ -10,6 +10,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const challengesExportColumnsBase: ExportColumnOption[] = [
   { id: 'recordNo', label: '#' },
@@ -503,7 +504,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={item as any} />
                           <button
                             type="button"
@@ -537,7 +538,7 @@ export const TransportChallengesSection: React.FC<{ tabSwitcher?: React.ReactNod
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

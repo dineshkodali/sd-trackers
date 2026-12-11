@@ -18,6 +18,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { challengingTableConfig } from '../../config/trackerTableConfigs';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const challengingExportColumnsBase: ExportColumnOption[] = [
@@ -750,7 +751,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
                           </td>
                         ))}
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                          <div className="flex items-center justify-end gap-1">
+                          <RowActions className="flex items-center justify-end gap-1">
                             <RecordExportButton record={c as any} />
                             <button
                               onClick={() => setViewRecord(c)}
@@ -798,7 +799,7 @@ export const ChallengingView: React.FC<ChallengingViewProps> = ({ isArchive = fa
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
-                          </div>
+                          </RowActions>
                         </td>
                       </tr>
                     );

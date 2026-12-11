@@ -17,6 +17,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const mhExportColumns: ExportColumnOption[] = [
@@ -405,7 +406,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
                       })}
 
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={rec as any} />
                           <button
                             onClick={() => setViewingRecord(rec)}
@@ -434,7 +435,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
                               <Trash2 className="w-4 h-4" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

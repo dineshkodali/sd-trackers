@@ -18,6 +18,8 @@ import type { TableColumnConfig } from '../../types/tableSchema';
 import { OptionSelect } from '../common/OptionSelect';
 import { TrackerDetails } from '../common/TrackerDetails';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
+import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const PEEP_MOBILITY_DEFAULTS = ['Independent', 'Walking aid / stick', 'Wheelchair user', 'Limited mobility', 'Visual impairment', 'Hearing impairment'];
 
@@ -285,12 +287,20 @@ export const PEEPTrackerView: React.FC = () => {
               <tr key={x.plan.id} className={reviewStatusOf(x.plan.reviewDate, today) === 'overdue' ? 'bg-red-50/60' : 'hover:bg-[#f3f8fd] transition-colors'}>
                 {visibleColumns.map(col => <td key={String(col.key)} className={tdCls}>{cell(String(col.key), x)}</td>)}
                 <td className={actionsTdCls}>
-                  <div className="flex items-center justify-end gap-1.5">
+                  <RowActions className="flex items-center justify-end gap-1.5">
+                    <RecordExportButton moduleName="PEEP Tracker" record={{
+                      id: x.plan.id,
+                      portRef: x.d.su.externalReference || x.d.su.suReference || '',
+                      serviceUser: `${x.d.su.firstName} ${x.d.su.lastName}`.trim(),
+                      dateOfBirth: x.d.su.dateOfBirth || '',
+                      room: x.d.roomNo || '',
+                      ...x.plan
+                    }} />
                     <button type="button" title="View full plan" onClick={() => setDialog({ mode: 'view', suId: x.plan.suId })} className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors cursor-pointer"><Eye className="w-3.5 h-3.5" /></button>
                     {canEdit && <button type="button" title="Edit" onClick={() => setDialog({ mode: 'edit', suId: x.plan.suId })} className="p-1 hover:bg-[#f0fdfa] text-[#0d9488] rounded-xs transition-colors cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>}
                     {canEdit && <button type="button" title="Record a review" onClick={() => setDialog({ mode: 'review', suId: x.plan.suId })} className="p-1 hover:bg-[#f0fdfa] text-teal-700 rounded-xs transition-colors cursor-pointer"><ClipboardCheck className="w-3.5 h-3.5" /></button>}
                     {canEdit && <button type="button" title="Archive plan" onClick={() => confirmArchive(x.plan, `${x.d.su.firstName} ${x.d.su.lastName}`)} className="p-1 hover:bg-[#fdf3f4] text-[#a4262c] rounded-xs transition-colors cursor-pointer"><Archive className="w-3.5 h-3.5" /></button>}
-                  </div>
+                  </RowActions>
                 </td>
               </tr>
             ))}

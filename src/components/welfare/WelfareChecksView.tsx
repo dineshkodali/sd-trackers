@@ -25,6 +25,7 @@ import { WELFARE_CHECKS_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableSchemaEditorModal } from '../common/TableSchemaEditorModal';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const welfareExportColumns: ExportColumnOption[] = [
   { id: 'checkDatetime', label: 'Check Date & Time', defaultSelected: true },
@@ -1195,7 +1196,7 @@ export const WelfareChecksView: React.FC = () => {
                       ))}
                       <td className="py-2.5 px-3 whitespace-nowrap text-neutral-700">{checkLabelOf(rec)}</td>
                       <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={rec as any} />
                           <button
                             type="button"
@@ -1225,7 +1226,7 @@ export const WelfareChecksView: React.FC = () => {
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))

@@ -15,6 +15,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const DEFAULT_UNITS = ['kg', 'grams', 'litres', 'portions', 'trays'];
 
@@ -889,7 +890,7 @@ export const FoodWastageView: React.FC = () => {
 
                       {/* Actions */}
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={record as any} />
                           <button
                             type="button"
@@ -919,7 +920,7 @@ export const FoodWastageView: React.FC = () => {
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

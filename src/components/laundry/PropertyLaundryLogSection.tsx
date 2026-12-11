@@ -19,6 +19,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { PROPERTY_LAUNDRY_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const propertyLaundryExportColumnsBase: ExportColumnOption[] = [
   { id: 'site', label: 'Property / Hotel' },
@@ -977,7 +978,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
                       </td>
                     ))}
                     <td className="py-3 px-3 text-center sticky right-0 bg-white group-hover:bg-[#faf9f8] shadow-[-2px_0_4px_rgba(0,0,0,0.06)] z-10">
-                      <div className="flex items-center justify-center gap-1">
+                      <RowActions className="flex items-center justify-center gap-1">
                         <RecordExportButton record={log as any} />
                         <button
                           onClick={() => setViewRecord(log)}
@@ -1006,7 +1007,7 @@ export const PropertyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

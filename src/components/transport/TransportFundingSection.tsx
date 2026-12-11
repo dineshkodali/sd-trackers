@@ -17,6 +17,7 @@ import { availableCardsFor, formatMoney, isOysterMethod } from '../../utils/oyst
 import { ServiceUserPicker, ServiceUserNotice } from '../common/ServiceUserPicker';
 import { useServiceUserSelection } from '../../hooks/useServiceUserSelection';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 export const EXCEPTIONAL_CIRCUMSTANCE_OPTIONS = [
   'Serious medical condition or chronic illness',
@@ -639,7 +640,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={item as any} />
                           <button
                             type="button"
@@ -668,7 +669,7 @@ export const TransportFundingSection: React.FC<{ tabSwitcher?: React.ReactNode }
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

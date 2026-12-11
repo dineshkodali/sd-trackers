@@ -45,6 +45,7 @@ import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { ArchiveRequestsQueue } from './SUArchivePanel';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const suExportColumnsBase: ExportColumnOption[] = [
   { id: 'suReference', label: 'SU ID', defaultSelected: true },
@@ -842,7 +843,7 @@ export const ServiceUsersView: React.FC = () => {
                         </td>
                       ))}
                       <td className="py-2.5 px-3 text-right sticky right-0 bg-white group-hover:bg-[#fbfbfa] shadow-[-2px_0_4px_rgba(0,0,0,0.05)] z-10 select-none">
-                        <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+                        <RowActions className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
                           <RecordExportButton record={u as any} />
                           <button
                             type="button"
@@ -892,7 +893,7 @@ export const ServiceUsersView: React.FC = () => {
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
 

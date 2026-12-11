@@ -23,6 +23,7 @@ import { maintenanceTableConfig } from '../../config/trackerTableConfigs';
 import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const DRAFT_KEY_MAINTENANCE_CREATE = 'maintenance_tracker_create';
 const getDraftKeyMaintenanceEdit = (id: string) => `maintenance_tracker_edit_${id}`;
@@ -1196,7 +1197,7 @@ export const MaintenanceTrackerView: React.FC = () => {
 
                         {/* Row Actions */}
                         <td className="py-2.5 px-3 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                          <div className="flex items-center justify-end gap-1">
+                          <RowActions className="flex items-center justify-end gap-1">
                             {!isClosed && canEditRecord(item.site) && (
                               <button
                                 onClick={() => handleQuickClose(item)}
@@ -1236,7 +1237,7 @@ export const MaintenanceTrackerView: React.FC = () => {
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             )}
-                          </div>
+                          </RowActions>
                         </td>
                       </tr>
                     );

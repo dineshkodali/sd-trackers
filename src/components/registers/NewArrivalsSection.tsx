@@ -19,6 +19,7 @@ import { hasAnyDetail, type ArrivalProfileDetails } from '../../utils/arrivalPro
 import { sanitizeArrival, arrivalFormErrors } from '../../utils/arrivalFormRules';
 import { londonToday } from '../../utils/operationsRules';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
 import { allocationBlockedReason, isOnboardingComplete, needsOnboarding, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 
@@ -583,7 +584,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
                         </span>
                       </td>
                       <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <RowActions className="flex items-center justify-end gap-1.5">
                           {!allocInfo.allocated && canEditArrival(arrival) && needsOnboarding(arrival, false) && (
                             <button
                               onClick={() => setOnboardingFor(arrival)}
@@ -621,7 +622,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

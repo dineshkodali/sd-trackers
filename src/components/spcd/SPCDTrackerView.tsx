@@ -18,6 +18,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { spcdTableConfig } from '../../config/trackerTableConfigs';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const spcdExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Case Date' },
@@ -652,7 +653,7 @@ export const SPCDTrackerView: React.FC = () => {
 
                     {/* Actions */}
                     <td className="py-2.5 px-3 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                      <div className="flex items-center justify-end gap-1">
+                      <RowActions className="flex items-center justify-end gap-1">
                         {activeTab === 'current' && canEditRecord() && (
                           <button
                             onClick={() => {
@@ -708,7 +709,7 @@ export const SPCDTrackerView: React.FC = () => {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

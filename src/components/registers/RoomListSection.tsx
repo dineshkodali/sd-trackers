@@ -19,6 +19,7 @@ import {
 import { roomKey } from '../../utils/roomAllocation';
 import { dedupeRooms, roomPresence } from '../../utils/registerCounts';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 interface RoomListSectionProps {
   selectedSite: string;
@@ -371,7 +372,7 @@ export const RoomListSection: React.FC<RoomListSectionProps> = ({
                     <td className="p-2.5">{renderInterconnect(room)}</td>
                     <td className="p-2.5">{renderAvailability(room)}</td>
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <RowActions className="flex items-center justify-end gap-1.5">
                         {canConfigure && (
                           <button
                             onClick={() => { setConnectRoom(room); setConnectOpen(true); }}
@@ -408,7 +409,7 @@ export const RoomListSection: React.FC<RoomListSectionProps> = ({
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

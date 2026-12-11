@@ -18,6 +18,7 @@ import { DAILY_LAUNDRY_TABLE_COLUMNS } from '../../data/defaultTableSchemas';
 import { useSiteRooms } from '../../hooks/useSiteRooms';
 import { PropertyLaundryLogSection } from './PropertyLaundryLogSection';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const dailyLaundryExportColumnsBase: ExportColumnOption[] = [
   { id: 'date', label: 'Date' },
@@ -383,7 +384,7 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
                       })}
 
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                        <RowActions className="flex items-center justify-end gap-1">
                           <RecordExportButton record={rec as any} />
                           <button
                             onClick={() => setViewingRecord(rec)}
@@ -420,7 +421,7 @@ export const DailyLaundryLogSection: React.FC<{ tabSwitcher?: React.ReactNode }>
                               <Trash2 className="w-4 h-4" />
                             </button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

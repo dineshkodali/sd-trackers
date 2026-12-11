@@ -20,6 +20,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { FINANCE_CREDIT_CARD_TABLE_COLUMNS, FINANCE_STATUS_BADGE_CLASSES } from '../../data/defaultTableSchemas';
 import type { FinanceBill, FinanceVendor } from '../../types/finance';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const creditCardExportColumnsBase: ExportColumnOption[] = [
   { id: 'siteName', label: 'Property / Site' },
@@ -656,7 +657,7 @@ export const CreditCardBillsView: React.FC = () => {
                       className="py-2 px-3 text-right whitespace-nowrap sticky right-0 bg-white group-hover:bg-[#f9f9f8] shadow-[-2px_0_4px_rgba(0,0,0,0.06)] z-10"
                       onClick={e => e.stopPropagation()}
                     >
-                      <div className="flex items-center justify-end gap-1">
+                      <RowActions className="flex items-center justify-end gap-1">
                         {/* Inline Approval Module */}
                         <>
                             {bill.status === 'awaiting_approval' && (
@@ -745,7 +746,7 @@ export const CreditCardBillsView: React.FC = () => {
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

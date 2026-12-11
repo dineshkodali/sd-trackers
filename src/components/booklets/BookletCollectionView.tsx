@@ -18,6 +18,7 @@ import { TableColumnConfig } from '../../types/tableSchema';
 import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 
 const bookletExportColumnsBase: ExportColumnOption[] = [
   { id: 'hotelName', label: 'Hotel / Site' },
@@ -518,7 +519,7 @@ export const BookletCollectionView: React.FC = () => {
                       </td>
                     ))}
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <RowActions className="flex items-center justify-end gap-1.5">
                         <RecordExportButton record={record as any} />
                         <button
                           onClick={() => setViewingRecord(record)}
@@ -547,7 +548,7 @@ export const BookletCollectionView: React.FC = () => {
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))

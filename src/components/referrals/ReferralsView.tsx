@@ -18,6 +18,7 @@ import { useTableSchema } from '../../hooks/useTableSchema';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { TableColumnConfig } from '../../types/tableSchema';
 import { RecordExportButton } from '../common/RecordExportButton';
+import { RowActions } from '../common/RowActions';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 
 const referralExportColumnsBase: ExportColumnOption[] = [
@@ -724,7 +725,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
                           </td>
                         ))}
                         <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
-                          <div className="flex items-center justify-end gap-1">
+                          <RowActions className="flex items-center justify-end gap-1">
                             {/* View details */}
                             <RecordExportButton record={r as any} />
                             <button
@@ -781,7 +782,7 @@ export const ReferralsView: React.FC<ReferralsViewProps> = ({ isArchive = false 
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
-                          </div>
+                          </RowActions>
                         </td>
                       </tr>
                     );
