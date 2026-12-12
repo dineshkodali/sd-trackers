@@ -34,3 +34,16 @@ test('pages without resident links are not offered an individual report', () => 
   assert.equal(recordsHaveSuLink([{ id: 'x', suName: 'A B' }]), true);
   assert.equal(recordsHaveSuLink(undefined), false);
 });
+
+test('recordsConcerningSu: linked by name field, or named in meeting notes; other residents are left out', async () => {
+  const { recordsConcerningSu } = await import('../src/utils/suRecordMatch.ts');
+  const su = { id: 's1', firstName: 'Sam', lastName: 'Doe', suReference: 'P123' };
+  const rows = [
+    { id: 'a', visitingSuName: 'Sam Doe' },
+    { id: 'b', attendees: 'Staff, Sam Doe, Priya Rao' },
+    { id: 'c', visitingSuName: 'Sam Smith' },
+    { id: 'd', minutes: 'Sam asked about the kitchen' },
+    { id: 'e', portRef: 'P123' }
+  ];
+  assert.deepEqual(recordsConcerningSu(rows, su).map(r => r.id), ['a', 'b', 'e']);
+});

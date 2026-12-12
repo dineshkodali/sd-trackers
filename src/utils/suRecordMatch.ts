@@ -19,7 +19,7 @@ const ID_KEYS = ['suId', 'serviceUserId', 'residentId'];
 const ID_LIST_KEYS = ['suIds'];
 const REF_KEYS = ['portRef', 'portReference', 'suPortReference', 'suPortNassRef', 'portNumber', 'nassRef', 'externalReference', 'suReference', 'caseReference', 'portNassRef'];
 const REF_LIST_KEYS = ['portRefs'];
-const NAME_KEYS = ['suName', 'serviceUserName', 'residentName', 'guestName'];
+const NAME_KEYS = ['suName', 'serviceUserName', 'residentName', 'guestName', 'visitingSuName', 'visitingPersonName'];
 const NAME_LIST_KEYS = ['suNames'];
 
 const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -116,4 +116,21 @@ export function filterByDateRange(records: any[], from: string, to: string, pref
     if (!d) return false;
     return (!from || d >= from) && (!to || d <= to);
   });
+}
+
+/** Free-text fields in which a meeting, audit or action plan can name a resident. */
+const MENTION_KEYS = ['attendees', 'minutes', 'notes', 'decisions', 'actionsAgreed', 'reason', 'issue', 'actionRequired', 'meetingTitle'];
+
+/**
+ * Records that concern one resident: linked by id, Port reference or name, or (for meetings and the like) naming the
+ * resident in their notes. A single first name is too common to count as a mention, so the full name is needed.
+ */
+export function recordsConcerningSu(records: any[], su: SuLike): any[] {
+  const linked = new Set(recordsForSu(buildSuRecordIndex(records), su));
+  const full = suFullName(su);
+  const mentioned = full.includes(' ')
+    ? (records || []).filter(r => MENTION_KEYS.some(k => norm(r?.[k]).includes(full)))
+    : [];
+  mentioned.forEach(r => linked.add(r));
+  return (records || []).filter(r => linked.has(r));
 }

@@ -15,6 +15,7 @@ import {
   TrackerHeader, CustomizeTableButton, PrimaryButton, TablePanel, SortableTh, ActionsTh, actionsTdCls, EmptyRow, SkeletonRows,
   theadRowCls, tbodyCls, tdCls
 } from '../common/TrackerLayout';
+import { recordsConcerningSu, type SuLike } from '../../utils/suRecordMatch';
 import { formatUkDate } from '../../utils/suTrackerAccess';
 import { todayIso } from '../../utils/attendanceLogic';
 import {
@@ -64,17 +65,22 @@ interface Props {
   lockedSite?: string;
   /** Tab strip shown inside the header card. */
   tabs?: React.ReactNode;
+  /**
+   * Read-only view of the records about one Service User (used on their profile): no add, edit, delete, import or
+   * schema tools, and only the records that concern this person. Everything else stays on the Compliance page.
+   */
+  suOnly?: SuLike;
 }
 
-export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lockedSite, tabs }) => {
+export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lockedSite, tabs, suOnly }) => {
   const { sites, isSitePermitted, currentUserRole, defaultSiteFilter, requestConfirmation, canPageAction, canCreateRecord, canEditRecord, canDeleteRecord } = useApp();
   const preset = view?.preset;
   const baseColumns = useMemo(() => registerColumns(reg), [reg]);
   const { columns, visibleColumns, saveColumns, resetToDefault } = useTableSchema<any>(`siteRegister:${reg.key}`, baseColumns);
 
-  const mayCreate = canPageAction(reg.hostPage, 'create') && canCreateRecord();
-  const mayEdit = canPageAction(reg.hostPage, 'edit') && canEditRecord();
-  const mayDelete = canPageAction(reg.hostPage, 'delete') && canDeleteRecord();
+  const mayCreate = !suOnly && canPageAction(reg.hostPage, 'create') && canCreateRecord();
+  const mayEdit = !suOnly && canPageAction(reg.hostPage, 'edit') && canEditRecord();
+  const mayDelete = !suOnly && canPageAction(reg.hostPage, 'delete') && canDeleteRecord();
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,10 +115,12 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
   const statusKey = reg.key === 'crh_maintenance_defects' ? 'defectStatus' : reg.statusKey;
   const statusOptions = registerStatusOptions(reg);
 
+  const suRows = useMemo(() => new Set(suOnly ? recordsConcerningSu(rows, suOnly) : []), [rows, suOnly]);
+
   const scoped = useMemo(() => rows.filter(r => {
     if (preset && Object.entries(preset).some(([k, v]) => r[k] !== v)) return false;
     return isSitePermitted(r.site, 'all');
-  }), [rows, preset, isSitePermitted]);
+  }).filter(r => !suOnly || suRows.has(r)), [rows, preset, isSitePermitted, suOnly, suRows]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -218,7 +226,7 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
         tabs={tabs}
         actions={
           <>
-            {currentUserRole === 'Super Admin' && <CustomizeTableButton onClick={() => setIsSchemaOpen(true)} />}
+            {!suOnly && currentUserRole === 'Super Admin' && <CustomizeTableButton onClick={() => setIsSchemaOpen(true)} />}
             <TrackerExport<Row> moduleName={reg.title} filename={reg.key} title={title} allRows={scoped} filteredRows={filtered} dateOf={r => String(r[reg.dateKey] || '')} columns={exportCols} />
             {mayCreate && <PrimaryButton onClick={() => setDialog({ mode: 'create' })} label={`+ Add ${reg.noun}`} icon={<Plus className="w-3.5 h-3.5" />} />}
           </>
@@ -231,7 +239,7 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input value={search} onChange={e => { setSearch(e.target.value); resetPage(); }} placeholder={`Search ${reg.title}...`} className={`${filterInputCls} pl-7`} aria-label="Search" />
             </div>
-            {!lockedSite && <SiteFilterSelect value={siteFilter} onChange={v => { setSiteFilter(v); resetPage(); }} />}
+            {!lockedSite && !suOnly && <SiteFilterSelect value={siteFilter} onChange={v => { setSiteFilter(v); resetPage(); }} />}
             {statusKey && statusOptions.length > 0 && (
               <select className={filterInputCls} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); resetPage(); }} aria-label="Status">
                 <option value="all">All Statuses</option>{statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
@@ -255,7 +263,7 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
           <tbody className={tbodyCls}>
             {loading ? <SkeletonRows cols={visibleColumns.length + 1} /> : paged.length === 0 ? (
               <EmptyRow colSpan={visibleColumns.length + 1} icon={<Clipboard className="w-8 h-8" />}
-                title={scoped.length === 0 ? `No ${reg.title.toLowerCase()} recorded yet` : 'No records match your filters'}
+                title={scoped.length === 0 ? (suOnly ? `No ${reg.title.toLowerCase()} recorded for this Service User` : `No ${reg.title.toLowerCase()} recorded yet`) : 'No records match your filters'}
                 hint={scoped.length === 0 && mayCreate ? `Click '+ Add ${reg.noun}' to record the first one.` : undefined} />
             ) : paged.map(r => (
               <tr key={r.id} className={isOverdue(reg, r, today) ? 'bg-red-50/60' : 'hover:bg-[#f3f8fd] transition-colors'}>

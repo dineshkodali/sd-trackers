@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TabSwitcher } from '../common/TrackerLayout';
+import type { SuLike } from '../../utils/suRecordMatch';
 import { GenericRegisterView } from './GenericRegisterView';
 import { HOST_GROUPS, SITE_REGISTER_BY_KEY, type RegisterGroup } from '../../config/siteRegisters';
 
 /** One group of registers: a strip of its registers (e.g. the eight visit categories) above the selected register. */
-export const RegisterGroupPanel: React.FC<{ group: RegisterGroup; lockedSite?: string; groupTabs?: React.ReactNode }> = ({ group, lockedSite, groupTabs }) => {
+export const RegisterGroupPanel: React.FC<{ group: RegisterGroup; lockedSite?: string; groupTabs?: React.ReactNode; suOnly?: SuLike }> = ({ group, lockedSite, groupTabs, suOnly }) => {
   const { canPageAction } = useApp();
   const views = useMemo(() => group.views.filter(v => {
     const reg = SITE_REGISTER_BY_KEY[v.register];
@@ -25,6 +26,7 @@ export const RegisterGroupPanel: React.FC<{ group: RegisterGroup; lockedSite?: s
       register={reg}
       view={current}
       lockedSite={lockedSite}
+      suOnly={suOnly}
       tabs={<>{groupTabs}{strip}</>}
     />
   );

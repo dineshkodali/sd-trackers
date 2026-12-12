@@ -635,8 +635,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           {activeTab === 'onboarding' && <SUOnboardingTab onboarding={onboarding} />}
           {activeRegisterGroup && (
             <div className="space-y-3">
-              <p className="text-[11px] text-neutral-500">Showing {activeRegisterGroup.title.toLowerCase()} recorded for <strong>{currentSite?.name || 'this property'}</strong>, where {serviceUser.firstName} lives.</p>
-              <RegisterGroupPanel key={activeRegisterGroup.id} group={activeRegisterGroup} lockedSite={currentSite?.name || currentProperty?.propertyName} />
+              <p className="text-[11px] text-neutral-500">Records about {serviceUser.firstName} only (read-only). To add or change records, use the SD Compliance Tracker page.</p>
+              <RegisterGroupPanel key={activeRegisterGroup.id} group={activeRegisterGroup} suOnly={serviceUser} />
             </div>
           )}
           {activeTab === 'incidents' && <SUIncidentsTab rows={suRecords.incidents} />}
