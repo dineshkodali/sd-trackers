@@ -27,6 +27,8 @@ export interface OnboardingField {
   inArrivalForm?: boolean;
   /** Filled in automatically with the logged-in user and not editable. */
   lockedToUser?: boolean;
+  /** Shown read-only with the name on the Service User profile when the form is opened from it. */
+  lockedToProfile?: boolean;
 }
 
 export const YES = 'Yes';
@@ -49,7 +51,7 @@ export const ONBOARDING_FIELDS: OnboardingField[] = [
   { key: 'contactNumber', inArrivalForm: true, section: 'Personal', label: 'Contact number', kind: 'text', prefill: 'contactNumber' },
   { key: 'email', inArrivalForm: true, section: 'Personal', label: 'Email address', kind: 'text', prefill: 'email' },
   { key: 'dietaryNeeds', inArrivalForm: true, section: 'Personal', label: 'Dietary needs', kind: 'text', prefill: 'dietary', hint: 'Write "None" if there are none.' },
-  { key: 'suName', inArrivalForm: true, section: 'Sign-off', label: 'Service User name', kind: 'text', prefill: 'name' },
+  { key: 'suName', inArrivalForm: true, lockedToProfile: true, section: 'Sign-off', label: 'Service User name', kind: 'text', prefill: 'name' },
   { key: 'welfareOfficerName', section: 'Sign-off', label: 'Welfare officer', kind: 'text', lockedToUser: true, hint: 'The staff member recording this checklist (you).' },
 ];
 

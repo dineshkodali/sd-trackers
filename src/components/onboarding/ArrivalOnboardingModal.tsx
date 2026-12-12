@@ -41,7 +41,7 @@ export const ArrivalOnboardingModal: React.FC<Props> = ({ person, onboarding, ac
   const done = !!draft.completedAt;
 
   const save = async () => {
-    const res = saveOnboarding(draft, actorName, new Date().toISOString());
+    const res = saveOnboarding({ ...draft, values: { ...(draft.values || {}), ...(person.name ? { suName: person.name } : {}) } }, actorName, new Date().toISOString());
     setShowProblems(true);
     setSaving(true);
     try { await onSave(res.value, res.complete); } finally { setSaving(false); }
@@ -68,7 +68,7 @@ export const ArrivalOnboardingModal: React.FC<Props> = ({ person, onboarding, ac
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
-          <OnboardingFormFields fields={ONBOARDING_FIELDS} draft={draft} onChange={setDraft} actorName={actorName} gpPractices={gpPractices} welfareOfficers={welfareOfficers} showProblems={showProblems} />
+          <OnboardingFormFields fields={ONBOARDING_FIELDS} draft={draft} onChange={setDraft} actorName={actorName} profileName={person.name} gpPractices={gpPractices} welfareOfficers={welfareOfficers} showProblems={showProblems} />
         </div>
 
         <div className="px-5 py-3 border-t border-[#e2e8f0] flex items-center justify-between gap-2 bg-[#faf9f8]">

@@ -56,12 +56,14 @@ interface FieldsProps {
   /** No longer used: the welfare officer is the logged-in user. */
   welfareOfficers?: string[];
   showProblems: boolean;
+  /** The name on the Service User profile; the "Service User name" item is locked to it. */
+  profileName?: string;
   /** Show the "add your own item" section (title + text, or title + files). */
   allowCustom?: boolean;
 }
 
 /** The checklist items grouped by section: yes/no, choices, typed details and file uploads. Controlled by `draft`. */
-export const OnboardingFormFields: React.FC<FieldsProps> = ({ fields, draft, onChange, actorName, gpPractices, showProblems, allowCustom = true }) => {
+export const OnboardingFormFields: React.FC<FieldsProps> = ({ fields, draft, onChange, actorName, gpPractices, showProblems, profileName, allowCustom = true }) => {
   const setValue = (key: string, v: string) => onChange({ ...draft, values: { ...(draft.values || {}), [key]: v } });
   const setFiles = (key: string, f: OnboardingAttachment[]) => onChange({ ...draft, files: { ...(draft.files || {}), [key]: f } });
 
@@ -77,6 +79,11 @@ export const OnboardingFormFields: React.FC<FieldsProps> = ({ fields, draft, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actorName, fields]);
 
+  useEffect(() => {
+    if (profileName && fields.some(f => f.lockedToProfile) && draft.values?.suName !== profileName) setValue('suName', profileName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileName, fields]);
+
   const choices = (f: OnboardingField): string[] => {
     const base = f.dynamic === 'gpSurgery' ? gpPractices : (f.options || []);
     const current = String(draft.values?.[f.key] || '');
@@ -85,6 +92,7 @@ export const OnboardingFormFields: React.FC<FieldsProps> = ({ fields, draft, onC
 
   const renderInput = (f: OnboardingField) => {
     const v = String(draft.values?.[f.key] || '');
+    if (f.lockedToProfile && profileName) return <input className={inputCls} value={profileName} disabled readOnly aria-label={f.label} />;
     if (f.lockedToUser) return <input className={inputCls} value={actorName} disabled readOnly aria-label={f.label} />;
     if (f.kind === 'file') return <FileField files={draft.files?.[f.key] || []} disabled={false} actor={actorName} onChange={files => setFiles(f.key, files)} />;
     if (f.kind === 'yesno') {
