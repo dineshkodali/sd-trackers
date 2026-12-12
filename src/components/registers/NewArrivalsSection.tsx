@@ -340,9 +340,18 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
   const openProfile = async (arrival: NewArrivalRecord) => {
     const ref = (arrival.portReference || '').trim().toLowerCase();
     const res = await suPropertyService.getServiceUsers(undefined, { includeArchived: true });
-    const su = (res.data || []).find(u => [u.externalReference, u.suReference, u.caseReference].some(r => (r || '').trim().toLowerCase() === ref));
-    if (su) navigateToRecord('suUsers', su.id, arrival.portReference);
-    else alert(`No Service User profile was found for ${arrival.name} (${arrival.portReference}).`);
+    let su = (res.data || []).find(u => [u.externalReference, u.suReference, u.caseReference].some(r => (r || '').trim().toLowerCase() === ref));
+    if (!su) {
+      // The profile was never created (or failed at registration): create it now from the arrival, then open it.
+      const sync = await syncArrivalToServiceUser({
+        portReference: arrival.portReference, name: arrival.name, dob: arrival.dob, country: arrival.country, language: arrival.language,
+        contactNumber: arrival.contactNumber, email: arrival.email, hotel: arrival.hotel, room: arrival.room, checkInDate: arrival.checkInDate
+      }, sites as any);
+      su = sync.serviceUser;
+      if (!su) { alert(`A Service User profile could not be created for ${arrival.name}: ${sync.warnings.join(' ') || 'unknown error'}`); return; }
+      if (sync.warnings.length) alert(sync.warnings.join('\n'));
+    }
+    navigateToRecord('suUsers', su.id, arrival.portReference);
   };
 
   // Quick Action: Assign to Daily Register
