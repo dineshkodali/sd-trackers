@@ -5,13 +5,13 @@
  * ledger, so a reminder is never sent twice even though the scheduler checks every few minutes.
  *
  *  - MH complaint:      before the due date, to the person managing it
- *  - Dispersal:         07:00 London time on the dispersal date
+ *  - Dispersal:         09:00 London time on the dispersal date
  *  - SDC compliance:    one month before the expiry date
- *  - GP appointment:    the morning of the appointment (from 07:00 London time)
+ *  - GP appointment:    the morning of the appointment (from 09:00 London time)
  */
 import { addDaysIso } from '../src/utils/operationsRules.js';
 
-export const MORNING_TIME = '07:00';
+export const MORNING_TIME = '09:00';
 export const DEFAULT_MH_LEAD_DAYS = 14;
 
 export type ReminderKind = 'mh.complaint.due_soon' | 'dispersal.scheduled_today' | 'compliance.expiring_month' | 'gp.appointment_today';

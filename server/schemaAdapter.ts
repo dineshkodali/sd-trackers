@@ -807,6 +807,7 @@ export const FIELD_SPECS: Record<string, Array<[string, string, ColType]>> = {
     ['portReference', 'port_reference', 'text'],
     ['answers', 'answers', 'json'],
     ['documents', 'documents', 'json'],
+    ['customItems', 'custom_items', 'json'],
     ['status', 'status', 'text'],
     ['completedAt', 'completed_at', 'text'],
     ['completedBy', 'completed_by', 'text'],
@@ -1599,7 +1600,7 @@ export const TABLE_COLUMNS: Record<string, Set<string>> = {
     'id', 'su_id', 'gp_practice', 'pharmacy', 'nhs_number', 'notes', 'created_by', 'updated_by', 'created_at', 'updated_at'
   ]),
   su_onboarding: new Set([
-    'id', 'su_id', 'port_reference', 'answers', 'documents', 'status', 'completed_at', 'completed_by', 'created_by', 'updated_by', 'created_at', 'updated_at'
+    'id', 'su_id', 'port_reference', 'answers', 'documents', 'custom_items', 'status', 'completed_at', 'completed_by', 'created_by', 'updated_by', 'created_at', 'updated_at'
   ]),
   peep_plans: new Set([
     'id', 'su_id', 'mobility_type', 'risk_level', 'companion', 'emergency_alarm', 'assistance', 'evacuation_procedure',

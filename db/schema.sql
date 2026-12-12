@@ -6024,6 +6024,7 @@ CREATE TABLE IF NOT EXISTS public.su_onboarding (
   port_reference TEXT,
   answers JSONB NOT NULL DEFAULT '{}'::jsonb,
   documents JSONB NOT NULL DEFAULT '{}'::jsonb,
+  custom_items JSONB NOT NULL DEFAULT '[]'::jsonb,
   status TEXT NOT NULL DEFAULT 'Draft',
   completed_at TEXT,
   completed_by TEXT,
@@ -6034,6 +6035,8 @@ CREATE TABLE IF NOT EXISTS public.su_onboarding (
   CONSTRAINT su_onboarding_one_per_su UNIQUE (su_id),
   CONSTRAINT su_onboarding_status CHECK (status IN ('Draft', 'Onboarded'))
 );
+-- Extra items staff add to a checklist (title + text, or title + files). Added after the first release, so also added to existing tables.
+ALTER TABLE public.su_onboarding ADD COLUMN IF NOT EXISTS custom_items JSONB NOT NULL DEFAULT '[]'::jsonb;
 CREATE INDEX IF NOT EXISTS idx_su_onboarding_su ON public.su_onboarding(su_id);
 CREATE INDEX IF NOT EXISTS idx_su_onboarding_status ON public.su_onboarding(status);
 ALTER TABLE public.su_onboarding ENABLE ROW LEVEL SECURITY;

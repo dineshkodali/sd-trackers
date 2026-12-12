@@ -33,7 +33,7 @@ test('saving a 100% checklist stamps it and the person is onboarded', () => {
 
 test('a missing file, a "No" answer or a bad email keeps the person in draft and lists the problem', () => {
   const o = full();
-  delete (o.files as any).suSignature;
+  delete (o.files as any).occupancyAgreement;
   o.values.foodScheduleInformed = NO;
   o.values.email = 'nope';
   const res = saveOnboarding(o, 'Sam', '2026-12-11T09:00:00Z');
@@ -81,4 +81,27 @@ test('a stored row converts to the form state and back', () => {
   const o = onboardingFromRow({ answers: { email: 'a@b.co' }, documents: {}, completedAt: '2026-12-12', completedBy: 'Sam' })!;
   assert.equal(o.values!.email, 'a@b.co'); assert.equal(o.completedAt, '2026-12-12');
   assert.equal(onboardingFromRow(null), null);
+});
+
+test('the welfare officer is the person who saves it; signatures are no longer asked', () => {
+  const keys = ONBOARDING_FIELDS.map(f => f.key);
+  assert.ok(!keys.includes('suSignature') && !keys.includes('welfareOfficerSignature'));
+  const o: any = full();
+  delete o.values.welfareOfficerName;
+  const res = saveOnboarding(o, 'Sam Officer', '2026-12-12T09:00:00Z');
+  assert.equal(res.complete, true);
+  assert.equal(res.value.values!.welfareOfficerName, 'Sam Officer');
+});
+
+test('extra items: a title needs its text or file; blank items are dropped; they are kept when saved', () => {
+  const o: any = full();
+  o.custom = [{ id: 'c1', title: 'Allergy', kind: 'text', text: '' }];
+  const bad = saveOnboarding(o, 'Sam', '2026-12-12T09:00:00Z');
+  assert.equal(bad.complete, false);
+  assert.match(bad.problems[0], /Allergy/);
+  o.custom = [{ id: 'c1', title: 'Allergy', kind: 'text', text: 'Nuts' }, { id: 'c2', title: 'Proof of address', kind: 'file', files: file('poa') }, { id: 'c3', title: '', kind: 'text', text: '' }];
+  const ok = saveOnboarding(o, 'Sam', '2026-12-12T09:00:00Z');
+  assert.equal(ok.complete, true);
+  assert.deepEqual(ok.value.custom!.map(i => i.title), ['Allergy', 'Proof of address']);
+  assert.equal(onboardingFromRow({ customItems: ok.value.custom })!.custom!.length, 2);
 });

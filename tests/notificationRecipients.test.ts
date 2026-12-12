@@ -20,9 +20,9 @@ const assignments = [
 ];
 
 test('expiry, overdue, alert and digest events are mandatory for the property team; account notices are not', () => {
-  for (const code of ['compliance.expiring_month', 'compliance.expired', 'maintenance.overdue', 'mh.complaint.due_soon', 'challenging.critical', 'food.temp_breach', 'gp.dna_missed', 'dispersal.scheduled_today', 'ops.daily_digest', 'defect.overdue', 'order.not_received_overdue'])
+  for (const code of ['compliance.expiring_month', 'compliance.expired', 'maintenance.overdue', 'mh.complaint.due_soon', 'challenging.critical', 'food.temp_breach', 'gp.dna_missed', 'dispersal.scheduled_today', 'defect.overdue', 'order.not_received_overdue'])
     assert.equal(isMandatoryPropertyRule({ eventCode: code }), true, code);
-  for (const code of ['referral.created', 'user.role_changed', 'change_request.created'])
+  for (const code of ['referral.created', 'user.role_changed', 'change_request.created', 'ops.daily_digest'])
     assert.equal(isMandatoryPropertyRule({ eventCode: code }), false, code);
 });
 

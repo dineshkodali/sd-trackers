@@ -11,7 +11,11 @@ import type { OpsScope } from '../src/utils/operationsSelectors.js';
 import { londonNow, addDaysIso } from '../src/utils/operationsRules.js';
 import { SITE_REGISTER_BY_KEY, REGISTER_OVERDUE_EVENTS, isRegisterItemOverdue, registerDueDate, registerItemSummary } from '../src/config/siteRegisters.js';
 
-export const DIGEST_HOUR = '09:00';
+/** The General Managers' operations digest goes out twice a day, London time. */
+export const DIGEST_SLOTS = ['09:00', '17:00'] as const;
+export type DigestSlot = typeof DIGEST_SLOTS[number];
+/** How long after a slot a late tick (or a restart) may still send it; later than this the slot is skipped. */
+export const DIGEST_GRACE_MINUTES = 30;
 export const DIGEST_EVENT = 'ops.daily_digest';
 
 export interface DigestSource {
@@ -116,8 +120,13 @@ export function digestHtml(d: Digest, maxRowsPerSection = 60): string {
   ].join('');
 }
 
-/** True from 09:00 London time. */
-export const isDigestTime = (now: Date = new Date()) => londonNow(now).time >= DIGEST_HOUR;
+const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** The digest slot ('09:00' or '17:00') that is due right now in London time, or null. Due from the slot time until the grace period ends. */
+export function activeDigestSlot(now: Date = new Date()): DigestSlot | null {
+  const t = toMinutes(londonNow(now).time);
+  return DIGEST_SLOTS.find(s => t >= toMinutes(s) && t < toMinutes(s) + DIGEST_GRACE_MINUTES) || null;
+}
 
 
 /** Items from the site registers that are past their due date and not done. */

@@ -17,7 +17,7 @@ export interface OnboardingField {
   /** Fixed options for 'select'. */
   options?: string[];
   /** Options come from the app (GP practices, welfare officers) - see OnboardingChoices. */
-  dynamic?: 'gpSurgery' | 'welfareOfficer';
+  dynamic?: 'gpSurgery';
   /** Prefilled from what is already known about the person: 'aspenCard' | 'contactNumber' | 'email' | 'dietary' | 'name'. */
   prefill?: 'aspenCard' | 'contactNumber' | 'email' | 'dietary' | 'name';
   /** Not needed when another answer says so (GP surgery when no GP is wanted). */
@@ -25,6 +25,8 @@ export interface OnboardingField {
   section: string;
   /** Already asked in the New Arrival form itself, so the checklist there does not ask it again. */
   inArrivalForm?: boolean;
+  /** Filled in automatically with the logged-in user and not editable. */
+  lockedToUser?: boolean;
 }
 
 export const YES = 'Yes';
@@ -48,18 +50,20 @@ export const ONBOARDING_FIELDS: OnboardingField[] = [
   { key: 'email', inArrivalForm: true, section: 'Personal', label: 'Email address', kind: 'text', prefill: 'email' },
   { key: 'dietaryNeeds', inArrivalForm: true, section: 'Personal', label: 'Dietary needs', kind: 'text', prefill: 'dietary', hint: 'Write "None" if there are none.' },
   { key: 'suName', inArrivalForm: true, section: 'Sign-off', label: 'Service User name', kind: 'text', prefill: 'name' },
-  { key: 'suSignature', section: 'Sign-off', label: 'Service User signature', kind: 'file', hint: 'Upload a photo or scan of the signed form or signature.' },
-  { key: 'welfareOfficerName', section: 'Sign-off', label: 'Welfare officer name', kind: 'select', dynamic: 'welfareOfficer' },
-  { key: 'welfareOfficerSignature', section: 'Sign-off', label: 'Welfare officer signature', kind: 'file', hint: 'Upload a photo or scan of the signature.' }
+  { key: 'welfareOfficerName', section: 'Sign-off', label: 'Welfare officer', kind: 'text', lockedToUser: true, hint: 'The staff member recording this checklist (you).' },
 ];
 
 export interface OnboardingAttachment { id: string; name: string; size: number; type: string; dataUrl?: string; url?: string; uploadedBy: string; uploadedAt: string }
+
+export interface CustomOnboardingItem { id: string; title: string; kind: 'text' | 'file'; text?: string; files?: OnboardingAttachment[] }
 
 export interface ArrivalOnboarding {
   /** Answers by field key (text, Yes/No, chosen option). */
   values?: Record<string, string>;
   /** Uploaded proof by field key. */
   files?: Record<string, OnboardingAttachment[]>;
+  /** Extra items added by staff: a title with a text answer or uploaded files. Optional, but a titled item must have content. */
+  custom?: CustomOnboardingItem[];
   /** Older checklist format (tick boxes). Kept so records saved before the form change still read. */
   checklist?: Record<string, boolean>;
   /** Present only when the checklist was 100% complete when saved. */
@@ -69,7 +73,18 @@ export interface ArrivalOnboarding {
   updatedBy?: string;
 }
 
-export const emptyOnboarding = (): ArrivalOnboarding => ({ values: {}, files: {} });
+export const emptyOnboarding = (): ArrivalOnboarding => ({ values: {}, files: {}, custom: [] });
+
+export const newCustomItem = (kind: 'text' | 'file'): CustomOnboardingItem => ({ id: `cus-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title: '', kind, text: '', files: [] });
+
+/** A custom item that has a problem (it must have a title and its text or file), or null. Untouched blank items are ignored. */
+export function customItemProblem(i: CustomOnboardingItem): string | null {
+  const title = clean(i.title);
+  const has = i.kind === 'file' ? (i.files || []).length > 0 : !!clean(i.text);
+  if (!title && !has) return null;
+  if (!title) return 'Extra item: give it a title.';
+  return has ? null : `${title}: ${i.kind === 'file' ? 'upload the file' : 'enter the text'}, or remove the item.`;
+}
 
 const clean = (v: unknown) => String(v ?? '').trim();
 const PHONE_RE = /^\+?[0-9 ()\-]{6,25}$/;
@@ -82,7 +97,7 @@ export function isSkipped(f: OnboardingField, o?: Partial<ArrivalOnboarding> | n
 
 /** Why a field is not satisfied yet, or null. Yes/No items must be "Yes"; a "No" means the step is not done. */
 export function fieldProblem(f: OnboardingField, o?: Partial<ArrivalOnboarding> | null): string | null {
-  if (isSkipped(f, o)) return null;
+  if (isSkipped(f, o) || f.lockedToUser) return null;
   if (f.kind === 'file') return (o?.files?.[f.key] || []).length > 0 ? null : `${f.label}: upload the document.`;
   const v = clean(o?.values?.[f.key]);
   if (!v) return `${f.label}: required.`;
@@ -93,13 +108,13 @@ export function fieldProblem(f: OnboardingField, o?: Partial<ArrivalOnboarding> 
 }
 
 export function outstandingFields(o?: Partial<ArrivalOnboarding> | null): OnboardingField[] {
-  return ONBOARDING_FIELDS.filter(f => fieldProblem(f, o) !== null);
+  return ONBOARDING_FIELDS.filter(f => !f.lockedToUser && fieldProblem(f, o) !== null);
 }
 
 /** Done / total (items that do not apply are left out of both) and a whole-number percentage. */
 export function onboardingProgress(o?: Partial<ArrivalOnboarding> | null): { done: number; total: number; percent: number } {
   if (o?.completedAt) return { done: ONBOARDING_FIELDS.length, total: ONBOARDING_FIELDS.length, percent: 100 };
-  const applicable = ONBOARDING_FIELDS.filter(f => !isSkipped(f, o));
+  const applicable = ONBOARDING_FIELDS.filter(f => !isSkipped(f, o) && !f.lockedToUser);
   const done = applicable.filter(f => fieldProblem(f, o) === null).length;
   return { done, total: applicable.length, percent: applicable.length ? Math.floor((done / applicable.length) * 100) : 100 };
 }
@@ -119,8 +134,13 @@ export function isDraftArrival(arrival?: { onboarding?: Partial<ArrivalOnboardin
 
 /** Stamps the checklist when (and only when) it is 100% complete. Anything else is saved as progress. */
 export function saveOnboarding(draft: ArrivalOnboarding, by: string, nowIso: string): { value: ArrivalOnboarding; complete: boolean; problems: string[] } {
-  const base: ArrivalOnboarding = { ...draft, updatedAt: nowIso, updatedBy: by };
-  const problems = ONBOARDING_FIELDS.map(f => fieldProblem(f, draft)).filter((p): p is string => !!p);
+  const base: ArrivalOnboarding = { ...draft, values: { ...(draft.values || {}), welfareOfficerName: by }, custom: (draft.custom || []).filter(i => clean(i.title) || clean(i.text) || (i.files || []).length), updatedAt: nowIso, updatedBy: by };
+  // The welfare officer is always the person recording the checklist
+  const withOfficer: ArrivalOnboarding = { ...draft, values: { ...(draft.values || {}), welfareOfficerName: by } };
+  const problems = [
+    ...ONBOARDING_FIELDS.map(f => fieldProblem(f, withOfficer)),
+    ...(draft.custom || []).map(customItemProblem)
+  ].filter((p): p is string => !!p);
   if (problems.length) {
     delete base.completedAt; delete base.completedBy;
     return { value: base, complete: false, problems };
@@ -160,7 +180,7 @@ export function mergeArrivalFormIntoOnboarding(
 }
 
 /** A stored checklist row (su_onboarding) as the form state. */
-export function onboardingFromRow(row?: { answers?: Record<string, string>; documents?: Record<string, any[]>; completedAt?: string; completedBy?: string; updatedBy?: string; updatedAt?: string } | null): ArrivalOnboarding | null {
+export function onboardingFromRow(row?: { answers?: Record<string, string>; documents?: Record<string, any[]>; customItems?: CustomOnboardingItem[]; completedAt?: string; completedBy?: string; updatedBy?: string; updatedAt?: string } | null): ArrivalOnboarding | null {
   if (!row) return null;
-  return { values: { ...(row.answers || {}) }, files: { ...(row.documents || {}) }, completedAt: row.completedAt || undefined, completedBy: row.completedBy || undefined, updatedBy: row.updatedBy, updatedAt: row.updatedAt };
+  return { values: { ...(row.answers || {}) }, files: { ...(row.documents || {}) }, custom: Array.isArray(row.customItems) ? row.customItems : [], completedAt: row.completedAt || undefined, completedBy: row.completedBy || undefined, updatedBy: row.updatedBy, updatedAt: row.updatedAt };
 }

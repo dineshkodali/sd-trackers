@@ -40,6 +40,22 @@ export const SUOnboardingTab: React.FC<{ onboarding?: ArrivalOnboarding | null }
           })}
         </ul>
       )}
+      {(o.custom || []).length > 0 && (
+        <div>
+          <h4 className="font-bold text-[#475569] uppercase mb-1.5">Extra items</h4>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {(o.custom || []).map(i => (
+              <li key={i.id} className="p-2 border border-[#e2e8f0] rounded-xs">
+                <span className="font-semibold text-[#1e293b]">{i.title}</span>
+                {i.kind === 'file'
+                  ? (i.files || []).map(a => <a key={a.id} href={a.dataUrl || a.url} target="_blank" rel="noreferrer" className="block text-[#0d9488] truncate hover:underline">{a.name}</a>)
+                  : <span className="block text-[#475569] whitespace-pre-wrap break-words">{i.text || '—'}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {o.values?.welfareOfficerName && <p className="text-[#64748b]">Recorded by welfare officer: <strong>{o.values.welfareOfficerName}</strong></p>}
     </div>
   );
 };

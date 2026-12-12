@@ -38,6 +38,7 @@ import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
 import { isOnboardingComplete, onboardingProgress, onboardingFromRow, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
+import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
 import { 
   SUOverviewTab, 
@@ -475,16 +476,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {(
-              <button
-                type="button"
-                onClick={() => setChecklistOpen(true)}
-                className={`px-3.5 py-1.5 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer border ${isDraft ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600' : 'bg-white text-[#0d9488] border-[#0d9488] hover:bg-teal-50'}`}
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" />
-                <span>{!hasChecklist ? 'Onboarding checklist' : isDraft ? `Onboarding checklist (${obProgress.percent}%)` : 'Onboarding checklist ✓'}</span>
-              </button>
-            )}
+            <OnboardingRing percent={hasChecklist ? obProgress.percent : 0} onClick={() => setChecklistOpen(true)} title={!hasChecklist ? 'Onboarding checklist: not started' : undefined} />
             {canCRUD && (
               <button
                 onClick={() => onEditSU(serviceUser)}

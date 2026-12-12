@@ -28,11 +28,11 @@ test('MH complaint: reminded inside the lead window, once open, with the respons
   assert.deepEqual(r[0].extraRecipients, ['pat@example.com']);
 });
 
-test('dispersal: only on the day, from 07:00, with the SU name', () => {
+test('dispersal: only on the day, from 09:00, with the SU name', () => {
   const rows = [{ id: 'd1', dispersalDate: '2026-12-07', suPortNassRef: 'P123', siteName: 'Brit' }, { id: 'd2', dispersalDate: '2026-12-08' }, { id: 'd3', dispersalDate: '2026-12-07', travelled: 'Yes' }];
   const name = (ref: string) => (ref === 'P123' ? 'Sam Doe' : '');
-  assert.equal(dispersalReminders(rows, '2026-12-07', '06:59', name).length, 0);
-  const r = dispersalReminders(rows, '2026-12-07', '07:00', name);
+  assert.equal(dispersalReminders(rows, '2026-12-07', '08:59', name).length, 0);
+  const r = dispersalReminders(rows, '2026-12-07', '09:00', name);
   assert.deepEqual(r.map(x => x.recordId), ['d1']);
   assert.equal(r[0].payload.suName, 'Sam Doe');
   assert.equal(r[0].payload.dispersalDate, '2026-12-07');
@@ -54,8 +54,8 @@ test('GP appointment: the morning of, skipping cancelled, with time and details'
     { id: 'g2', appointmentDate: '2026-12-07', status: 'Cancelled' },
     { id: 'g3', appointmentDate: '2026-12-08' }
   ];
-  assert.equal(gpAppointmentReminders(rows, '2026-12-07', '06:00').length, 0);
-  const r = gpAppointmentReminders(rows, '2026-12-07', '08:00');
+  assert.equal(gpAppointmentReminders(rows, '2026-12-07', '08:59').length, 0);
+  const r = gpAppointmentReminders(rows, '2026-12-07', '09:00');
   assert.deepEqual(r.map(x => x.recordId), ['g1']);
   assert.equal(r[0].payload.appointmentTime, '10:30');
   assert.equal(r[0].payload.appointmentDetails, 'High St Surgery');

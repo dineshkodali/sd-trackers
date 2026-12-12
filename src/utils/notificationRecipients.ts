@@ -25,9 +25,9 @@ export const ROLE_LABELS: Record<string, string> = {
   'Regional Manager': 'Regional Managers (all properties)'
 };
 
-/** Event codes that are expiries, overdue items, deadlines or alerts (and the daily digest of them). Security notices about accounts are not. */
-const MANDATORY_EVENT_RE = /(expir|overdue|due_soon|due_today|scheduled_today|appointment_today|urgent|critical|emergency|breach|missed|failed_to_travel|flagged|mental_health|not_received|daily_digest|alert)/i;
-const NOT_MANDATORY_RE = /^user\./i;
+/** Event codes that are expiries, overdue items, deadlines or alerts The General Managers' daily digest and account security notices are not. */
+const MANDATORY_EVENT_RE = /(expir|overdue|due_soon|due_today|scheduled_today|appointment_today|urgent|critical|emergency|breach|missed|failed_to_travel|flagged|mental_health|not_received|alert)/i;
+const NOT_MANDATORY_RE = /^(user\.|ops\.daily_digest)/i;
 
 export function isMandatoryPropertyRule(rule: { eventCode?: string; mandatoryProperty?: boolean } | undefined | null): boolean {
   if (!rule) return false;

@@ -2,9 +2,8 @@ import { getSupabaseAdmin } from './supabase.js';
 import { fromDatabaseRow } from './schemaAdapter.js';
 import { dispatchNotification } from './routes/smtp.js';
 import { londonNow } from '../src/utils/operationsRules.js';
-import { buildDigest, digestHtml, scopeFor, isDigestTime, overdueAlerts, DIGEST_EVENT, type DigestSource } from './dailyDigest.js';
+import { buildDigest, digestHtml, scopeFor, activeDigestSlot, overdueAlerts, DIGEST_EVENT, type DigestSource } from './dailyDigest.js';
 import { SITE_REGISTERS } from '../src/config/siteRegisters.js';
-import { MANDATORY_PROPERTY_ROLES } from '../src/utils/notificationRecipients.js';
 import {
   complianceReminders, dispersalReminders, gpAppointmentReminders, mhComplaintReminders,
   type Reminder
@@ -15,7 +14,13 @@ import {
  * GP appointments. Checks every few minutes; the `scheduled_notification_log` table makes each reminder one-shot.
  * Reminders go through dispatchNotification, so the admin's master switch and per-rule ON/OFF/recipients all apply.
  */
-const INTERVAL_MS = Math.max(60, Number(process.env.REMINDER_CHECK_INTERVAL_SECONDS) || 300) * 1000;
+// Checked every minute so the 09:00 and 17:00 digests go out on the minute; the work itself only runs inside its time window.
+const INTERVAL_MS = Math.max(30, Number(process.env.REMINDER_CHECK_INTERVAL_SECONDS) || 60) * 1000;
+/** Expiry, due-date and overdue notifications go out once a day, from 09:00 London time (a late start still catches up until 12:00). */
+export const REMINDER_START = '09:00';
+export const REMINDER_END = '12:00';
+export const inReminderWindow = (now: Date = new Date()) => { const t = londonNow(now).time; return t >= REMINDER_START && t < REMINDER_END; };
+const dailyDone = new Set<string>();
 const memorySent = new Set<string>();
 let running = false;
 let timer: NodeJS.Timeout | null = null;
@@ -72,8 +77,10 @@ async function recipientsFor(r: Reminder, assignments: any[]): Promise<string[]>
 
 export async function runReminderCycle(now: Date = new Date()): Promise<number> {
   const admin = getSupabaseAdmin();
-  if (!admin) return 0;
+  if (!admin || !inReminderWindow(now)) return 0;
   const { date: today, time } = londonNow(now);
+  const doneKey = `reminders|${today}`;
+  if (dailyDone.has(doneKey)) return 0;
 
   const [mh, dispersals, compliance, gp, serviceUsers, assignmentsRes] = await Promise.all([
     loadRows('mh_complaint_welfare_checks'),
@@ -99,10 +106,11 @@ export async function runReminderCycle(now: Date = new Date()): Promise<number> 
     ...complianceReminders(compliance, today),
     ...gpAppointmentReminders(gp, today, time)
   ];
-  if (all.length === 0) return 0;
+  if (all.length === 0) { dailyDone.add(doneKey); return 0; }
 
   const sent = await alreadySent(all.map(r => r.dedupeKey));
   let delivered = 0;
+  let failed = false;
   for (const r of all) {
     if (sent.has(r.dedupeKey)) continue;
     try {
@@ -124,32 +132,35 @@ export async function runReminderCycle(now: Date = new Date()): Promise<number> 
         if (!out.body?.skipped) delivered++;
       }
     } catch (err: any) {
+      failed = true;
       console.warn(`[Reminders] ${r.kind} for ${r.recordId} failed: ${err?.message || err}`);
     }
   }
+  if (!failed) dailyDone.add(doneKey);
   return delivered;
 }
 
 /**
- * 09:00 (London) digest to every active General Manager: overdue items and what falls due or expires soon, limited to the
- * properties they are assigned to (all properties when they have none). One email per manager per day, deduped in
- * scheduled_notification_log so restarts and the 5-minute tick never double-send.
+ * Operations digest for every active General Manager, at 09:00 and 17:00 (London time): overdue items and what falls due or
+ * expires soon, limited to the properties they are assigned to (all properties when they have none). One email per manager
+ * per slot, deduped in scheduled_notification_log so restarts and the one-minute tick never double-send.
  */
 export async function runDailyDigest(now: Date = new Date()): Promise<number> {
   const admin = getSupabaseAdmin();
-  if (!admin || !isDigestTime(now)) return 0;
+  const slot = activeDigestSlot(now);
+  if (!admin || !slot) return 0;
   const { date: today } = londonNow(now);
+  if (dailyDone.has(`digest|${today}|${slot}`)) return 0;
 
-  // Everyone on the property team (staff, area managers, General Managers) gets the digest for their own properties.
-  const people: Array<{ email: string; assignedSite: string }> = await admin.from('profiles').select('email, assigned_site').in('role', MANDATORY_PROPERTY_ROLES).eq('status', 'Active')
+  const people: Array<{ email: string; assignedSite: string }> = await admin.from('profiles').select('email, assigned_site').eq('role', 'General Manager').eq('status', 'Active')
     .then(r => (r.data || []).map((p: any) => ({ email: String(p.email || '').trim(), assignedSite: String(p.assigned_site || '') })).filter(p => p.email), () => [] as Array<{ email: string; assignedSite: string }>);
   const managers = people.map(p => p.email);
   if (managers.length === 0) return 0;
 
-  const keyFor = (email: string) => `${DIGEST_EVENT}|${today}|${email.toLowerCase()}`;
+  const keyFor = (email: string) => `${DIGEST_EVENT}|${today}|${slot}|${email.toLowerCase()}`;
   const sent = await alreadySent(managers.map(keyFor));
   const pending = managers.filter(m => !sent.has(keyFor(m)));
-  if (pending.length === 0) return 0;
+  if (pending.length === 0) { dailyDone.add(`digest|${today}|${slot}`); return 0; }
 
   const [sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, assignments] = await Promise.all([
     loadRows('sites'), loadRows('maintenance_records'), loadRows('compliance_records'), loadRows('escalations'),
@@ -160,6 +171,7 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
   const src: DigestSource = { sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers };
 
   let delivered = 0;
+  let failed = false;
   for (const email of pending) {
     try {
       const mine = (assignments as any[]).filter(a => String(a.user_email || '').trim().toLowerCase() === email.toLowerCase()).map(a => String(a.property_name || ''));
@@ -168,7 +180,7 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
       const digest = buildDigest(src, scopeFor(mine, sites), now);
       const out = await dispatchNotification({
         eventCode: DIGEST_EVENT,
-        payload: { date: today, overdueCount: digest.overdue.length, dueSoonCount: digest.dueSoon.length, upcomingCount: digest.upcoming.length },
+        payload: { date: `${today} ${slot === '09:00' ? 'morning' : 'evening'}`, overdueCount: digest.overdue.length, dueSoonCount: digest.dueSoon.length, upcomingCount: digest.upcoming.length },
         severity: 'Medium',
         targetRecipients: [email],
         onlyTargetRecipients: true,
@@ -184,9 +196,11 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
         if (!out.body?.skipped) delivered++;
       }
     } catch (err: any) {
+      failed = true;
       console.warn(`[Digest] ${email} failed: ${err?.message || err}`);
     }
   }
+  if (!failed) dailyDone.add(`digest|${today}|${slot}`);
   return delivered;
 }
 
@@ -197,7 +211,9 @@ export async function runDailyDigest(now: Date = new Date()): Promise<number> {
  */
 export async function runOverdueAlerts(now: Date = new Date()): Promise<number> {
   const admin = getSupabaseAdmin();
-  if (!admin) return 0;
+  if (!admin || !inReminderWindow(now)) return 0;
+  const doneKey = `overdue|${londonNow(now).date}`;
+  if (dailyDone.has(doneKey)) return 0;
   const [sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers, assignments] = await Promise.all([
     loadRows('sites'), loadRows('maintenance_records'), loadRows('compliance_records'), loadRows('escalations'),
     loadRows('dispersal_records'), loadRows('eviction_records'), loadRows('housekeeping_logs'), loadRows('daily_register_rooms'),
@@ -207,9 +223,10 @@ export async function runOverdueAlerts(now: Date = new Date()): Promise<number> 
   const alerts = overdueAlerts({ sites, maintenance, compliance, escalations, dispersals, evictions, housekeepingLogs, registerRooms, registers }, now)
     // Compliance already has its own expiry reminders and the "expired" rule; only the new overdue kinds go through here.
     .filter(a => a.kind !== 'compliance.expired');
-  if (alerts.length === 0) return 0;
+  if (alerts.length === 0) { dailyDone.add(doneKey); return 0; }
   const sent = await alreadySent(alerts.map(a => a.dedupeKey));
   let delivered = 0;
+  let failed = false;
   for (const a of alerts) {
     if (sent.has(a.dedupeKey)) continue;
     try {
@@ -224,9 +241,11 @@ export async function runOverdueAlerts(now: Date = new Date()): Promise<number> 
         if (!out.body?.skipped) delivered++;
       }
     } catch (err: any) {
+      failed = true;
       console.warn(`[Overdue] ${a.kind} for ${a.recordId} failed: ${err?.message || err}`);
     }
   }
+  if (!failed) dailyDone.add(doneKey);
   return delivered;
 }
 

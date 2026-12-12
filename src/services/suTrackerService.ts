@@ -21,7 +21,7 @@ export interface GpRegistration {
 /** The onboarding checklist stored for a Service User (table su_onboarding). */
 export interface SuOnboardingRow {
   id: string; suId: string; portReference?: string;
-  answers?: Record<string, string>; documents?: Record<string, any[]>;
+  answers?: Record<string, string>; documents?: Record<string, any[]>; customItems?: any[];
   status?: 'Draft' | 'Onboarded'; completedAt?: string; completedBy?: string;
   createdBy?: string; updatedBy?: string; createdAt?: string; updatedAt?: string;
 }
@@ -104,13 +104,13 @@ export const suTrackerService = {
   },
 
   /** Creates or updates the one checklist row of a Service User. `onboarding` is the form state; completed means 100% done. */
-  async saveOnboardingForSu(input: { suId: string; portReference?: string; onboarding: { values?: Record<string, string>; files?: Record<string, any[]>; completedAt?: string; completedBy?: string } }, user: string): Promise<Result<SuOnboardingRow>> {
+  async saveOnboardingForSu(input: { suId: string; portReference?: string; onboarding: { values?: Record<string, string>; files?: Record<string, any[]>; custom?: any[]; completedAt?: string; completedBy?: string } }, user: string): Promise<Result<SuOnboardingRow>> {
     if (!input.suId) return fail('Choose a Service User.');
     const existing = await this.getOnboardingForSu(input.suId);
     if (!existing.success) return fail(existing.error);
     const o = input.onboarding;
     const payload = {
-      suId: input.suId, portReference: input.portReference || '', answers: o.values || {}, documents: o.files || {},
+      suId: input.suId, portReference: input.portReference || '', answers: o.values || {}, documents: o.files || {}, customItems: o.custom || [],
       status: (o.completedAt ? 'Onboarded' : 'Draft') as 'Onboarded' | 'Draft',
       completedAt: o.completedAt || '', completedBy: o.completedBy || '', updatedBy: user
     };

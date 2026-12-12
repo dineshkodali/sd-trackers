@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDigest, digestHtml, scopeFor, isDigestTime } from '../server/dailyDigest.ts';
+import { buildDigest, digestHtml, scopeFor, activeDigestSlot } from '../server/dailyDigest.ts';
 
 const sites = [{ id: 's1', name: 'Alpha House' }, { id: 's2', name: 'Beta House' }];
 const empty = { sites, maintenance: [], compliance: [], escalations: [], dispersals: [], evictions: [], housekeepingLogs: [], registerRooms: [] };
@@ -23,7 +23,16 @@ test('digest html escapes values', () => {
   assert.match(html, /&lt;script&gt;/);
 });
 
-test('digest is due from 09:00 London time', () => {
-  assert.equal(isDigestTime(new Date('2026-12-11T08:59:00Z')), false);
-  assert.equal(isDigestTime(new Date('2026-12-11T09:00:00Z')), true);
+test('the digest goes out at 09:00 and 17:00 London time, within a 30 minute grace, and at no other time', () => {
+  assert.equal(activeDigestSlot(new Date('2026-12-11T08:59:00Z')), null);
+  assert.equal(activeDigestSlot(new Date('2026-12-11T09:00:00Z')), '09:00');
+  assert.equal(activeDigestSlot(new Date('2026-12-11T09:29:00Z')), '09:00');
+  assert.equal(activeDigestSlot(new Date('2026-12-11T09:30:00Z')), null);
+  assert.equal(activeDigestSlot(new Date('2026-12-11T16:59:00Z')), null);
+  assert.equal(activeDigestSlot(new Date('2026-12-11T17:00:00Z')), '17:00');
+  assert.equal(activeDigestSlot(new Date('2026-12-11T17:31:00Z')), null);
+  // British Summer Time: 09:00 London is 08:00 UTC
+  assert.equal(activeDigestSlot(new Date('2026-07-15T08:00:00Z')), '09:00');
+  assert.equal(activeDigestSlot(new Date('2026-07-15T16:00:00Z')), '17:00');
+  assert.equal(activeDigestSlot(new Date('2026-07-15T09:00:00Z')), null);
 });
