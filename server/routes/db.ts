@@ -2156,6 +2156,11 @@ router.delete('/:entity/:id', async (req: Request, res: Response) => {
     }
 
     const deleted = data?.length || 0;
+    if (deleted === 0) {
+      // Nothing removed: fine when the row is already gone, an error when it is still there.
+      const still = await client.from(writeTable).select('id').eq('id', id).limit(1);
+      if (!still.error && (still.data || []).length > 0) return res.status(409).json({ success: false, error: 'The record was not deleted.' });
+    }
     if (def.table === 'role_permissions') permissionCache = null;
     if (deleted > 0) {
       recordAuditTrailEntry(req, {

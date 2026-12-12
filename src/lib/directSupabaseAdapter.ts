@@ -573,8 +573,13 @@ export async function directDeleteEntityRecord(
       if (rpcError) return { success: false, error: rpcError.message };
       return { success: true };
     }
-    const { error, status } = await supabase.from(mapping.table).delete().eq('id', id);
+    const { data, error, status } = await supabase.from(mapping.table).delete().eq('id', id).select('id');
     if (error) return { success: false, error: error.message, status };
+    // A row-level-security policy can refuse a delete without an error (0 rows removed). Only report success when the row is gone.
+    if (!data || data.length === 0) {
+      const still = await supabase.from(mapping.table).select('id').eq('id', id).limit(1);
+      if (!still.error && (still.data || []).length > 0) return { success: false, error: 'The record was not deleted: the database refused the delete (permission).', status: 403 };
+    }
 
     await recordDirectAudit('DELETE', entity, { id }, audit, activeUser);
     return { success: true };
@@ -637,8 +642,13 @@ export async function directBulkDeleteEntityRecords(
       }
       return { success: true, deleted: ids.length };
     }
-    const { error, status } = await supabase.from(mapping.table).delete().in('id', ids);
+    const { data: removed, error, status } = await supabase.from(mapping.table).delete().in('id', ids).select('id');
     if (error) return { success: false, error: error.message, status };
+    if ((removed || []).length < ids.length) {
+      const gone = new Set((removed || []).map((r: any) => r.id));
+      const left = await supabase.from(mapping.table).select('id').in('id', ids.filter(i => !gone.has(i)));
+      if (!left.error && (left.data || []).length > 0) return { success: false, error: `${left.data!.length} record(s) were not deleted: the database refused the delete (permission).`, status: 403 };
+    }
 
     await recordDirectAudit('DELETE', entity, { count: ids.length, ids }, audit, activeUser);
     return { success: true, deleted: ids.length };

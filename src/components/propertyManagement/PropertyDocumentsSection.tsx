@@ -6,6 +6,7 @@ import { suPropertyDetailsService } from '../../services/suPropertyDetailsServic
 import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { useApp } from '../../context/AppContext';
 import { openStoredDocument, isShareableLink } from '../../utils/openStoredDocument';
+import { ensureDone } from '../../utils/writeFeedback';
 
 interface PropertyDocumentsSectionProps {
   propertyId: string;
@@ -34,8 +35,7 @@ export const PropertyDocumentsSection: React.FC<PropertyDocumentsSectionProps> =
         onConfirm: async () => {
           setDeletingId(docId);
           try {
-            await suPropertyDetailsService.deletePropertyDocument(docId);
-            onRefresh();
+            if (ensureDone(await suPropertyDetailsService.deletePropertyDocument(docId), 'Deleting the document')) onRefresh();
           } catch (err) {
             console.error('Failed to delete document:', err);
           } finally {
@@ -47,8 +47,7 @@ export const PropertyDocumentsSection: React.FC<PropertyDocumentsSectionProps> =
       // Fallback
       setDeletingId(docId);
       try {
-        await suPropertyDetailsService.deletePropertyDocument(docId);
-        onRefresh();
+        if (ensureDone(await suPropertyDetailsService.deletePropertyDocument(docId), 'Deleting the document')) onRefresh();
       } catch (err) {
         console.error('Failed to delete document:', err);
       } finally {

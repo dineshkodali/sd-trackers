@@ -48,6 +48,7 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { ArchiveRequestsQueue } from './SUArchivePanel';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
+import { ensureDone } from '../../utils/writeFeedback';
 
 const suExportColumnsBase: ExportColumnOption[] = [
   { id: 'suReference', label: 'SU ID', defaultSelected: true },
@@ -195,7 +196,7 @@ export const ServiceUsersView: React.FC = () => {
       onConfirm: async () => {
         for (const id of selectedIds) {
           const user = serviceUsers.find(u => u.id === id);
-          await suPropertyService.deleteServiceUser(id, user?.suReference, user ? `${user.firstName} ${user.lastName}` : undefined);
+          if (!ensureDone(await suPropertyService.deleteServiceUser(id, user?.suReference, user ? `${user.firstName} ${user.lastName}` : undefined), `Deleting ${user ? user.firstName + ' ' + user.lastName : 'the service user'}`)) break;
         }
         setSelectedIds([]);
         await loadMasterData();
@@ -226,7 +227,7 @@ export const ServiceUsersView: React.FC = () => {
       confirmLabel: 'Delete Service User',
       isDanger: true,
       onConfirm: async () => {
-        await suPropertyService.deleteServiceUser(u.id, u.suReference, `${u.firstName} ${u.lastName}`);
+        ensureDone(await suPropertyService.deleteServiceUser(u.id, u.suReference, `${u.firstName} ${u.lastName}`), `Deleting ${u.firstName} ${u.lastName}`);
         await loadMasterData();
       }
     });

@@ -9,6 +9,7 @@ import { HouseholdSection, AccommodationSection } from './ServiceUserPlacementHo
 import { ServiceUserFormHeader, SUTabType } from './ServiceUserFormHeader';
 import { ServiceUserFormFooter } from './ServiceUserFormFooter';
 import { pickActivePlacement, activePlacementBySu } from '../../utils/placementSelection';
+import { ensureDone } from '../../utils/writeFeedback';
 import { 
   SUSupportNeedsSection, 
   SUDocumentsUploadSection, 
@@ -430,8 +431,7 @@ export const ServiceUserFormModal: React.FC<ServiceUserFormModalProps> = ({
                 <SUDocumentsUploadSection
                   existingDocuments={existingDocuments}
                   onDeleteExistingDoc={async (id) => {
-                    await suPropertyDetailsService.deleteSUDocument(id);
-                    setExistingDocuments(prev => prev.filter(d => d.id !== id));
+                    if (ensureDone(await suPropertyDetailsService.deleteSUDocument(id), 'Deleting the document')) setExistingDocuments(prev => prev.filter(d => d.id !== id));
                   }}
                   newDocs={newDocs}
                   setNewDocs={setNewDocs}

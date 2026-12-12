@@ -43,6 +43,7 @@ import { RegisterGroupPanel } from '../siteRegisters/SiteRegistersPanel';
 import { HOST_GROUPS } from '../../config/siteRegisters';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
+import { ensureDone } from '../../utils/writeFeedback';
 import { 
   SUOverviewTab, 
   SUPersonalTab, 
@@ -292,8 +293,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
       isDanger: true,
       onConfirm: async () => {
         try {
-          await suPropertyDetailsService.deleteSUHouseholdMember(memberId);
-          loadProfileData(serviceUser.id);
+          if (ensureDone(await suPropertyDetailsService.deleteSUHouseholdMember(memberId), 'Deleting the household member')) loadProfileData(serviceUser.id);
         } catch (err) {
           console.error('Failed to delete household member:', err);
         }
@@ -308,8 +308,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
       isDanger: true,
       onConfirm: async () => {
         try {
-          await suPropertyDetailsService.deleteSUSupport(supportId);
-          loadProfileData(serviceUser.id);
+          if (ensureDone(await suPropertyDetailsService.deleteSUSupport(supportId), 'Deleting the support record')) loadProfileData(serviceUser.id);
         } catch (err) {
           console.error('Failed to delete support record:', err);
         }
@@ -617,13 +616,11 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                     message: 'Are you sure you want to delete this document? This action cannot be undone.',
                     isDanger: true,
                     onConfirm: async () => {
-                      await suPropertyDetailsService.deleteSUDocument(id);
-                      loadProfileData(serviceUser.id);
+                      if (ensureDone(await suPropertyDetailsService.deleteSUDocument(id), 'Deleting the document')) loadProfileData(serviceUser.id);
                     }
                   });
                 } else {
-                  await suPropertyDetailsService.deleteSUDocument(id);
-                  loadProfileData(serviceUser.id);
+                  if (ensureDone(await suPropertyDetailsService.deleteSUDocument(id), 'Deleting the document')) loadProfileData(serviceUser.id);
                 }
               }}
             />

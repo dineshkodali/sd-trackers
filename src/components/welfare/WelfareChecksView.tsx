@@ -1089,41 +1089,39 @@ export const WelfareChecksView: React.FC = () => {
                               </button>
                             )}
 
-                            <div className="inline-flex items-center justify-end gap-0.5 w-[76px] shrink-0">
-                              {latestRecord && (
-                                <div className="inline-flex items-center gap-0.5 pl-1.5 border-l border-neutral-200">
-                                  <RecordExportButton record={row as any} />
+                            {latestRecord && (
+                              <RowActions className="flex items-center justify-end gap-1">
+                                <RecordExportButton record={row as any} />
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenRowView(row)}
+                                  title="View Checks (Check 1 & Check 2)"
+                                  className="p-1 text-neutral-500 hover:text-[#0d9488] hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+                                {canEditRecord() && (
                                   <button
                                     type="button"
-                                    onClick={() => handleOpenRowView(row)}
-                                    title="View Checks (Check 1 & Check 2)"
-                                    className="p-1 text-neutral-500 hover:text-[#0d9488] hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
+                                    onClick={() => handleOpenRowEdit(row)}
+                                    title="Edit Checks"
+                                    className="p-1 text-neutral-500 hover:text-blue-600 hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
                                   >
-                                    <Eye className="w-3.5 h-3.5" />
+                                    <Edit3 className="w-3.5 h-3.5" />
                                   </button>
-                                  {canEditRecord() && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenRowEdit(row)}
-                                      title="Edit Checks"
-                                      className="p-1 text-neutral-500 hover:text-blue-600 hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                  {canDeleteRecord() && (
-                                    <button
-                                      type="button"
-                                      onClick={() => deleteWelfareCheck(latestRecord.id)}
-                                      title="Delete Check Record"
-                                      className="p-1 text-neutral-500 hover:text-red-600 hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                                )}
+                                {canDeleteRecord() && (
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteWelfareCheck(latestRecord.id)}
+                                    title="Delete Check Record"
+                                    className="p-1 text-neutral-500 hover:text-red-600 hover:bg-[#f0efeb] rounded transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </RowActions>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -32,6 +32,7 @@ import { BulkActionToolbar } from '../common/BulkActionToolbar';
 import { belongsToInactiveSite } from '../../config/recordLifecycle';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
+import { ensureDone } from '../../utils/writeFeedback';
 
 export const PropertyManagementView: React.FC = () => {
   const { sites, canAccessAllSites, isSitePermitted, assignedSite, allowedSites, inactiveSiteKeys, canManageProperties, canEditPropertyData, requestConfirmation } = useApp();
@@ -252,7 +253,7 @@ export const PropertyManagementView: React.FC = () => {
       onConfirm: async () => {
         for (const id of selectedIds) {
           const prop = properties.find(p => p.id === id);
-          await suPropertyService.deleteProperty(id, prop?.propertyReference, prop?.propertyName);
+          if (!ensureDone(await suPropertyService.deleteProperty(id, prop?.propertyReference, prop?.propertyName), `Deleting ${prop?.propertyName || 'the property'}`)) break;
         }
         setSelectedIds([]);
         await loadData();
