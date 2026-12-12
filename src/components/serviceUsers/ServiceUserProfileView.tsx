@@ -70,7 +70,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords,
-    updateNewArrivalRecord, users: appUsers, currentUserName
+    updateNewArrivalRecord, addNewArrivalRecord, users: appUsers, currentUserName
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
@@ -326,6 +326,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   })();
   // A Service User registered through New Arrivals is a Draft until the onboarding checklist is 100% complete.
   const isDraft = isDraftArrival(arrivalRecord);
+  const hasChecklist = !!arrivalRecord?.onboarding;
   const obProgress = onboardingProgress(arrivalRecord?.onboarding);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [gpPractices, setGpPractices] = useState<string[]>([]);
@@ -344,8 +345,18 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   }, [checklistOpen]);
   const welfareOfficers = Array.from(new Set((appUsers || []).filter(u => u.status === 'Active').map(u => u.name).filter(Boolean))).sort();
   const saveChecklist = async (onboarding: ArrivalOnboarding, complete: boolean) => {
-    if (!arrivalRecord) return;
-    updateNewArrivalRecord(arrivalRecord.id, { onboarding });
+    if (arrivalRecord) {
+      updateNewArrivalRecord(arrivalRecord.id, { onboarding });
+    } else {
+      // Not registered through New Arrivals: keep the checklist on an arrival record made from the profile details
+      addNewArrivalRecord({
+        portReference: serviceUser.externalReference || serviceUser.suReference || '',
+        name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(),
+        dob: serviceUser.dateOfBirth || '', country: serviceUser.nationality || '', language: '',
+        contactNumber: '', email: '', hotel: currentSite?.name || '', room: currentRoom?.roomNumber || '',
+        aspenCard: '', checkInDate: new Date().toISOString().slice(0, 10), status: 'Checked In', onboarding, attachments: []
+      } as any);
+    }
     setChecklistOpen(false);
     if (complete) alert(`${serviceUser.firstName} ${serviceUser.lastName} is now fully onboarded (checklist 100% complete).`);
   };
@@ -459,14 +470,14 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {arrivalRecord?.onboarding && (
+            {(
               <button
                 type="button"
                 onClick={() => setChecklistOpen(true)}
                 className={`px-3.5 py-1.5 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer border ${isDraft ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600' : 'bg-white text-[#0d9488] border-[#0d9488] hover:bg-teal-50'}`}
               >
                 <ClipboardCheck className="w-3.5 h-3.5" />
-                <span>{isDraft ? `Onboarding checklist (${obProgress.percent}%)` : 'Onboarding checklist'}</span>
+                <span>{!hasChecklist ? 'Onboarding checklist' : isDraft ? `Onboarding checklist (${obProgress.percent}%)` : 'Onboarding checklist ✓'}</span>
               </button>
             )}
             {canCRUD && (
@@ -762,14 +773,14 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
         </div>
       </div>
 
-      {checklistOpen && arrivalRecord && (
+      {checklistOpen && (
         <ArrivalOnboardingModal
           person={{
-            name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(), portReference: arrivalRecord.portReference,
-            hotel: arrivalRecord.hotel, room: currentRoom?.roomNumber || arrivalRecord.room,
-            aspenCard: arrivalRecord.aspenCard, contactNumber: arrivalRecord.contactNumber, email: arrivalRecord.email
+            name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(), portReference: arrivalRecord?.portReference || serviceUser.externalReference || serviceUser.suReference,
+            hotel: arrivalRecord?.hotel || currentSite?.name, room: currentRoom?.roomNumber || arrivalRecord?.room,
+            aspenCard: arrivalRecord?.aspenCard, contactNumber: arrivalRecord?.contactNumber, email: arrivalRecord?.email
           }}
-          onboarding={arrivalRecord.onboarding}
+          onboarding={arrivalRecord?.onboarding}
           actorName={currentUserName}
           gpPractices={gpPractices}
           welfareOfficers={welfareOfficers}
