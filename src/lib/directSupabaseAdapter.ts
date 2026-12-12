@@ -117,6 +117,8 @@ export const ENTITY_TABLE_MAP: Record<string, EntityMapping> = {
   property_facilities: { table: 'property_facilities' },
   propertyAssets: { table: 'property_assets' },
   property_assets: { table: 'property_assets' },
+  suOnboarding: { table: 'su_onboarding' },
+  su_onboarding: { table: 'su_onboarding' },
   gpRegistrations: { table: 'gp_registrations' },
   gp_registrations: { table: 'gp_registrations' },
   peepPlans: { table: 'peep_plans' },

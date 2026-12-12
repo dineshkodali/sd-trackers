@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ONBOARDING_FIELDS, YES, NO, isOnboardingComplete, isDraftArrival, saveOnboarding, onboardingProgress, onboardingPrefill, fieldProblem } from '../src/utils/arrivalOnboarding.ts';
+import { checklistOnlyFields, mergeArrivalFormIntoOnboarding, onboardingFromRow, ONBOARDING_FIELDS, YES, NO, isOnboardingComplete, isDraftArrival, saveOnboarding, onboardingProgress, onboardingPrefill, fieldProblem } from '../src/utils/arrivalOnboarding.ts';
 
 const file = (n: string) => [{ id: n, name: n + '.pdf', size: 1, type: 'application/pdf', dataUrl: 'data:', uploadedBy: 'x', uploadedAt: '2026-12-11' }];
 function full() {
@@ -64,4 +64,21 @@ test('records from before the checklist existed are not drafts; prefill never ov
   assert.equal(isDraftArrival(null), false);
   const v = onboardingPrefill({ email: 'a@b.co', name: 'Amina', contactNumber: '0700' }, { values: { email: 'typed@x.co' } });
   assert.equal(v.email, 'typed@x.co'); assert.equal(v.suName, 'Amina'); assert.equal(v.contactNumber, '0700');
+});
+
+test('the arrival form answers the overlapping checklist items, so the checklist there only asks the rest', () => {
+  const asked = checklistOnlyFields().map(f => f.key);
+  for (const k of ['aspenCard', 'contactNumber', 'email', 'dietaryNeeds', 'suName', 'gpRegistrationWanted', 'gpSurgery']) assert.ok(!asked.includes(k), k);
+  const rest = full();
+  const onlyChecklist = { values: Object.fromEntries(Object.entries(rest.values).filter(([k]) => asked.includes(k))), files: rest.files };
+  const merged = mergeArrivalFormIntoOnboarding({ name: 'Amina Khan', contactNumber: '07123 456789', email: 'a@b.co', aspenCard: 'ASP1', dietaryRequirements: 'Halal', gpRegistered: 'Yes', gpPractice: 'Dr A Surgery' }, onlyChecklist);
+  assert.equal(saveOnboarding(merged, 'Sam', '2026-12-12T09:00:00Z').complete, true);
+  const noGp = mergeArrivalFormIntoOnboarding({ name: 'A', contactNumber: '07123 456789', email: 'a@b.co', aspenCard: 'ASP1', dietaryRequirements: 'None', gpRegistered: 'Yes', gpPractice: '' }, onlyChecklist);
+  assert.equal(saveOnboarding(noGp, 'Sam', '2026-12-12T09:00:00Z').complete, false);
+});
+
+test('a stored row converts to the form state and back', () => {
+  const o = onboardingFromRow({ answers: { email: 'a@b.co' }, documents: {}, completedAt: '2026-12-12', completedBy: 'Sam' })!;
+  assert.equal(o.values!.email, 'a@b.co'); assert.equal(o.completedAt, '2026-12-12');
+  assert.equal(onboardingFromRow(null), null);
 });

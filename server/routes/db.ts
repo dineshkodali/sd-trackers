@@ -186,6 +186,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDef> = {
   property_contacts: { page: 'Property Contacts', table: 'property_contacts', alias: true },
 
   // GP registrations, PEEP plans, attendance and absence follow-ups (migration 020)
+  suOnboarding: { page: 'Service Users Master', table: 'su_onboarding', read: 'suEditor', write: 'suEditor', remove: 'suMaster' },
+  su_onboarding: { page: 'Service Users Master', table: 'su_onboarding', read: 'suEditor', write: 'suEditor', remove: 'suMaster', alias: true },
   gpRegistrations: { page: 'GP Registrations', table: 'gp_registrations' },
   gp_registrations: { page: 'GP Registrations', table: 'gp_registrations', alias: true },
   peepPlans: { page: 'PEEP Tracker', table: 'peep_plans' },
@@ -764,6 +766,7 @@ export const TABLE_PARENT_SCOPE: Record<string, { linkColumn: string; linkField:
   service_user_support: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
   service_user_documents: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
   gp_registrations: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
+  su_onboarding: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
   peep_plans: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
   peep_plan_history: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },
   su_attendance_records: { linkColumn: 'su_id', linkField: 'suId', parentTable: 'service_users' },

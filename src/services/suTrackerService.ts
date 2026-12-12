@@ -18,6 +18,13 @@ export interface GpRegistration {
   id: string; suId: string; gpPractice?: string; pharmacy?: string; nhsNumber?: string; notes?: string;
   createdBy?: string; updatedBy?: string; createdAt?: string; updatedAt?: string;
 }
+/** The onboarding checklist stored for a Service User (table su_onboarding). */
+export interface SuOnboardingRow {
+  id: string; suId: string; portReference?: string;
+  answers?: Record<string, string>; documents?: Record<string, any[]>;
+  status?: 'Draft' | 'Onboarded'; completedAt?: string; completedBy?: string;
+  createdBy?: string; updatedBy?: string; createdAt?: string; updatedAt?: string;
+}
 export const PEEP_RISK_LEVELS = ['Low', 'Medium', 'High'] as const;
 export const PEEP_COMPANIONS = ['SD Commercial staff and Security', 'Other authorised assistance'];
 export const PEEP_ALARMS = ['Existing alarm system', 'Pager device', 'Visual alarm system / device', 'Other system'];
@@ -85,6 +92,36 @@ export const suTrackerService = {
       };
     });
     return { success: true, data: rows };
+  },
+
+  /* ----------------------------------------------------------------------------------- Onboarding checklists */
+  listOnboarding: () => list<SuOnboardingRow>('suOnboarding', { order: 'updated_at.desc' }),
+
+  async getOnboardingForSu(suId: string): Promise<Result<SuOnboardingRow | null>> {
+    if (!suId) return { success: true, data: null };
+    const res = await list<SuOnboardingRow>('suOnboarding', { eq: { su_id: suId }, limit: 1 });
+    return res.success ? { success: true, data: res.data[0] || null } : fail(res.error);
+  },
+
+  /** Creates or updates the one checklist row of a Service User. `onboarding` is the form state; completed means 100% done. */
+  async saveOnboardingForSu(input: { suId: string; portReference?: string; onboarding: { values?: Record<string, string>; files?: Record<string, any[]>; completedAt?: string; completedBy?: string } }, user: string): Promise<Result<SuOnboardingRow>> {
+    if (!input.suId) return fail('Choose a Service User.');
+    const existing = await this.getOnboardingForSu(input.suId);
+    if (!existing.success) return fail(existing.error);
+    const o = input.onboarding;
+    const payload = {
+      suId: input.suId, portReference: input.portReference || '', answers: o.values || {}, documents: o.files || {},
+      status: (o.completedAt ? 'Onboarded' : 'Draft') as 'Onboarded' | 'Draft',
+      completedAt: o.completedAt || '', completedBy: o.completedBy || '', updatedBy: user
+    };
+    const audit = { module: 'Service Users Master', targetItem: input.suId, details: `${o.completedAt ? 'Completed' : 'Saved'} onboarding checklist` };
+    if (existing.data) {
+      const res = await apiService.updateEntityRecord<SuOnboardingRow>('suOnboarding', existing.data.id, payload, { ...audit, action: 'UPDATE' });
+      return res.success ? { success: true, data: { ...existing.data, ...payload, ...(res.record || {}) } } : fail(res.error);
+    }
+    const record: SuOnboardingRow = { id: newId('onb'), ...payload, createdBy: user, createdAt: nowIso(), updatedAt: nowIso() };
+    const res = await apiService.saveEntityRecord<SuOnboardingRow>('suOnboarding', record, { ...audit, action: 'CREATE' });
+    return res.success ? { success: true, data: { ...record, ...(res.record || {}) } } : fail(res.error);
   },
 
   /* ---------------------------------------------------------------------------------------- GP registrations */

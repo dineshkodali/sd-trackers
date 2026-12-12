@@ -20,7 +20,12 @@ import { sanitizeArrival, arrivalFormErrors, arrivalCreateErrors } from '../../u
 import { londonToday } from '../../utils/operationsRules';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
-import { isDraftArrival, onboardingProgress } from '../../utils/arrivalOnboarding';
+import {
+  isDraftArrival, isOnboardingComplete, onboardingProgress, checklistOnlyFields, mergeArrivalFormIntoOnboarding, saveOnboarding, emptyOnboarding,
+  type ArrivalOnboarding
+} from '../../utils/arrivalOnboarding';
+import { OnboardingFormFields } from '../onboarding/OnboardingFormFields';
+import { suTrackerService } from '../../services/suTrackerService';
 import { suPropertyService } from '../../services/suPropertyService';
 
 /** Form fields that belong to the Service User's profile, not to the arrival record. */
@@ -59,7 +64,8 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     sites,
     deleteNewArrivalRecord,
     canDeleteRecord,
-    navigateToRecord
+    navigateToRecord,
+    users: appUsers
   } = useApp();
 
   // One save at a time: a double click (or Enter twice) must not create two arrivals or two profile updates.
@@ -120,6 +126,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     let pending = 0;
     let allocated = 0;
     newArrivalsRecords.forEach(r => {
+      if (isOnboardingComplete(r) || r.status === 'Onboarded') return;
       if (isSitePermitted(r.hotel, selectedSite)) {
         if (isArrivalAllocated(r, dailyRegisterRecords).allocated) {
           allocated++;
@@ -133,6 +140,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
 
   const filteredArrivals = useMemo(() => {
     return newArrivalsRecords.filter(r => {
+      if (isOnboardingComplete(r) || r.status === 'Onboarded') return false;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q || 
         r.name?.toLowerCase().includes(q) ||
@@ -202,7 +210,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
 
   // Registering an arrival collects the contact details and the hotel + room together (all mandatory); the onboarding
   // checklist is then completed from the Service User profile, where the person stays a Draft until it is 100%.
-  const MANDATORY_ON_CREATE = ['contactNumber', 'email', 'hotel', 'room'];
+  const MANDATORY_ON_CREATE = ['contactNumber', 'email', 'hotel', 'room', 'aspenCard', 'dietaryRequirements', 'gpRegistered'];
   const createColumns = useMemo(() => formColumns.map(c => MANDATORY_ON_CREATE.includes(String(c.key)) ? { ...c, required: true } : c), [formColumns]);
   const editColumnsFor = (_a: NewArrivalRecord) => editColumns;
 
@@ -216,98 +224,104 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     }
   };
 
+  // The onboarding checklist is part of the form: its answers are kept here until the form is saved.
+  const [checklist, setChecklist] = useState<ArrivalOnboarding>(() => emptyOnboarding());
+  const [showChecklistProblems, setShowChecklistProblems] = useState(false);
+  const [gpPractices, setGpPractices] = useState<string[]>([]);
+  useEffect(() => {
+    if (!isCreateModalOpen) return;
+    setChecklist(emptyOnboarding());
+    setShowChecklistProblems(false);
+    suTrackerService.listGpRegistrations().then(res => {
+      if ((res as any).success === false) return;
+      setGpPractices(Array.from(new Set(((res as any).data || []).map((r: any) => String(r.gpPractice || '').trim()).filter(Boolean))).sort() as string[]);
+    }).catch(() => undefined);
+  }, [isCreateModalOpen]);
+  const welfareOfficers = useMemo(() => Array.from(new Set((appUsers || []).filter(u => u.status === 'Active').map(u => u.name).filter(Boolean))).sort(), [appUsers]);
+
+  /** Everything the checklist needs that is already typed in the form is merged in, so nothing is asked twice. */
+  const checklistFor = (form: Record<string, any>) => mergeArrivalFormIntoOnboarding(form as any, checklist);
+  const checklistProblem = (form: Record<string, any>): string | null => {
+    const res = saveOnboarding(checklistFor(form), currentUserName, new Date().toISOString());
+    if (res.complete) return null;
+    setShowChecklistProblems(true);
+    return `The onboarding checklist is not complete (${res.problems.length} item${res.problems.length === 1 ? '' : 's'} left):\n- ${res.problems.slice(0, 6).join('\n- ')}${res.problems.length > 6 ? '\n- ...' : ''}`;
+  };
+
+  const checklistSlot = (form: Record<string, any>) => {
+    const merged = checklistFor(form);
+    const p = onboardingProgress(merged);
+    return (
+      <div className="space-y-3 border-t-2 border-[#0d9488] pt-4">
+        <div>
+          <h4 className="text-xs font-bold text-[#0f766e] uppercase tracking-wider">Onboarding checklist (all mandatory)</h4>
+          <p className="text-[11px] text-[#605e5c] mt-0.5">Contact details, Aspen card, dietary needs and GP above are used here too, so they are not asked again. {p.done} of {p.total} items done ({p.percent}%).</p>
+          <div className="h-1.5 mt-1.5 bg-[#e2e8f0] rounded-full overflow-hidden"><div className="h-full bg-[#0d9488]" style={{ width: `${p.percent}%` }} /></div>
+        </div>
+        <OnboardingFormFields
+          fields={checklistOnlyFields()}
+          draft={checklist}
+          onChange={setChecklist}
+          actorName={currentUserName}
+          gpPractices={gpPractices}
+          welfareOfficers={welfareOfficers}
+          showProblems={showChecklistProblems}
+        />
+      </div>
+    );
+  };
+
   const createArrival = async (raw: Partial<NewArrivalRecord>) => {
     // Clean every value, then check the whole form once more (the form already showed field messages; this is the safety net).
     const data = sanitizeArrival(raw as any) as Partial<NewArrivalRecord>;
     const problems = { ...arrivalCreateErrors(data as any), ...arrivalFormErrors(data as any, londonToday()) };
-    if (Object.keys(problems).length) {
-      alert(`The arrival was not saved. Please correct:\n- ${Object.values(problems).join('\n- ')}`);
-      return;
-    }
-    const finalHotel = (data.hotel && data.hotel !== 'All Sites' && data.hotel !== 'all')
-      ? data.hotel
-      : defaultSite;
+    if (Object.keys(problems).length) throw new Error(`Please correct: ${Object.values(problems).join(' ')}`);
+    const checklistIssue = checklistProblem(data as any);
+    if (checklistIssue) throw new Error(checklistIssue);
 
-    if (!isSitePermitted(finalHotel)) {
-      alert('You are not permitted to add arrival records for this property.');
-      return;
-    }
+    const finalHotel = (data.hotel && data.hotel !== 'All Sites' && data.hotel !== 'all') ? data.hotel : defaultSite;
+    if (!isSitePermitted(finalHotel)) throw new Error('You are not permitted to add arrival records for this property.');
 
     const checkInDate = data.checkInDate || new Date().toISOString().slice(0, 10);
-    // The room is chosen now: check it is free and register the person in it, so the arrival is allocated straight away.
+    // The room is chosen now: check it is free before anything is saved.
     const roomCheck = evaluateRegisterAllocation({
       rooms: dailyRegisterRooms, records: dailyRegisterRecords, hotel: finalHotel, roomNo: String(data.room || '').trim(), portRef: data.portReference || ''
     });
-    if (!roomCheck.ok) {
-      alert(`The arrival was not saved: ${roomCheck.error}`);
-      return;
-    }
+    if (!roomCheck.ok) throw new Error(roomCheck.error);
     const allocatedRoom = roomCheck.room!;
 
-    addNewArrivalRecord({
-      portReference: data.portReference || '',
-      name: data.name || '',
-      dob: data.dob || '',
-      country: data.country || '',
-      language: data.language || '',
-      contactNumber: data.contactNumber || '',
-      hotel: allocatedRoom.hotel,
-      room: allocatedRoom.roomNo,
-      email: data.email || '',
-      aspenCard: data.aspenCard || '',
-      checkInDate,
-      status: 'Checked In',
-      // Draft until the checklist (opened from the Service User profile) is 100% complete
-      onboarding: { values: {}, files: {} },
-      attachments: []
-    } as any);
+    // One save: the Service User profile (with its room), the health / GP details and the completed checklist.
+    const sync = await syncArrivalToServiceUser({
+      portReference: data.portReference, name: data.name || '', dob: data.dob, country: data.country, language: data.language,
+      contactNumber: data.contactNumber, email: data.email, hotel: allocatedRoom.hotel, room: allocatedRoom.roomNo, checkInDate,
+      disabilityCategory: data.disabilityCategory, disabilityType: data.disabilityType
+    }, sites as any);
+    if (!sync.serviceUser) throw new Error(`The Service User could not be created: ${sync.warnings.join(' ') || 'unknown error'}`);
+    const su = sync.serviceUser;
+
+    const lines: string[] = [...sync.warnings];
+    const gpNo = data.gpRegistered === 'No';
+    const details: ArrivalProfileDetails = {
+      suComments: data.suComments, dietaryRequirements: data.dietaryRequirements,
+      gpRegistered: data.gpRegistered, gpPractice: gpNo ? '' : data.gpPractice, pharmacy: data.pharmacy, nhsNumber: data.nhsNumber,
+      disabilityCategory: data.disabilityCategory, disabilityType: data.disabilityType
+    };
+    if (hasAnyDetail(details)) {
+      const res = await applyArrivalProfileDetails(su.id, details, currentUserName);
+      if (!res.ok) lines.push(`The extra health details were NOT saved to the profile: ${res.error}`);
+    }
+
+    const stamped = saveOnboarding(checklistFor(data as any), currentUserName, new Date().toISOString());
+    const saved = await suTrackerService.saveOnboardingForSu({ suId: su.id, portReference: data.portReference || '', onboarding: stamped.value }, currentUserName);
+    if (!saved.success) throw new Error(`The Service User was created, but the checklist could not be saved: ${(saved as any).error}. Open their profile and complete the checklist there.`);
+
+    // Occupy the room in the Live Daily Register. The person is now a Service User, so no arrival-queue record is kept.
     checkIntoRegister({
       hotel: allocatedRoom.hotel, roomNo: allocatedRoom.roomNo, floor: allocatedRoom.floor, portRef: data.portReference || '', name: data.name || '',
       checkInDate, contactNo: data.contactNumber, email: data.email, aspenCard: data.aspenCard || '', dob: data.dob, nationality: data.country, language: data.language
     });
-    setIsCreateModalOpen(false);
-
-    // Also register the person in Service User Management and the Rooms module.
-    try {
-      const sync = await syncArrivalToServiceUser({
-        portReference: data.portReference,
-        name: data.name || '',
-        dob: data.dob,
-        country: data.country,
-        language: data.language,
-        contactNumber: data.contactNumber,
-        email: data.email,
-        hotel: allocatedRoom.hotel,
-        room: allocatedRoom.roomNo,
-        checkInDate,
-        disabilityCategory: data.disabilityCategory,
-        disabilityType: data.disabilityType
-      }, sites as any);
-      const gpNo = data.gpRegistered === 'No';
-      const details: ArrivalProfileDetails = {
-        suComments: data.suComments, dietaryRequirements: data.dietaryRequirements,
-        gpRegistered: data.gpRegistered, gpPractice: gpNo ? '' : data.gpPractice, pharmacy: data.pharmacy, nhsNumber: data.nhsNumber,
-        disabilityCategory: data.disabilityCategory, disabilityType: data.disabilityType
-      };
-      const lines: string[] = [...sync.warnings];
-      if (hasAnyDetail(details)) {
-        if (!sync.serviceUser) {
-          lines.push('The health, safeguarding and GP details were NOT saved to a profile because no Service User could be created or found. Add them from the Service User profile.');
-        } else {
-          const res = await applyArrivalProfileDetails(sync.serviceUser.id, details, currentUserName);
-          if (!res.ok) lines.push(`The arrival was saved, but the extra details were NOT saved to the Service User profile: ${res.error}`);
-          else {
-            if (res.saved.length) lines.push(`Saved to ${data.name}'s profile: ${res.saved.join(', ')}.`);
-            if (res.kept.length) lines.push(`Not changed because the profile already has a value (${res.kept.join('; ')}).`);
-          }
-        }
-      }
-      if (lines.length) alert(lines.join('\n'));
-      // Straight to the Service User profile, where the onboarding checklist opens
-      if (sync.serviceUser) navigateToRecord('suUsers', sync.serviceUser.id, data.portReference || '');
-    } catch (err: any) {
-      alert(`Arrival saved, but the Service User record could not be created: ${err?.message || 'unknown error'}`);
-    }
+    if (lines.length) alert(lines.join('\n'));
+    navigateToRecord('suUsers', su.id, data.portReference || '');
   };
 
   // Anyone who can see an arrival's property may edit it (arrival details are corrected by frontline staff).
@@ -661,8 +675,10 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       <DynamicRecordFormModal<NewArrivalRecord>
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title="Record New Arrival"
+        title="Record New Arrival and Onboard"
         columns={createColumns}
+        slotAfterFields={checklistSlot}
+        extraValidate={checklistProblem}
         initialValues={{
           hotel: defaultSite,
           portReference: '',
@@ -670,7 +686,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
           status: 'Arrived'
         }}
         onSubmit={handleCreateSubmit}
-        submitLabel="Save Arrival"
+        submitLabel="Save and Onboard"
       />
 
       {/* Dynamic Edit Modal */}

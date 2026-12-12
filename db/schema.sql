@@ -6014,3 +6014,35 @@ BEGIN
 END $$;
 
 NOTIFY pgrst, 'reload schema';
+
+-- ---------------------------------------------------------------------
+-- Service User onboarding checklist (same as db/migrations/045_su_onboarding.sql)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.su_onboarding (
+  id TEXT PRIMARY KEY,
+  su_id TEXT NOT NULL REFERENCES public.service_users(id) ON DELETE CASCADE,
+  port_reference TEXT,
+  answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+  documents JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status TEXT NOT NULL DEFAULT 'Draft',
+  completed_at TEXT,
+  completed_by TEXT,
+  created_by TEXT,
+  updated_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT su_onboarding_one_per_su UNIQUE (su_id),
+  CONSTRAINT su_onboarding_status CHECK (status IN ('Draft', 'Onboarded'))
+);
+CREATE INDEX IF NOT EXISTS idx_su_onboarding_su ON public.su_onboarding(su_id);
+CREATE INDEX IF NOT EXISTS idx_su_onboarding_status ON public.su_onboarding(status);
+ALTER TABLE public.su_onboarding ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Allow authenticated users su_onboarding' AND tablename = 'su_onboarding') THEN
+    CREATE POLICY "Allow authenticated users su_onboarding" ON public.su_onboarding FOR ALL TO authenticated USING (true) WITH CHECK (true);
+  END IF;
+END $$;
+
+NOTIFY pgrst, 'reload schema';

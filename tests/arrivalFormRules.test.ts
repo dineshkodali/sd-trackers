@@ -128,6 +128,6 @@ test('disability fills a blank profile, never replaces a recorded one, and None 
 
 import { arrivalCreateErrors } from '../src/utils/arrivalFormRules.ts';
 test('registering an arrival needs phone, email, hotel and room together', () => {
-  assert.deepEqual(Object.keys(arrivalCreateErrors({ name: 'A' })).sort(), ['contactNumber', 'email', 'hotel', 'room']);
-  assert.deepEqual(arrivalCreateErrors({ contactNumber: '07123 456789', email: 'a@b.co', hotel: 'Alpha', room: '12' }), {});
+  assert.deepEqual(Object.keys(arrivalCreateErrors({ name: 'A' })).sort(), ['aspenCard', 'contactNumber', 'dietaryRequirements', 'email', 'gpRegistered', 'hotel', 'room']);
+  assert.deepEqual(arrivalCreateErrors({ contactNumber: '07123 456789', email: 'a@b.co', hotel: 'Alpha', room: '12', aspenCard: 'ASP123', dietaryRequirements: 'None', gpRegistered: 'No' }), {});
 });

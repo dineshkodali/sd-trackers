@@ -23,6 +23,8 @@ export interface OnboardingField {
   /** Not needed when another answer says so (GP surgery when no GP is wanted). */
   skipWhen?: { key: string; equals: string };
   section: string;
+  /** Already asked in the New Arrival form itself, so the checklist there does not ask it again. */
+  inArrivalForm?: boolean;
 }
 
 export const YES = 'Yes';
@@ -31,21 +33,21 @@ export const NO = 'No';
 export const ONBOARDING_FIELDS: OnboardingField[] = [
   { key: 'occupancyAgreement', section: 'Agreements & induction', label: 'Occupancy agreement', kind: 'file', hint: 'Upload the signed occupancy agreement.' },
   { key: 'inductionPack', section: 'Agreements & induction', label: 'Induction pack given', kind: 'yesno' },
-  { key: 'aspenCard', section: 'Agreements & induction', label: 'Aspen card number', kind: 'text', prefill: 'aspenCard' },
+  { key: 'aspenCard', inArrivalForm: true, section: 'Agreements & induction', label: 'Aspen card number', kind: 'text', prefill: 'aspenCard' },
   { key: 'laundryScheduleInformed', section: 'Agreements & induction', label: 'Laundry schedule explained', kind: 'yesno' },
   { key: 'foodScheduleInformed', section: 'Agreements & induction', label: 'Food schedule explained', kind: 'yesno' },
   { key: 'welfareCheck', section: 'Health & safety', label: 'Welfare check carried out', kind: 'yesno' },
-  { key: 'gpRegistrationWanted', section: 'Health & safety', label: 'GP registration wanted', kind: 'select', options: [YES, NO] },
-  { key: 'gpSurgery', section: 'Health & safety', label: 'GP surgery', kind: 'select', dynamic: 'gpSurgery', skipWhen: { key: 'gpRegistrationWanted', equals: NO }, hint: 'Choose a known practice or type a new one.' },
+  { key: 'gpRegistrationWanted', inArrivalForm: true, section: 'Health & safety', label: 'GP registration wanted', kind: 'select', options: [YES, NO] },
+  { key: 'gpSurgery', inArrivalForm: true, section: 'Health & safety', label: 'GP surgery', kind: 'select', dynamic: 'gpSurgery', skipWhen: { key: 'gpRegistrationWanted', equals: NO }, hint: 'Choose a known practice or type a new one.' },
   { key: 'fireExitShown', section: 'Health & safety', label: 'Fire exit and assembly point shown', kind: 'yesno' },
   { key: 'peep', section: 'Health & safety', label: 'PEEP (personal emergency evacuation plan)', kind: 'select', options: ['Not required', 'Completed', 'Requested - to be completed'] },
   { key: 'legionellaTest', section: 'Room', label: 'Legionella compliance test in date for the room', kind: 'yesno' },
   { key: 'preArrivalRoomCheck', section: 'Room', label: 'Pre-arrival room check done', kind: 'yesno' },
   { key: 'clothing', section: 'Personal', label: 'Clothing', kind: 'select', options: ['Provided', 'Not needed', 'Requested'] },
-  { key: 'contactNumber', section: 'Personal', label: 'Contact number', kind: 'text', prefill: 'contactNumber' },
-  { key: 'email', section: 'Personal', label: 'Email address', kind: 'text', prefill: 'email' },
-  { key: 'dietaryNeeds', section: 'Personal', label: 'Dietary needs', kind: 'text', prefill: 'dietary', hint: 'Write "None" if there are none.' },
-  { key: 'suName', section: 'Sign-off', label: 'Service User name', kind: 'text', prefill: 'name' },
+  { key: 'contactNumber', inArrivalForm: true, section: 'Personal', label: 'Contact number', kind: 'text', prefill: 'contactNumber' },
+  { key: 'email', inArrivalForm: true, section: 'Personal', label: 'Email address', kind: 'text', prefill: 'email' },
+  { key: 'dietaryNeeds', inArrivalForm: true, section: 'Personal', label: 'Dietary needs', kind: 'text', prefill: 'dietary', hint: 'Write "None" if there are none.' },
+  { key: 'suName', inArrivalForm: true, section: 'Sign-off', label: 'Service User name', kind: 'text', prefill: 'name' },
   { key: 'suSignature', section: 'Sign-off', label: 'Service User signature', kind: 'file', hint: 'Upload a photo or scan of the signed form or signature.' },
   { key: 'welfareOfficerName', section: 'Sign-off', label: 'Welfare officer name', kind: 'select', dynamic: 'welfareOfficer' },
   { key: 'welfareOfficerSignature', section: 'Sign-off', label: 'Welfare officer signature', kind: 'file', hint: 'Upload a photo or scan of the signature.' }
@@ -133,4 +135,32 @@ export function onboardingPrefill(known: { aspenCard?: string; contactNumber?: s
     if (f.prefill && !clean(out[f.key]) && clean(known[f.prefill])) out[f.key] = clean(known[f.prefill]);
   }
   return out;
+}
+
+/** The checklist items that are asked on their own in the New Arrival form (the rest are already answered by the form fields). */
+export const checklistOnlyFields = (): OnboardingField[] => ONBOARDING_FIELDS.filter(f => !f.inArrivalForm);
+
+/**
+ * The checklist answers for a new arrival: what was typed in the arrival form (contact details, Aspen card, dietary needs,
+ * GP) plus the checklist-only answers. Nothing is asked twice; the stored checklist is always the full set.
+ */
+export function mergeArrivalFormIntoOnboarding(
+  form: { name?: string; contactNumber?: string; email?: string; aspenCard?: string; dietaryRequirements?: string; gpRegistered?: string; gpPractice?: string },
+  checklist: Partial<ArrivalOnboarding> | null | undefined
+): ArrivalOnboarding {
+  const values: Record<string, string> = { ...(checklist?.values || {}) };
+  values.suName = clean(form.name);
+  values.contactNumber = clean(form.contactNumber);
+  values.email = clean(form.email);
+  values.aspenCard = clean(form.aspenCard);
+  values.dietaryNeeds = clean(form.dietaryRequirements);
+  values.gpRegistrationWanted = clean(form.gpRegistered);
+  values.gpSurgery = clean(form.gpPractice);
+  return { ...(checklist || {}), values, files: { ...(checklist?.files || {}) } };
+}
+
+/** A stored checklist row (su_onboarding) as the form state. */
+export function onboardingFromRow(row?: { answers?: Record<string, string>; documents?: Record<string, any[]>; completedAt?: string; completedBy?: string; updatedBy?: string; updatedAt?: string } | null): ArrivalOnboarding | null {
+  if (!row) return null;
+  return { values: { ...(row.answers || {}) }, files: { ...(row.documents || {}) }, completedAt: row.completedAt || undefined, completedBy: row.completedBy || undefined, updatedBy: row.updatedBy, updatedAt: row.updatedAt };
 }

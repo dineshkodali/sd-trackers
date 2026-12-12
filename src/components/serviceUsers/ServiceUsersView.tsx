@@ -1,4 +1,5 @@
 import { isDraftArrival } from '../../utils/arrivalOnboarding';
+import { suTrackerService } from '../../services/suTrackerService';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigationIntent } from '../../hooks/useNavigationIntent';
 import { filterBySelectedExportIds, pickExportRecords } from '../../utils/exportSelection';
@@ -156,6 +157,15 @@ export const ServiceUsersView: React.FC = () => {
       setSelectedSUForProfile(res.data);
     }
   });
+  // Onboarding checklists: a Service User is a Draft until theirs is 100% complete
+  const [onboardingBySu, setOnboardingBySu] = useState<Map<string, any>>(new Map());
+  useEffect(() => {
+    suTrackerService.listOnboarding().then(res => {
+      if ((res as any).success === false) return;
+      setOnboardingBySu(new Map(((res as any).data || []).map((r: any) => [r.suId, r])));
+    }).catch(() => undefined);
+  }, [selectedSUForProfile]);
+  const draftIds = useMemo(() => new Set(Array.from(onboardingBySu.values()).filter(r => !r.completedAt).map(r => r.suId)), [onboardingBySu]);
   const [selectedSUForEdit, setSelectedSUForEdit] = useState<ServiceUserMaster | null>(null);
   const [selectedSUForMove, setSelectedSUForMove] = useState<ServiceUserMaster | null>(null);
 
@@ -738,7 +748,7 @@ export const ServiceUsersView: React.FC = () => {
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-[#242424] group-hover:text-[#0d9488] transition-colors">
                           {u.firstName} {u.lastName}
-                          {isDraftArrival((newArrivalsRecords || []).find(x => [u.externalReference, u.suReference].some(r => r && (x.portReference || '').trim().toLowerCase() === r.trim().toLowerCase()))) && (<span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-900 border border-amber-300 align-middle">DRAFT</span>)}
+                          {(draftIds.has(u.id) || (!onboardingBySu.has(u.id) && isDraftArrival((newArrivalsRecords || []).find(x => [u.externalReference, u.suReference].some(r => r && (x.portReference || '').trim().toLowerCase() === r.trim().toLowerCase()))))) && (<span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-xs bg-amber-100 text-amber-900 border border-amber-300 align-middle">DRAFT</span>)}
                         </div>
                         {u.externalReference && (
                           <span className="text-[10px] text-neutral-400 font-mono block">

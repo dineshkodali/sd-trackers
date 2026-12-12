@@ -802,6 +802,17 @@ export const FIELD_SPECS: Record<string, Array<[string, string, ColType]>> = {
     ['createdBy', 'created_by', 'text'],
     ['updatedBy', 'updated_by', 'text'],
   ],
+  su_onboarding: [
+    ['suId', 'su_id', 'text'],
+    ['portReference', 'port_reference', 'text'],
+    ['answers', 'answers', 'json'],
+    ['documents', 'documents', 'json'],
+    ['status', 'status', 'text'],
+    ['completedAt', 'completed_at', 'text'],
+    ['completedBy', 'completed_by', 'text'],
+    ['createdBy', 'created_by', 'text'],
+    ['updatedBy', 'updated_by', 'text'],
+  ],
   peep_plans: [
     ['suId', 'su_id', 'text'],
     ['mobilityType', 'mobility_type', 'text'],
@@ -1587,6 +1598,9 @@ export const TABLE_COLUMNS: Record<string, Set<string>> = {
   gp_registrations: new Set([
     'id', 'su_id', 'gp_practice', 'pharmacy', 'nhs_number', 'notes', 'created_by', 'updated_by', 'created_at', 'updated_at'
   ]),
+  su_onboarding: new Set([
+    'id', 'su_id', 'port_reference', 'answers', 'documents', 'status', 'completed_at', 'completed_by', 'created_by', 'updated_by', 'created_at', 'updated_at'
+  ]),
   peep_plans: new Set([
     'id', 'su_id', 'mobility_type', 'risk_level', 'companion', 'emergency_alarm', 'assistance', 'evacuation_procedure',
     'safe_exit_routes', 'developed_by', 'plan_date', 'review_date', 'last_reviewed_at', 'status', 'version',
@@ -1776,6 +1790,7 @@ export const ENTITY_MODULE_LABELS: Record<string, string> = {
   propertyContacts: 'Property Management', property_contacts: 'Property Management',
   placements: 'Placements',
   gpRegistrations: 'GP Registrations', gp_registrations: 'GP Registrations',
+  suOnboarding: 'Service Users Master', su_onboarding: 'Service Users Master',
   peepPlans: 'PEEP Tracker', peep_plans: 'PEEP Tracker', peepPlanHistory: 'PEEP Tracker', peep_plan_history: 'PEEP Tracker',
   suAttendance: 'SU Attendance', su_attendance_records: 'SU Attendance',
   absenceFollowups: 'SU Attendance', absence_followups: 'SU Attendance',

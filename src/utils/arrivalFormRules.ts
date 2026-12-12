@@ -193,5 +193,8 @@ export function arrivalCreateErrors(data: ArrivalFormData): Record<string, strin
   if (!String(data.email ?? '').trim()) out.email = 'Email is required.';
   if (!String(data.hotel ?? '').trim()) out.hotel = 'Hotel is required.';
   if (!String(data.room ?? '').trim()) out.room = 'Choose a room.';
+  if (!String(data.aspenCard ?? '').trim()) out.aspenCard = 'Aspen card is required.';
+  if (!String(data.dietaryRequirements ?? '').trim()) out.dietaryRequirements = 'Dietary needs are required (write "None" if there are none).';
+  if (!String(data.gpRegistered ?? '').trim()) out.gpRegistered = 'Say whether the person is registered with a GP.';
   return out;
 }

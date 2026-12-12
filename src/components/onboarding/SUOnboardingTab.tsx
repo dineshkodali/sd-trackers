@@ -1,15 +1,14 @@
 import React from 'react';
 import { IconClipboardCheck as ClipboardCheck, IconCircleCheck as Check, IconCircle as Circle } from '@tabler/icons-react';
-import type { NewArrivalRecord } from '../../types';
-import { ONBOARDING_FIELDS, fieldProblem, isOnboardingComplete, isSkipped, onboardingProgress } from '../../utils/arrivalOnboarding';
+import { ONBOARDING_FIELDS, fieldProblem, isSkipped, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 
 /** The onboarding checklist as saved, shown in the Service User profile (edit it with the "Onboarding checklist" button). */
-export const SUOnboardingTab: React.FC<{ arrival?: NewArrivalRecord | null }> = ({ arrival }) => {
-  const o = arrival?.onboarding;
-  if (!arrival || !o) {
-    return <p className="text-xs text-[#64748b] py-6 text-center">No onboarding checklist is on record for this Service User (they were not registered through New Arrivals).</p>;
+export const SUOnboardingTab: React.FC<{ onboarding?: ArrivalOnboarding | null }> = ({ onboarding }) => {
+  const o = onboarding;
+  if (!o) {
+    return <p className="text-xs text-[#64748b] py-6 text-center">No onboarding checklist is on record for this Service User (use the Onboarding checklist button at the top of the profile).</p>;
   }
-  const complete = isOnboardingComplete(arrival);
+  const complete = !!o.completedAt;
   const p = onboardingProgress(o);
   const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB') : '—');
   return (

@@ -96,6 +96,7 @@ export const KNOWN_TABLES = Array.from(
     'room_checks',
     'room_check_items',
     'gp_registrations',
+    'su_onboarding',
     'peep_plans',
     'peep_plan_history',
     'su_attendance_records',

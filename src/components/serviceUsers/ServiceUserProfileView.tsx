@@ -36,7 +36,7 @@ import { isChildByDob } from '../../utils/suEnhancementsLogic';
 import { MoveAccommodationModal } from './MoveAccommodationModal';
 import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
-import { isOnboardingComplete, isDraftArrival, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
+import { isOnboardingComplete, onboardingProgress, onboardingFromRow, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
 import { suTrackerService } from '../../services/suTrackerService';
 import { 
@@ -70,7 +70,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords,
-    updateNewArrivalRecord, addNewArrivalRecord, users: appUsers, currentUserName
+    updateNewArrivalRecord, users: appUsers, currentUserName
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
@@ -324,17 +324,27 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     const ref = (serviceUser.externalReference || serviceUser.suReference || '').trim().toLowerCase();
     return ref ? (newArrivalsRecords || []).find(a => (a.portReference || '').trim().toLowerCase() === ref) || null : null;
   })();
-  // A Service User registered through New Arrivals is a Draft until the onboarding checklist is 100% complete.
-  const isDraft = isDraftArrival(arrivalRecord);
-  const hasChecklist = !!arrivalRecord?.onboarding;
-  const obProgress = onboardingProgress(arrivalRecord?.onboarding);
+  // The checklist lives in su_onboarding (one row per Service User). Older arrivals that still carry it on the arrival record are read as a fallback.
+  const [onbRow, setOnbRow] = useState<any | null>(null);
+  const [onbLoaded, setOnbLoaded] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setOnbLoaded(false);
+    suTrackerService.getOnboardingForSu(serviceUser.id).then(res => { if (live) { setOnbRow((res as any).data || null); setOnbLoaded(true); } }).catch(() => live && setOnbLoaded(true));
+    return () => { live = false; };
+  }, [serviceUser.id]);
+  const onboarding: ArrivalOnboarding | null = onboardingFromRow(onbRow) || (arrivalRecord?.onboarding as ArrivalOnboarding | undefined) || null;
+  // A Service User is a Draft while a checklist exists and is not 100% complete.
+  const isDraft = !!onboarding && !onboarding.completedAt;
+  const obProgress = onboardingProgress(onboarding);
+  const hasChecklist = !!onboarding;
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [gpPractices, setGpPractices] = useState<string[]>([]);
   const autoOpened = React.useRef(false);
   // A freshly registered arrival opens straight onto its checklist (once).
   useEffect(() => {
-    if (isDraft && obProgress.done === 0 && !autoOpened.current && canCRUD) { autoOpened.current = true; setChecklistOpen(true); }
-  }, [isDraft, obProgress.done, canCRUD]);
+    if (onbLoaded && isDraft && obProgress.done === 0 && !autoOpened.current && canCRUD) { autoOpened.current = true; setChecklistOpen(true); }
+  }, [onbLoaded, isDraft, obProgress.done, canCRUD]);
   useEffect(() => {
     if (!checklistOpen || gpPractices.length) return;
     suTrackerService.listGpRegistrations().then(res => {
@@ -344,26 +354,21 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     }).catch(() => undefined);
   }, [checklistOpen]);
   const welfareOfficers = Array.from(new Set((appUsers || []).filter(u => u.status === 'Active').map(u => u.name).filter(Boolean))).sort();
-  const saveChecklist = async (onboarding: ArrivalOnboarding, complete: boolean) => {
-    if (arrivalRecord) {
-      updateNewArrivalRecord(arrivalRecord.id, { onboarding });
-    } else {
-      // Not registered through New Arrivals: keep the checklist on an arrival record made from the profile details
-      addNewArrivalRecord({
-        portReference: serviceUser.externalReference || serviceUser.suReference || '',
-        name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(),
-        dob: serviceUser.dateOfBirth || '', country: serviceUser.nationality || '', language: '',
-        contactNumber: '', email: '', hotel: currentSite?.name || '', room: currentRoom?.roomNumber || '',
-        aspenCard: '', checkInDate: new Date().toISOString().slice(0, 10), status: 'Checked In', onboarding, attachments: []
-      } as any);
-    }
+  const saveChecklist = async (next: ArrivalOnboarding, complete: boolean) => {
+    const res = await suTrackerService.saveOnboardingForSu({
+      suId: serviceUser.id, portReference: serviceUser.externalReference || serviceUser.suReference || '', onboarding: next
+    }, currentUserName);
+    if (!(res as any).success) { alert(`The checklist was not saved: ${(res as any).error}`); return; }
+    setOnbRow((res as any).data);
     setChecklistOpen(false);
+    // Once onboarded, the person leaves the New Arrivals list.
+    if (complete && arrivalRecord) updateNewArrivalRecord(arrivalRecord.id, { status: 'Onboarded', onboarding: next as any });
     if (complete) alert(`${serviceUser.firstName} ${serviceUser.lastName} is now fully onboarded (checklist 100% complete).`);
   };
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
-    ...(arrivalRecord?.onboarding ? [{ id: 'onboarding', label: `Onboarding${isOnboardingComplete(arrivalRecord) ? ' ✓' : ` (${obProgress.percent}%)`}` }] : []),
+    ...(onboarding ? [{ id: 'onboarding', label: `Onboarding${onboarding.completedAt ? ' ✓' : ` (${obProgress.percent}%)`}` }] : []),
     { id: 'personal', label: 'Personal & Contact' },
     { id: 'accommodation', label: 'Accommodation' },
     { id: 'household', label: `Household (${household.length})` },
@@ -434,7 +439,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                 <span className={`w-1.5 h-1.5 rounded-full ${serviceUser.status === 'Active' ? 'bg-emerald-500' : 'bg-neutral-400'}`}></span>
                 {serviceUser.status}
               </span>
-              {arrivalRecord?.onboarding && (
+              {onboarding && (
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${isDraft ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
                   {isDraft ? `DRAFT · onboarding ${obProgress.percent}%` : 'Onboarded'}
                 </span>
@@ -643,7 +648,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
             />
           )}
 
-          {activeTab === 'onboarding' && <SUOnboardingTab arrival={arrivalRecord} />}
+          {activeTab === 'onboarding' && <SUOnboardingTab onboarding={onboarding} />}
           {activeTab === 'incidents' && <SUIncidentsTab rows={suRecords.incidents} />}
           {activeTab === 'referrals' && <SUReferralsTab rows={suRecords.referrals} />}
           {activeTab === 'gp' && (
@@ -780,7 +785,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
             hotel: arrivalRecord?.hotel || currentSite?.name, room: currentRoom?.roomNumber || arrivalRecord?.room,
             aspenCard: arrivalRecord?.aspenCard, contactNumber: arrivalRecord?.contactNumber, email: arrivalRecord?.email
           }}
-          onboarding={arrivalRecord?.onboarding}
+          onboarding={onboarding}
           actorName={currentUserName}
           gpPractices={gpPractices}
           welfareOfficers={welfareOfficers}

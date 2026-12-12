@@ -30,6 +30,8 @@ interface DynamicRecordFormModalProps<T = any> {
   onServiceUserChange?: (su: { id: string; firstName: string; lastName: string } | null) => void;
   /** Extra content shown between the fields and the attachments (e.g. details fetched for the chosen resident). */
   slotAfterFields?: React.ReactNode | ((formData: Record<string, any>) => React.ReactNode);
+  /** Extra check on submit (for content in `slotAfterFields`): return a message to block the save, or null. */
+  extraValidate?: (formData: Record<string, any>) => string | null;
 }
 
 export function DynamicRecordFormModal<T = any>({
@@ -45,7 +47,8 @@ export function DynamicRecordFormModal<T = any>({
   submitLabel,
   contextData = {},
   onServiceUserChange,
-  slotAfterFields
+  slotAfterFields,
+  extraValidate
 }: DynamicRecordFormModalProps<T>) {
   const {
     assignedSite,
@@ -971,6 +974,8 @@ export function DynamicRecordFormModal<T = any>({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    const extraProblem = extraValidate ? extraValidate(formData) : null;
+    if (extraProblem) { setSubmitError(extraProblem); return; }
 
     setIsSubmitting(true);
     setSubmitError(null);
