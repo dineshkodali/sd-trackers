@@ -38,6 +38,9 @@ import { MasterDocumentModal } from '../common/MasterDocumentModal';
 import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
 import { isOnboardingComplete, onboardingProgress, onboardingFromRow, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
+import { SuProfileTabBar } from './SuProfileTabBar';
+import { RegisterGroupPanel } from '../siteRegisters/SiteRegistersPanel';
+import { HOST_GROUPS } from '../../config/siteRegisters';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
 import { 
@@ -58,6 +61,9 @@ interface ServiceUserProfileViewProps {
   onEditSU: (su: ServiceUserMaster) => void;
   onRefreshData: () => void;
 }
+
+/** The compliance tracker's record groups: Visits, Audits & Activities, Action Plans, Meeting Minutes. */
+const SU_REGISTER_GROUPS = HOST_GROUPS.compliance || [];
 
 export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   serviceUser,
@@ -387,8 +393,11 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     ...(isChildByDob(serviceUser.dateOfBirth) ? [{ id: 'education', label: 'Education' }] : []),
     { id: 'foodSurveys', label: `Food Surveys (${suFood.length})` },
     { id: 'roomChecks', label: `Room Checks (${suRooms.length})` },
+    // Compliance tracker records (visits, audits, action plans, meetings) for the property this person lives in
+    ...(canAccessPage('compliance') ? SU_REGISTER_GROUPS.map(g => ({ id: `reg:${g.id}`, label: g.title })) : []),
     { id: 'activity', label: 'Activity' }
   ];
+  const activeRegisterGroup = SU_REGISTER_GROUPS.find(g => `reg:${g.id}` === activeTab);
 
   const pg1 = usePagedRows(suWelfare);
   return (
@@ -531,21 +540,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1 px-4 border-b border-[#e5e5e5] bg-[#faf9f8] overflow-x-auto">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors border-b-2 cursor-pointer ${
-                activeTab === tab.id
-                  ? 'border-[#0d9488] text-[#0d9488] bg-white rounded-t-xs'
-                  : 'border-transparent text-neutral-500 hover:text-neutral-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SuProfileTabBar tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
         {/* Tab Content Body */}
         <div className="p-6">
@@ -641,6 +636,12 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           )}
 
           {activeTab === 'onboarding' && <SUOnboardingTab onboarding={onboarding} />}
+          {activeRegisterGroup && (
+            <div className="space-y-3">
+              <p className="text-[11px] text-neutral-500">Showing {activeRegisterGroup.title.toLowerCase()} recorded for <strong>{currentSite?.name || 'this property'}</strong>, where {serviceUser.firstName} lives.</p>
+              <RegisterGroupPanel key={activeRegisterGroup.id} group={activeRegisterGroup} lockedSite={currentSite?.name || currentProperty?.propertyName} />
+            </div>
+          )}
           {activeTab === 'incidents' && <SUIncidentsTab rows={suRecords.incidents} />}
           {activeTab === 'referrals' && <SUReferralsTab rows={suRecords.referrals} />}
           {activeTab === 'gp' && (
