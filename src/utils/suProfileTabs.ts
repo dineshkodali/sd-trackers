@@ -22,8 +22,6 @@ export const SU_TAB_PRIORITY: string[] = [
   'transport',
   'reports',
   'reg:visits',
-  'reg:audits',
-  'reg:actionPlans',
   'reg:meetings',
   'activity'
 ];

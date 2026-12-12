@@ -261,6 +261,17 @@ export const HOST_GROUPS: Record<string, RegisterGroup[]> = {
   ]
 };
 
+/**
+ * Service User profile tabs. Only the registers that are about a resident are listed there (the rest, such as contractor
+ * visits, audits and action plans, are about the property). They show a short read-only list; the full register stays on
+ * the SD-Compliance Tracker page.
+ */
+export interface SuProfileGroup { id: string; title: string; registers: string[] }
+export const SU_PROFILE_GROUPS: SuProfileGroup[] = [
+  { id: 'visits', title: 'Visits', registers: ['visit_nhs', 'visit_police', 'visit_ambulance', 'visit_social_worker', 'visit_occupational_therapist'] },
+  { id: 'meetings', title: 'Meeting Minutes', registers: ['meeting_mdt', 'meeting_residential'] }
+];
+
 /** Property profile tabs: the same registers, gathered by subject and limited to that property. */
 export const PROFILE_GROUPS: RegisterGroup[] = [
   { id: 'orders', title: 'Orders & Inventory', views: byKey('order_booker', 'order_milk', 'order_water', 'order_fruit_snacks', 'order_amazon', 'inventory_bedding', 'inventory_cutlery').map(view) },

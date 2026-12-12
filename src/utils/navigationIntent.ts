@@ -23,7 +23,8 @@ export const INTENT_FILTERS: Record<string, readonly string[]> = {
   // open: '1' = not Completed and not Closed (the tracker's own rule)
   maintenance: ['sla', 'priority', 'open'],
   // expiry: comma list of expired | due-30 | due-90, decided from the expiry date
-  compliance: ['expiry'],
+  // section / view: open a register group and sub-tab of the SD-Compliance Tracker (used by the Service User profile)
+  compliance: ['expiry', 'section', 'view'],
   // open: '1' = not Resolved; urgency: Critical | High | Medium | Low
   escalations: ['open', 'urgency'],
   // due: all | completed | pending | one_done | none_done | overdue (the page's own status chips); month: 'YYYY-MM'

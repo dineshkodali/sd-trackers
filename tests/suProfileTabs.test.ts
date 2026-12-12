@@ -23,5 +23,5 @@ test('only the most important tabs stay on the strip; the rest are in the More m
 });
 
 test('the compliance tracker groups are in the priority list', () => {
-  for (const id of ['reg:visits', 'reg:audits', 'reg:actionPlans', 'reg:meetings']) assert.ok(SU_TAB_PRIORITY.includes(id), id);
+  for (const id of ['reg:visits', 'reg:meetings']) assert.ok(SU_TAB_PRIORITY.includes(id), id);
 });

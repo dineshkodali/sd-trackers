@@ -70,9 +70,11 @@ interface Props {
    * schema tools, and only the records that concern this person. Everything else stays on the Compliance page.
    */
   suOnly?: SuLike;
+  /** Opens this record's details once the list has loaded (a link from another page). */
+  openRecordId?: string;
 }
 
-export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lockedSite, tabs, suOnly }) => {
+export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lockedSite, tabs, suOnly, openRecordId }) => {
   const { sites, isSitePermitted, currentUserRole, defaultSiteFilter, requestConfirmation, canPageAction, canCreateRecord, canEditRecord, canDeleteRecord } = useApp();
   const preset = view?.preset;
   const baseColumns = useMemo(() => registerColumns(reg), [reg]);
@@ -98,6 +100,7 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
   const [dialog, setDialog] = useState<{ mode: 'create' | 'edit' | 'view'; record?: Row } | null>(null);
   const [isSchemaOpen, setIsSchemaOpen] = useState(false);
   const today = todayIso();
+  const [opened, setOpened] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -111,6 +114,12 @@ export const GenericRegisterView: React.FC<Props> = ({ register: reg, view, lock
     setLoading(false);
   }, [reg.key, reg.title]);
   useEffect(() => { setPage(1); setStatusFilter('all'); setSortKey(reg.dateKey); load(); }, [load, reg.dateKey]);
+  useEffect(() => {
+    if (!openRecordId || loading || opened === openRecordId) return;
+    const hit = rows.find(r => r.id === openRecordId);
+    if (hit) setDialog({ mode: 'view', record: hit });
+    setOpened(openRecordId);
+  }, [openRecordId, loading, rows, opened]);
 
   const statusKey = reg.key === 'crh_maintenance_defects' ? 'defectStatus' : reg.statusKey;
   const statusOptions = registerStatusOptions(reg);

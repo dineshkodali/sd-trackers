@@ -47,3 +47,10 @@ test('recordsConcerningSu: linked by name field, or named in meeting notes; othe
   ];
   assert.deepEqual(recordsConcerningSu(rows, su).map(r => r.id), ['a', 'b', 'e']);
 });
+
+test('the Service User profile lists only resident-related registers', async () => {
+  const { SU_PROFILE_GROUPS, SITE_REGISTER_BY_KEY } = await import('../src/config/siteRegisters.ts');
+  const keys = SU_PROFILE_GROUPS.flatMap(g => g.registers);
+  assert.ok(keys.every(k => SITE_REGISTER_BY_KEY[k]));
+  for (const bad of ['visit_contractors', 'visit_routine_service', 'visit_other', 'crh_visits', 'ukvi_audits', 'council_audits', 'site_activities', 'action_plans', 'meeting_staff']) assert.ok(!keys.includes(bad), bad);
+});

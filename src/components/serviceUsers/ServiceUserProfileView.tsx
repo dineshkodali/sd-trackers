@@ -39,8 +39,8 @@ import { SUOnboardingTab } from '../onboarding/SUOnboardingTab';
 import { isOnboardingComplete, onboardingProgress, onboardingFromRow, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
 import { SuProfileTabBar } from './SuProfileTabBar';
-import { RegisterGroupPanel } from '../siteRegisters/SiteRegistersPanel';
-import { HOST_GROUPS } from '../../config/siteRegisters';
+import { SuRegisterRecords } from './SuRegisterRecords';
+import { SU_PROFILE_GROUPS } from '../../config/siteRegisters';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
 import { ensureDone } from '../../utils/writeFeedback';
@@ -64,7 +64,7 @@ interface ServiceUserProfileViewProps {
 }
 
 /** The compliance tracker's record groups: Visits, Audits & Activities, Action Plans, Meeting Minutes. */
-const SU_REGISTER_GROUPS = HOST_GROUPS.compliance || [];
+const SU_REGISTER_GROUPS = SU_PROFILE_GROUPS;
 
 export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   serviceUser,
@@ -634,10 +634,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
 
           {activeTab === 'onboarding' && <SUOnboardingTab onboarding={onboarding} />}
           {activeRegisterGroup && (
-            <div className="space-y-3">
-              <p className="text-[11px] text-neutral-500">Records about {serviceUser.firstName} only (read-only). To add or change records, use the SD Compliance Tracker page.</p>
-              <RegisterGroupPanel key={activeRegisterGroup.id} group={activeRegisterGroup} suOnly={serviceUser} />
-            </div>
+            <SuRegisterRecords key={activeRegisterGroup.id} group={activeRegisterGroup} su={serviceUser} />
           )}
           {activeTab === 'incidents' && <SUIncidentsTab rows={suRecords.incidents} />}
           {activeTab === 'referrals' && <SUReferralsTab rows={suRecords.referrals} />}
