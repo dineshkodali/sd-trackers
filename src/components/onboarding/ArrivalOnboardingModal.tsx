@@ -7,7 +7,7 @@ import { OnboardingFormFields } from './OnboardingFormFields';
 
 export interface OnboardingPerson {
   name: string; portReference?: string; hotel?: string; room?: string;
-  aspenCard?: string; contactNumber?: string; email?: string; dietary?: string;
+  aspenCard?: string; contactNumber?: string; email?: string; dietary?: string; peep?: string;
 }
 
 interface Props {
@@ -31,7 +31,7 @@ export const ArrivalOnboardingModal: React.FC<Props> = ({ person, onboarding, ac
     const base = { ...emptyOnboarding(), ...(onboarding || {}) };
     return {
       ...base,
-      values: onboardingPrefill({ aspenCard: person.aspenCard, contactNumber: person.contactNumber, email: person.email, dietary: person.dietary, name: person.name }, base),
+      values: onboardingPrefill({ aspenCard: person.aspenCard, contactNumber: person.contactNumber, email: person.email, dietary: person.dietary, name: person.name, peep: person.peep }, base),
       files: { ...(base.files || {}) }
     };
   });

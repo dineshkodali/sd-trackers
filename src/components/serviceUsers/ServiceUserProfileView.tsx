@@ -41,6 +41,8 @@ import { ArrivalOnboardingModal } from '../onboarding/ArrivalOnboardingModal';
 import { SuProfileTabBar } from './SuProfileTabBar';
 import { SuRegisterRecords } from './SuRegisterRecords';
 import { SU_PROFILE_GROUPS } from '../../config/siteRegisters';
+import { ensureSuContact } from '../../utils/arrivalServiceUserSync';
+import { peepFromDisability } from '../../utils/arrivalOnboarding';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
 import { ensureDone } from '../../utils/writeFeedback';
@@ -344,6 +346,17 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   const isDraft = !!onboarding && !onboarding.completedAt;
   const obProgress = onboardingProgress(onboarding);
   const hasChecklist = !!onboarding;
+  // A profile with no phone / email on its contact row is filled from what was typed on the arrival or its checklist (blanks only, once per profile).
+  const contactBackfilled = React.useRef('');
+  useEffect(() => {
+    if (!onbLoaded || contactBackfilled.current === serviceUser.id) return;
+    const mobile = onboarding?.values?.contactNumber || arrivalRecord?.contactNumber;
+    const email = onboarding?.values?.email || arrivalRecord?.email;
+    if (!mobile && !email) return;
+    contactBackfilled.current = serviceUser.id;
+    ensureSuContact(serviceUser.id, { mobile, email }).then(w => { if (!w) loadProfileData(serviceUser.id); }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onbLoaded, serviceUser.id]);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [gpPractices, setGpPractices] = useState<string[]>([]);
   const autoOpened = React.useRef(false);
@@ -367,6 +380,9 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     if (!(res as any).success) { alert(`The checklist was not saved: ${(res as any).error}`); return; }
     setOnbRow((res as any).data);
     setChecklistOpen(false);
+    // Phone and email given in the checklist also go on the profile's contact details (blanks only)
+    const contactWarning = await ensureSuContact(serviceUser.id, { mobile: next.values?.contactNumber, email: next.values?.email });
+    if (contactWarning) alert(contactWarning); else loadProfileData(serviceUser.id);
     // Once onboarded, the person leaves the New Arrivals list.
     if (complete && arrivalRecord) updateNewArrivalRecord(arrivalRecord.id, { status: 'Onboarded', onboarding: next as any });
     if (complete) alert(`${serviceUser.firstName} ${serviceUser.lastName} is now fully onboarded (checklist 100% complete).`);
@@ -770,7 +786,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           person={{
             name: `${serviceUser.firstName} ${serviceUser.lastName}`.trim(), portReference: arrivalRecord?.portReference || serviceUser.externalReference || serviceUser.suReference,
             hotel: arrivalRecord?.hotel || currentSite?.name, room: currentRoom?.roomNumber || arrivalRecord?.room,
-            aspenCard: arrivalRecord?.aspenCard, contactNumber: arrivalRecord?.contactNumber, email: arrivalRecord?.email
+            aspenCard: arrivalRecord?.aspenCard, contactNumber: arrivalRecord?.contactNumber || contact?.mobile, email: arrivalRecord?.email || contact?.email,
+            peep: /^peep/i.test(serviceUser.personalEvacuationPlan || '') ? 'Completed' : peepFromDisability(serviceUser.disabilityCategory)
           }}
           onboarding={onboarding}
           actorName={currentUserName}

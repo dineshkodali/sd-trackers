@@ -1,5 +1,7 @@
 import { suPropertyService } from '../services/suPropertyService';
 import { pickActivePlacement } from './placementSelection';
+import { suPropertyDetailsService } from '../services/suPropertyDetailsService';
+import { planContactWrite } from './suContactSync';
 import type { ServiceUserMaster } from '../types/masterData';
 
 export interface ArrivalSyncInput {
@@ -31,7 +33,29 @@ const norm = (s?: string) => (s || '').trim().toLowerCase();
  * Makes sure a newly recorded arrival exists as a Service User and, when a room is given,
  * has an active placement in the Rooms module. Re-running for the same person never duplicates them.
  */
-export async function syncArrivalToServiceUser(
+/**
+ * Makes sure the phone and email typed on the arrival are on the Service User's contact row (created when missing, blanks
+ * filled when it exists). Returns a warning when they could not be saved, so nothing is lost silently.
+ */
+export async function ensureSuContact(suId: string, typed: { mobile?: string; email?: string }): Promise<string | null> {
+  if (!suId || (!typed.mobile?.trim() && !typed.email?.trim())) return null;
+  const existing = (await suPropertyDetailsService.getSUContacts(suId))[0] || null;
+  const next = planContactWrite(suId, existing, typed);
+  if (!next) return null;
+  const res = await suPropertyDetailsService.saveSUContact(next);
+  return res.success ? null : `The contact details could not be saved to the profile: ${res.error || 'unknown error'}`;
+}
+
+export async function syncArrivalToServiceUser(arrival: ArrivalSyncInput, sites: { id: string; name: string }[]): Promise<ArrivalSyncResult> {
+  const result = await syncArrivalCore(arrival, sites);
+  if (result.serviceUser) {
+    const warning = await ensureSuContact(result.serviceUser.id, { mobile: arrival.contactNumber, email: arrival.email });
+    if (warning) result.warnings.push(warning);
+  }
+  return result;
+}
+
+async function syncArrivalCore(
   arrival: ArrivalSyncInput,
   sites: { id: string; name: string }[]
 ): Promise<ArrivalSyncResult> {

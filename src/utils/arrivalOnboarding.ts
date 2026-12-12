@@ -19,7 +19,7 @@ export interface OnboardingField {
   /** Options come from the app (GP practices, welfare officers) - see OnboardingChoices. */
   dynamic?: 'gpSurgery';
   /** Prefilled from what is already known about the person: 'aspenCard' | 'contactNumber' | 'email' | 'dietary' | 'name'. */
-  prefill?: 'aspenCard' | 'contactNumber' | 'email' | 'dietary' | 'name';
+  prefill?: 'aspenCard' | 'contactNumber' | 'email' | 'dietary' | 'name' | 'peep';
   /** Not needed when another answer says so (GP surgery when no GP is wanted). */
   skipWhen?: { key: string; equals: string };
   section: string;
@@ -44,7 +44,7 @@ export const ONBOARDING_FIELDS: OnboardingField[] = [
   { key: 'gpRegistrationWanted', inArrivalForm: true, section: 'Health & safety', label: 'GP registration wanted', kind: 'select', options: [YES, NO] },
   { key: 'gpSurgery', inArrivalForm: true, section: 'Health & safety', label: 'GP surgery', kind: 'select', dynamic: 'gpSurgery', skipWhen: { key: 'gpRegistrationWanted', equals: NO }, hint: 'Choose a known practice or type a new one.' },
   { key: 'fireExitShown', section: 'Health & safety', label: 'Fire exit and assembly point shown', kind: 'yesno' },
-  { key: 'peep', section: 'Health & safety', label: 'PEEP (personal emergency evacuation plan)', kind: 'select', options: ['Not required', 'Completed', 'Requested - to be completed'] },
+  { key: 'peep', inArrivalForm: true, prefill: 'peep', section: 'Health & safety', label: 'PEEP (personal emergency evacuation plan)', kind: 'select', options: ['Not required', 'Completed', 'Requested - to be completed'] },
   { key: 'legionellaTest', section: 'Room', label: 'Legionella compliance test in date for the room', kind: 'yesno' },
   { key: 'preArrivalRoomCheck', section: 'Room', label: 'Pre-arrival room check done', kind: 'yesno' },
   { key: 'clothing', section: 'Personal', label: 'Clothing', kind: 'select', options: ['Provided', 'Not needed', 'Requested'] },
@@ -150,8 +150,14 @@ export function saveOnboarding(draft: ArrivalOnboarding, by: string, nowIso: str
   return { value: { ...base, completedAt: nowIso, completedBy: by }, complete: true, problems: [] };
 }
 
+/** The PEEP answer implied by the person's disability: a recorded disability needs a plan, none does not. */
+export function peepFromDisability(category?: string): string {
+  const c = clean(category).toLowerCase();
+  return c && !['none', 'no', 'n/a'].includes(c) ? 'Requested - to be completed' : 'Not required';
+}
+
 /** Values to start the form with, from what is already known (the form always shows and lets staff correct them). */
-export function onboardingPrefill(known: { aspenCard?: string; contactNumber?: string; email?: string; dietary?: string; name?: string }, current?: Partial<ArrivalOnboarding> | null): Record<string, string> {
+export function onboardingPrefill(known: { aspenCard?: string; contactNumber?: string; email?: string; dietary?: string; name?: string; peep?: string }, current?: Partial<ArrivalOnboarding> | null): Record<string, string> {
   const out: Record<string, string> = { ...(current?.values || {}) };
   for (const f of ONBOARDING_FIELDS) {
     if (f.prefill && !clean(out[f.key]) && clean(known[f.prefill])) out[f.key] = clean(known[f.prefill]);
@@ -167,7 +173,7 @@ export const checklistOnlyFields = (): OnboardingField[] => ONBOARDING_FIELDS.fi
  * GP) plus the checklist-only answers. Nothing is asked twice; the stored checklist is always the full set.
  */
 export function mergeArrivalFormIntoOnboarding(
-  form: { name?: string; contactNumber?: string; email?: string; aspenCard?: string; dietaryRequirements?: string; gpRegistered?: string; gpPractice?: string },
+  form: { name?: string; contactNumber?: string; email?: string; aspenCard?: string; dietaryRequirements?: string; gpRegistered?: string; gpPractice?: string; disabilityCategory?: string },
   checklist: Partial<ArrivalOnboarding> | null | undefined
 ): ArrivalOnboarding {
   const values: Record<string, string> = { ...(checklist?.values || {}) };
@@ -178,6 +184,8 @@ export function mergeArrivalFormIntoOnboarding(
   values.dietaryNeeds = clean(form.dietaryRequirements);
   values.gpRegistrationWanted = clean(form.gpRegistered);
   values.gpSurgery = clean(form.gpPractice);
+  // PEEP follows the disability recorded in the form (nothing extra to ask)
+  values.peep = clean(checklist?.values?.peep) || peepFromDisability(form.disabilityCategory);
   return { ...(checklist || {}), values, files: { ...(checklist?.files || {}) } };
 }
 
