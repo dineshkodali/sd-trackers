@@ -43,7 +43,7 @@ jobs:
       - name: Report
         if: always()
         run: node scripts/ci/summarize.mjs "Performance (k6 ${{ inputs.profile || 'smoke' }})" k6-json test-results/k6-summary.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: performance-report

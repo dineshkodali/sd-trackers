@@ -40,7 +40,7 @@ jobs:
           node scripts/ci/summarize.mjs "Supabase RLS / database security" node-test-log test-results/database.log || true
           if [ -f security-assessment/testing-evidence/rls-matrix.md ]; then cat security-assessment/testing-evidence/rls-matrix.md >> "$GITHUB_STEP_SUMMARY"; fi
           echo "- Authenticated role tests against a real Supabase project: NOT CONFIGURED" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: supabase-security

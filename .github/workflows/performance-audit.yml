@@ -39,7 +39,7 @@ jobs:
       - name: k6 summary
         if: always()
         run: node scripts/ci/summarize.mjs "k6 smoke" k6-json test-results/k6-summary.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: performance-audit
