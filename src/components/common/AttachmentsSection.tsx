@@ -220,7 +220,11 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
                   {/* View on Same Page */}
                   <button
                     type="button"
-                    onClick={() => openStoredDocument(att.dataUrl || att.url, att.name)}
+                    onClick={() => openStoredDocument(att.dataUrl || att.url, att.name, canUpload ? (edited => onChange!([...attachments, {
+                      id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+                      name: edited.fileName, size: edited.size, type: edited.type, dataUrl: edited.dataUrl,
+                      uploadedBy: currentUserName || currentUserRole, uploadedAt: new Date().toISOString()
+                    }])) : undefined)}
                     className="p-1.5 text-[#0d9488] hover:bg-[#edebe9] rounded"
                     title="Preview"
                   >

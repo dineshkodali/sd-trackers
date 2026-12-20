@@ -14,7 +14,7 @@ import type { MaintenanceRecord, SDComplianceRecord, EscalationRecord } from '..
 import type { Placement, PropertyMaster, PropertyRoom } from '../types/masterData';
 import type { RoomIssue } from '../types/roomManagement';
 import type { AbsenceFollowUp, PeepPlan } from '../services/suTrackerService';
-import { isMaintenanceClosed } from './maintenancePriority';
+import { isMaintenanceClosed, normalizePriority } from './maintenancePriority';
 import { isOutOfUse, isPlaceholderRoom, propertyOccupancy } from './roomManagementLogic';
 import {
   addDaysIso, complianceInfo, createSiteResolver, daysBetween, isDatePast, isEscalationOpen, isFollowUpOpen,
@@ -304,6 +304,7 @@ export interface OpsKpis {
   activeResidents: number;
   openMaintenance: number;
   openCat1: number;
+  openCat3: number;
   overdueMaintenance: number;
   maintenanceDueIn24h: number;
   complianceExpired: number;
@@ -332,6 +333,7 @@ function kpisFrom(facts: Facts): OpsKpis {
     activeResidents: facts.placements.length,
     openMaintenance: open.length,
     openCat1: open.filter(m => m.r.priority === 'CAT 1').length,
+    openCat3: open.filter(m => normalizePriority(m.r.priority) === 'CAT 3').length,
     overdueMaintenance: open.filter(m => m.overdue).length,
     maintenanceDueIn24h: open.filter(m => m.dueSoon24).length,
     complianceExpired: facts.compliance.filter(c => c.info.state === 'expired').length,

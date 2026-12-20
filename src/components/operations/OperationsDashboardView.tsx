@@ -249,7 +249,7 @@ export const OperationsDashboardView: React.FC = () => {
     kpiList.push({ id: 'dispersals', label: 'Dispersals today', value: loading ? DASH : n(flow.dispersals.today), context: loading ? undefined : delta(flow.dispersals.today, flow.dispersals.yesterday), title: 'Dispersal date is today. Opens the Dispersal Sheet.', onClick: () => navigateWithIntent('dispersal') });
   }
   if (can.maintenance) {
-    kpiList.push({ id: 'open-maint', label: 'Open maintenance', value: val(!maintenanceDown, kpis.openMaintenance), context: maintenanceDown ? 'could not load' : `${n(kpis.openCat1)} CAT 1`, onClick: () => navigateWithIntent('maintenance', { filters: { open: '1' } }) });
+    kpiList.push({ id: 'open-maint', label: 'Open maintenance', value: val(!maintenanceDown, kpis.openMaintenance), context: maintenanceDown ? 'could not load' : `${n(kpis.openCat1)} CAT 1 · ${n(kpis.openCat3)} CAT 3`, onClick: () => navigateWithIntent('maintenance', { filters: { open: '1' } }) });
   }
   kpiList.push(
     { id: 'outstanding', label: 'Outstanding tasks', value: tasksReady ? n(counts.outstanding) : DASH, context: 'rows in the table below', title: 'Every open task with its deadline, from all modules you can view. Shows the table.', onClick: () => goTable(false) },

@@ -8,6 +8,7 @@
 CREATE TABLE IF NOT EXISTS public.order_booker (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   ordered_date TEXT,
   requested_delivery_date TEXT,
   received_status TEXT,
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS public.order_booker (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.order_booker ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.order_booker ADD COLUMN IF NOT EXISTS ordered_date TEXT;
 ALTER TABLE public.order_booker ADD COLUMN IF NOT EXISTS requested_delivery_date TEXT;
 ALTER TABLE public.order_booker ADD COLUMN IF NOT EXISTS received_status TEXT;
@@ -35,6 +37,7 @@ ALTER TABLE public.order_booker ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.order_milk (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   ordered_date TEXT,
   supplier_name TEXT,
   item TEXT,
@@ -51,6 +54,7 @@ CREATE TABLE IF NOT EXISTS public.order_milk (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.order_milk ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.order_milk ADD COLUMN IF NOT EXISTS ordered_date TEXT;
 ALTER TABLE public.order_milk ADD COLUMN IF NOT EXISTS supplier_name TEXT;
 ALTER TABLE public.order_milk ADD COLUMN IF NOT EXISTS item TEXT;
@@ -68,6 +72,7 @@ ALTER TABLE public.order_milk ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.order_water (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   request_date TEXT,
   received_date TEXT,
   supplier_name TEXT,
@@ -81,6 +86,7 @@ CREATE TABLE IF NOT EXISTS public.order_water (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.order_water ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.order_water ADD COLUMN IF NOT EXISTS request_date TEXT;
 ALTER TABLE public.order_water ADD COLUMN IF NOT EXISTS received_date TEXT;
 ALTER TABLE public.order_water ADD COLUMN IF NOT EXISTS supplier_name TEXT;
@@ -95,6 +101,7 @@ ALTER TABLE public.order_water ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.order_fruit_snacks (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   request_date TEXT,
   requested_delivery_date TEXT,
   item_name TEXT,
@@ -109,6 +116,7 @@ CREATE TABLE IF NOT EXISTS public.order_fruit_snacks (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.order_fruit_snacks ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.order_fruit_snacks ADD COLUMN IF NOT EXISTS request_date TEXT;
 ALTER TABLE public.order_fruit_snacks ADD COLUMN IF NOT EXISTS requested_delivery_date TEXT;
 ALTER TABLE public.order_fruit_snacks ADD COLUMN IF NOT EXISTS item_name TEXT;
@@ -124,6 +132,7 @@ ALTER TABLE public.order_fruit_snacks ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.inventory_bedding (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   request_date TEXT,
   requested_delivery_date TEXT,
   item_name TEXT,
@@ -138,6 +147,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_bedding (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.inventory_bedding ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.inventory_bedding ADD COLUMN IF NOT EXISTS request_date TEXT;
 ALTER TABLE public.inventory_bedding ADD COLUMN IF NOT EXISTS requested_delivery_date TEXT;
 ALTER TABLE public.inventory_bedding ADD COLUMN IF NOT EXISTS item_name TEXT;
@@ -153,6 +163,7 @@ ALTER TABLE public.inventory_bedding ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.order_amazon (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   request_date TEXT,
   requested_delivery_date TEXT,
   item_name TEXT,
@@ -167,6 +178,7 @@ CREATE TABLE IF NOT EXISTS public.order_amazon (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.order_amazon ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.order_amazon ADD COLUMN IF NOT EXISTS request_date TEXT;
 ALTER TABLE public.order_amazon ADD COLUMN IF NOT EXISTS requested_delivery_date TEXT;
 ALTER TABLE public.order_amazon ADD COLUMN IF NOT EXISTS item_name TEXT;
@@ -182,6 +194,7 @@ ALTER TABLE public.order_amazon ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS public.inventory_cutlery (
   id TEXT PRIMARY KEY,
   site TEXT NOT NULL,
+  delivery_intake TEXT,
   request_date TEXT,
   requested_delivery_date TEXT,
   item_name TEXT,
@@ -196,6 +209,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_cutlery (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.inventory_cutlery ADD COLUMN IF NOT EXISTS delivery_intake TEXT;
 ALTER TABLE public.inventory_cutlery ADD COLUMN IF NOT EXISTS request_date TEXT;
 ALTER TABLE public.inventory_cutlery ADD COLUMN IF NOT EXISTS requested_delivery_date TEXT;
 ALTER TABLE public.inventory_cutlery ADD COLUMN IF NOT EXISTS item_name TEXT;

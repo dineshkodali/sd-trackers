@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { IconX as X, IconDownload as Download, IconFileText as FileText, IconLoader2 as Loader } from '@tabler/icons-react';
 import { subscribeToDocumentPreview, type DocumentPreviewRequest } from '../../utils/documentPreview';
+import { OfficeDocumentEditor } from './OfficeDocumentEditor';
 import { prepareDocumentForPreview, downloadStoredDocument, type PreparedDocument } from '../../utils/openStoredDocument';
 
 /**
@@ -113,11 +114,14 @@ export const DocumentPreviewHost: React.FC = () => {
           {state === 'idle' && doc?.kind === 'text' && (
             <pre className="w-full h-full overflow-auto bg-white p-4 text-xs text-[#242424] whitespace-pre-wrap break-words">{doc.text}</pre>
           )}
+          {state === 'idle' && (doc?.kind === 'excel' || doc?.kind === 'word') && doc.bytes && (
+            <OfficeDocumentEditor kind={doc.kind} bytes={doc.bytes} fileName={request.name} onSave={request.onSave} />
+          )}
           {state === 'idle' && doc?.kind === 'other' && (
             <div className="text-center p-8 max-w-sm">
               <FileText className="w-10 h-10 text-neutral-400 mx-auto mb-2" />
               <p className="text-sm font-semibold text-[#242424]">No preview for this file type</p>
-              <p className="text-xs text-[#605e5c] mt-1 mb-4">Word and Excel files cannot be displayed in the browser.</p>
+              <p className="text-xs text-[#605e5c] mt-1 mb-4">This file type cannot be displayed in the browser.</p>
               <button
                 type="button"
                 onClick={() => void downloadStoredDocument(request.url, request.name)}

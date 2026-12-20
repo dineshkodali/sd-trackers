@@ -1,4 +1,5 @@
 import React from 'react';
+import { DEPARTURE_STATUS_VALUES, DEPARTURE_STATUSES } from '../config/departureStatuses';
 import { LANGUAGE_OPTIONS } from './languages';
 import { GP_PRACTICE_OPTIONS, DISABILITY_CATEGORY_OPTIONS, DEFAULT_DISABILITY_TYPE_OPTIONS } from '../types/masterData';
 import { arrivalFieldError, type FieldKey as ArrivalFieldKey } from '../utils/arrivalFormRules';
@@ -248,23 +249,22 @@ export const DISPERSAL_TABLE_COLUMNS: TableColumnConfig<DispersalRecord>[] = [
   { key: 'suPortNassRef', label: 'SU Port / NASS Ref', type: 'text', required: true, section: 'Dispersal Identification' },
   { 
     key: 'typeOfDispersal', 
-    label: 'Type of Dispersal', 
+    label: 'Departure Status', 
     type: 'select', 
     required: true,
     optionCategory: 'dispersalTypes',
     allowQuickAdd: true,
-    options: [
-      'NTV (Move on Completed)',
-      'Eviction',
-      'Dispersal',
-      'Self-Departure (Gone to Contact)'
-    ],
-    defaultValue: 'Dispersal',
+    options: DEPARTURE_STATUS_VALUES,
+    helperText: DEPARTURE_STATUSES.map(st => `${st.value}: ${st.description}`).join('  •  '),
+    defaultValue: 'Dispersed',
     badgeColors: {
-      'NTV (Move on Completed)': 'bg-blue-100 text-blue-800 border border-blue-200',
-      'Eviction': 'bg-red-100 text-red-800 border border-red-200',
-      'Dispersal': 'bg-purple-100 text-purple-800 border border-purple-200',
-      'Self-Departure (Gone to Contact)': 'bg-amber-100 text-amber-800 border border-amber-200'
+      'Absent': 'bg-amber-100 text-amber-800 border border-amber-200',
+      'Detained': 'bg-slate-200 text-slate-800 border border-slate-300',
+      'Dispersed': 'bg-purple-100 text-purple-800 border border-purple-200',
+      'Evicted': 'bg-red-100 text-red-800 border border-red-200',
+      'Gone to Contact': 'bg-amber-100 text-amber-800 border border-amber-200',
+      'Booking-Social Services': 'bg-blue-100 text-blue-800 border border-blue-200',
+      'Move on Completed': 'bg-emerald-100 text-emerald-800 border border-emerald-200'
     },
     section: 'Departure Details' 
   },
@@ -304,11 +304,12 @@ export const DISPERSAL_TABLE_COLUMNS: TableColumnConfig<DispersalRecord>[] = [
   { key: 'dateLeftProperty', label: 'Date Left Property', type: 'text', section: 'Departure Details' },
   { 
     key: 'incidentWarningCompleted', 
-    label: 'Incident Warning', 
+    label: 'Incident Reporting', 
     type: 'select', 
     optionCategory: 'dispersalWarningStatuses',
-    allowQuickAdd: true,
-    options: ['Yes', 'No', 'No need'],
+    allowQuickAdd: false,
+    options: ['Yes', 'No'],
+    badgeColors: { Yes: 'bg-emerald-100 text-emerald-800', No: 'bg-red-100 text-red-800' },
     section: 'Compliance Check' 
   },
   { key: 'reasonFailedToTravel', label: 'Reason Failed to Travel', type: 'textarea', colSpan: 2, section: 'Exceptions' },
@@ -913,21 +914,8 @@ export const MH_COMPLAINT_WELFARE_TABLE_COLUMNS: TableColumnConfig<MHComplaintWe
     type: 'select', 
     optionCategory: 'mhComplaintCategories',
     allowQuickAdd: true,
-    options: [
-      'Accommodation & Room',
-      'Food & Special Dietary Box',
-      'Maintenance & Repairs',
-      'Welfare & Medical Care',
-      'Financial Support (ASPEN)',
-      'Staff Conduct & Communication',
-      'Other Issue',
-      'MH Complaint',
-      'Request for Assistance',
-      'Feedback',
-      'AIRE',
-      'Escalations'
-    ],
-    defaultValue: 'Accommodation & Room',
+    options: ['RFA', 'MH-Complaint (Service Centre)', 'MH-Complaint (AIRE)', 'Feedback', 'Escalations', 'HO Litigations'],
+    defaultValue: 'RFA',
     section: 'Complaint Details'
   },
   { key: 'receivedDate', label: 'Received Date', type: 'date', section: 'Complaint Details' },

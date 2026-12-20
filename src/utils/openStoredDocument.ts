@@ -6,7 +6,8 @@
  * Blob and only an allow-listed, non-scriptable type is ever opened in the browser; everything else (Word, Excel,
  * CSV, unknown types) is downloaded instead, so every file the upload boxes accept can be opened.
  */
-import { requestDocumentPreview } from './documentPreview.ts';
+import { officeKindOf } from './officeDocuments.ts';
+import { requestDocumentPreview, type DocumentPreviewRequest } from './documentPreview.ts';
 
 const DATA_URL = /^data:([^;,]*)((?:;[^;,]*)*?);base64,([\s\S]*)$/i;
 
@@ -64,10 +65,10 @@ export function isShareableLink(fileUrl?: string | null): boolean {
   return !!fileUrl && /^https?:\/\//i.test(fileUrl);
 }
 
-export function openStoredDocument(fileUrl: string | undefined | null, fileName?: string): void {
+export function openStoredDocument(fileUrl: string | undefined | null, fileName?: string, onSave?: DocumentPreviewRequest['onSave']): void {
   if (!fileUrl) return;
   // Show it on the same page when the app shell's preview is mounted
-  if (requestDocumentPreview(fileUrl, fileName || 'Document')) return;
+  if (requestDocumentPreview(fileUrl, fileName || 'Document', onSave)) return;
   openOutsideApp(fileUrl, fileName);
 }
 
@@ -105,11 +106,13 @@ function openOutsideApp(fileUrl: string, fileName?: string): void {
 }
 
 export interface PreparedDocument {
-  kind: 'image' | 'pdf' | 'text' | 'other';
+  kind: 'image' | 'pdf' | 'text' | 'excel' | 'word' | 'other';
   /** Blob URL the preview can show; revoke it with URL.revokeObjectURL when done. */
   objectUrl: string;
   mime: string;
   text?: string;
+  /** Original file bytes (Word / Excel), read by the in-app editors. */
+  bytes?: ArrayBuffer;
 }
 
 /** Turns a stored file (data URL or http(s) link) into something the in-app preview can show. */
@@ -142,6 +145,8 @@ export async function prepareDocumentForPreview(fileUrl: string, fileName?: stri
     const text = (await blob.text()).slice(0, 200_000);
     return { kind: 'text', objectUrl, mime, text };
   }
+  const office = officeKindOf(fileName, declared);
+  if (office) return { kind: office, objectUrl, mime, bytes: await blob.arrayBuffer() };
   return { kind: 'other', objectUrl, mime };
 }
 

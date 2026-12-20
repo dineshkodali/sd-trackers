@@ -14,6 +14,8 @@ export interface RegisterSyncPlan {
   recordUpdates: Array<{ id: string; changes: { hotel: string; roomNo: string; floor?: string } }>;
   /** New Arrivals whose room differs from the resident's active placement. */
   arrivalUpdates: Array<{ id: string; changes: { hotel: string; room: string } }>;
+  /** Register entries of residents who have departed or been archived (no active placement): the bed is released. */
+  recordClosures: Array<{ id: string; changes: { occupied: 'No'; availableToBook: 'Yes'; dailyOccupancy: Record<string, string> } }>;
 }
 
 const norm = (s?: string | null) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -32,7 +34,7 @@ export async function buildRegisterSyncPlan(
     suPropertyService.getProperties(),
     suPropertyService.getRooms(),
     suPropertyService.getPlacements({ status: 'Active' }),
-    suPropertyService.getServiceUsers()
+    suPropertyService.getServiceUsers(undefined, { includeArchived: true })
   ]);
 
   const properties = propsRes.data || [];
@@ -138,5 +140,37 @@ export async function buildRegisterSyncPlan(
       });
   });
 
-  return { rooms, records, recordUpdates, arrivalUpdates };
+  // Residents who departed or were archived no longer hold a bed: close their register entry so the room count follows.
+  const recordClosures: RegisterSyncPlan['recordClosures'] = [];
+  const knownRefs = new Set<string>();
+  const knownNames = new Set<string>();
+  serviceUsers.forEach(u => {
+    // Only residents who have really left (discharged, inactive or archived) release their bed.
+    const left = u.status === 'Discharged' || u.status === 'Inactive' || u.status === 'Archived' || u.archiveStatus === 'Archived';
+    if (!left) return;
+    const r = norm(u.externalReference || u.suReference);
+    if (r) knownRefs.add(r);
+    const n = norm(`${u.firstName} ${u.lastName}`);
+    if (n) knownNames.add(n);
+  });
+  const activeKeys = new Set<string>();
+  placements.forEach(p => {
+    const su = serviceUsers.find(u => u.id === p.suId);
+    if (!su) return;
+    const r = norm(su.externalReference || su.suReference);
+    if (r) activeKeys.add(`ref:${r}`);
+    activeKeys.add(`name:${norm(`${su.firstName} ${su.lastName}`)}`);
+  });
+  const today = new Date().toISOString().slice(0, 10);
+  activeRecords.forEach(r => {
+    const ref = norm(r.portRef);
+    const name = norm(r.name);
+    const isMaster = (ref && knownRefs.has(ref)) || (!ref && name && knownNames.has(name));
+    if (!isMaster) return; // manual entries with no profile are left alone
+    const stillPlaced = (ref && activeKeys.has(`ref:${ref}`)) || (name && activeKeys.has(`name:${name}`));
+    if (stillPlaced) return;
+    recordClosures.push({ id: r.id, changes: { occupied: 'No', availableToBook: 'Yes', dailyOccupancy: { ...(r.dailyOccupancy || {}), [today]: 'Vacant' } } });
+  });
+
+  return { rooms, records, recordUpdates, arrivalUpdates, recordClosures };
 }

@@ -381,7 +381,7 @@ export const FIELD_CATEGORIES_META: CategoryMeta[] = [
   },
   {
     key: 'dispersalWarningStatuses',
-    name: 'Dispersal Warning Statuses',
+    name: 'Incident Reporting (Departures)',
     department: 'Operations & Governance',
     description: 'Notice compliance check status on dispersal departures',
     iconName: 'AlertTriangle'
@@ -444,9 +444,9 @@ export const FIELD_CATEGORIES_META: CategoryMeta[] = [
   },
   {
     key: 'dispersalTypes',
-    name: 'Type of Dispersal',
+    name: 'Departure Status',
     department: 'Facilities',
-    description: 'Categories of departure (NTV, Eviction, Dispersal, Self-Departure)',
+    description: 'Departure statuses used when confirming a departure to the CRH Service Centre',
     iconName: 'PlaneTakeoff'
   },
   {
@@ -743,10 +743,9 @@ export const DEFAULT_FIELD_OPTIONS: CustomFieldOption[] = [
   { id: 'opt-dtrav-1', category: 'dispersalTravelStatuses', label: 'Travelled Successfully (Yes)', value: 'Yes', color: 'emerald', description: 'Resident arrived at destination accommodation', isActive: true, isSystem: true, order: 1 },
   { id: 'opt-dtrav-2', category: 'dispersalTravelStatuses', label: 'Failed to Travel (No)', value: 'No', color: 'red', description: 'Resident refused or missed transport', isActive: true, isSystem: true, order: 2 },
 
-  // 39. Dispersal Warning Statuses
-  { id: 'opt-dwar-1', category: 'dispersalWarningStatuses', label: 'Warning Completed (Yes)', value: 'Yes', color: 'red', description: 'Breach warning logged and served', isActive: true, isSystem: true, order: 1 },
-  { id: 'opt-dwar-2', category: 'dispersalWarningStatuses', label: 'No Warning Needed', value: 'No need', color: 'slate', description: 'Compliance met, no notice required', isActive: true, isSystem: true, order: 2 },
-  { id: 'opt-dwar-3', category: 'dispersalWarningStatuses', label: 'Warning Not Completed (No)', value: 'No', color: 'amber', description: 'Pending warning issuance', isActive: true, isSystem: true, order: 3 },
+  // 39. Incident Reporting (Departures)
+  { id: 'opt-dwar-1', category: 'dispersalWarningStatuses', label: 'Yes', value: 'Yes', color: 'emerald', description: 'Incident reported', isActive: true, isSystem: true, order: 1 },
+  { id: 'opt-dwar-3', category: 'dispersalWarningStatuses', label: 'No', value: 'No', color: 'red', description: 'Incident not reported', isActive: true, isSystem: true, order: 2 },
 
   // 40. User System Roles
   { id: 'opt-urole-1', category: 'userRoles', label: 'Super Administrator', value: 'Super Admin', color: 'purple', description: 'Full system management and configuration permissions', isActive: true, isSystem: true, order: 1 },
@@ -809,26 +808,22 @@ export const DEFAULT_FIELD_OPTIONS: CustomFieldOption[] = [
   { id: 'opt-wunit-4', category: 'wastageUnits', label: 'portions (Portions)', value: 'portions', color: 'emerald', description: 'Individual meal portions / servings', isActive: true, isSystem: true, order: 4 },
   { id: 'opt-wunit-5', category: 'wastageUnits', label: 'trays (Trays)', value: 'trays', color: 'amber', description: 'Standard gastro trays', isActive: true, isSystem: true, order: 5 },
 
-  // 48. Type of Dispersal
-  { id: 'opt-disp-t1', category: 'dispersalTypes', label: 'NTV (Move on Completed)', value: 'NTV (Move on Completed)', color: 'blue', description: 'Notice to Vacate - move on completed', isActive: true, isSystem: true, order: 1 },
-  { id: 'opt-disp-t2', category: 'dispersalTypes', label: 'Eviction', value: 'Eviction', color: 'red', description: 'Breach of license or formal eviction', isActive: true, isSystem: true, order: 2 },
-  { id: 'opt-disp-t3', category: 'dispersalTypes', label: 'Dispersal', value: 'Dispersal', color: 'purple', description: 'Standard Home Office dispersal relocation', isActive: true, isSystem: true, order: 3 },
-  { id: 'opt-disp-t4', category: 'dispersalTypes', label: 'Self-Departure (Gone to Contact)', value: 'Self-Departure (Gone to Contact)', color: 'amber', description: 'Resident departed voluntarily to contact address', isActive: true, isSystem: true, order: 4 },
+  // 48. Departure Status
+  { id: 'opt-disp-t1', category: 'dispersalTypes', label: 'Absent', value: 'Absent', color: 'amber', description: 'Departure status', isActive: true, isSystem: true, order: 1 },
+  { id: 'opt-disp-t2', category: 'dispersalTypes', label: 'Detained', value: 'Detained', color: 'slate', description: 'Departure status', isActive: true, isSystem: true, order: 2 },
+  { id: 'opt-disp-t3', category: 'dispersalTypes', label: 'Dispersed', value: 'Dispersed', color: 'purple', description: 'Departure status', isActive: true, isSystem: true, order: 3 },
+  { id: 'opt-disp-t4', category: 'dispersalTypes', label: 'Evicted', value: 'Evicted', color: 'red', description: 'Departure status', isActive: true, isSystem: true, order: 4 },
+  { id: 'opt-disp-t5', category: 'dispersalTypes', label: 'Gone to Contact', value: 'Gone to Contact', color: 'amber', description: 'Departure status', isActive: true, isSystem: true, order: 5 },
+  { id: 'opt-disp-t6', category: 'dispersalTypes', label: 'Booking-Social Services', value: 'Booking-Social Services', color: 'blue', description: 'Departure status', isActive: true, isSystem: true, order: 6 },
+  { id: 'opt-disp-t7', category: 'dispersalTypes', label: 'Move on Completed', value: 'Move on Completed', color: 'emerald', description: 'Departure status', isActive: true, isSystem: true, order: 7 },
 
   // 49. MH-Complaint Categories
-  { id: 'opt-mhc-1', category: 'mhComplaintCategories', label: 'Accommodation & Room', value: 'Accommodation & Room', color: 'blue', description: 'Room condition, space, heating, or facilities', isActive: true, isSystem: true, order: 1 },
-  { id: 'opt-mhc-2', category: 'mhComplaintCategories', label: 'Food & Special Dietary Box', value: 'Food & Special Dietary Box', color: 'emerald', description: 'Food quality, portion, dietary needs, special box', isActive: true, isSystem: true, order: 2 },
-  { id: 'opt-mhc-3', category: 'mhComplaintCategories', label: 'Maintenance & Repairs', value: 'Maintenance & Repairs', color: 'amber', description: 'Pending defect or physical repairs', isActive: true, isSystem: true, order: 3 },
-  { id: 'opt-mhc-4', category: 'mhComplaintCategories', label: 'Welfare & Medical Care', value: 'Welfare & Medical Care', color: 'purple', description: 'Health, medication, mental health support', isActive: true, isSystem: true, order: 4 },
-  { id: 'opt-mhc-5', category: 'mhComplaintCategories', label: 'Financial Support (ASPEN)', value: 'Financial Support (ASPEN)', color: 'teal', description: 'Asylum support payment or card issues', isActive: true, isSystem: true, order: 5 },
-  { id: 'opt-mhc-6', category: 'mhComplaintCategories', label: 'Staff Conduct & Communication', value: 'Staff Conduct & Communication', color: 'rose', description: 'Staff communication or treatment complaint', isActive: true, isSystem: true, order: 6 },
-  { id: 'opt-mhc-7', category: 'mhComplaintCategories', label: 'Other Migrant Help Issue', value: 'Other Issue', color: 'slate', description: 'Other statutory Migrant Help escalation', isActive: true, isSystem: true, order: 7 },
-
-  { id: 'opt-mhc-8', category: 'mhComplaintCategories', label: 'MH Complaint', value: 'MH Complaint', color: 'rose', description: 'Complaint raised through Migrant Help', isActive: true, isSystem: true, order: 8 },
-  { id: 'opt-mhc-9', category: 'mhComplaintCategories', label: 'Request for Assistance', value: 'Request for Assistance', color: 'blue', description: 'Request for assistance (RFA)', isActive: true, isSystem: true, order: 9 },
-  { id: 'opt-mhc-10', category: 'mhComplaintCategories', label: 'Feedback', value: 'Feedback', color: 'emerald', description: 'Resident or stakeholder feedback', isActive: true, isSystem: true, order: 10 },
-  { id: 'opt-mhc-11', category: 'mhComplaintCategories', label: 'AIRE', value: 'AIRE', color: 'purple', description: 'AIRE contract matter', isActive: true, isSystem: true, order: 11 },
-  { id: 'opt-mhc-12', category: 'mhComplaintCategories', label: 'Escalations', value: 'Escalations', color: 'amber', description: 'Escalated complaint', isActive: true, isSystem: true, order: 12 },
+  { id: 'opt-mhc-1', category: 'mhComplaintCategories', label: 'RFA', value: 'RFA', color: 'blue', description: 'Request for Assistance', isActive: true, isSystem: true, order: 1 },
+  { id: 'opt-mhc-2', category: 'mhComplaintCategories', label: 'MH-Complaint (Service Centre)', value: 'MH-Complaint (Service Centre)', color: 'rose', description: 'Complaint raised through the Migrant Help Service Centre', isActive: true, isSystem: true, order: 2 },
+  { id: 'opt-mhc-3', category: 'mhComplaintCategories', label: 'MH-Complaint (AIRE)', value: 'MH-Complaint (AIRE)', color: 'purple', description: 'Complaint raised through Migrant Help AIRE', isActive: true, isSystem: true, order: 3 },
+  { id: 'opt-mhc-4', category: 'mhComplaintCategories', label: 'Feedback', value: 'Feedback', color: 'emerald', description: 'Resident or stakeholder feedback', isActive: true, isSystem: true, order: 4 },
+  { id: 'opt-mhc-5', category: 'mhComplaintCategories', label: 'Escalations', value: 'Escalations', color: 'amber', description: 'Escalated complaint', isActive: true, isSystem: true, order: 5 },
+  { id: 'opt-mhc-6', category: 'mhComplaintCategories', label: 'HO Litigations', value: 'HO Litigations', color: 'slate', description: 'Home Office litigation matter', isActive: true, isSystem: true, order: 6 },
 
   // 50. MH-Complaint Statuses
   { id: 'opt-mhs-1', category: 'mhComplaintStatuses', label: 'Open', value: 'Open', color: 'red', description: 'Newly logged Migrant Help complaint awaiting action', isActive: true, isSystem: true, order: 1 },

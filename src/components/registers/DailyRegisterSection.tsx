@@ -26,7 +26,7 @@ import { evaluateRegisterAllocation } from '../../utils/roomAllocation';
 import { roomChoices } from '../../utils/interconnectingRooms';
 import { NO_GUEST_FILTER, buildGuests, emptyGuestContext, filterRegisterRecords, type GuestContext, type GuestFilter } from '../../utils/guestStats';
 import { suPropertyService } from '../../services/suPropertyService';
-import { ServiceUserMaster } from '../../types/masterData';
+import { ServiceUserMaster, needsIndividualEvacuationPlan } from '../../types/masterData';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
 
@@ -424,10 +424,10 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
                       <td className="p-2.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-semibold text-[#242424]">{rec.name}</span>
-                          {matchedSu?.personalEvacuationPlan?.startsWith('PEEP') && (
+                          {needsIndividualEvacuationPlan(matchedSu?.personalEvacuationPlan) && (
                             <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-300" title="Resident has an active Personal Emergency Evacuation Plan">
                               <Flame className="w-2.5 h-2.5 text-rose-600" />
-                              <span>PEEP</span>
+                              <span>{/^PEEIC/i.test(matchedSu?.personalEvacuationPlan || '') ? 'PEEIC' : 'PEEP'}</span>
                             </span>
                           )}
                           {matchedSu?.vulnerable === 'Yes' && (
@@ -547,7 +547,7 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
                                         {matchedSu.vulnerable === 'Yes' ? 'Vulnerable Resident' : 'Standard Resident'}
                                       </span>
                                       <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                        matchedSu.personalEvacuationPlan?.startsWith('PEEP') ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
+                                        needsIndividualEvacuationPlan(matchedSu.personalEvacuationPlan) ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
                                       }`}>
                                         {matchedSu.personalEvacuationPlan || 'GEEP Evacuation'}
                                       </span>

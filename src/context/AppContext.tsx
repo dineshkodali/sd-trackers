@@ -1785,7 +1785,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       { key: 'compliance', entity: 'compliance', label: 'SD-Compliance' },
       { key: 'gpAppointments', entity: 'gpAppointments', label: 'GP Appointments' },
       { key: 'rfaWelfare', entity: 'rfaWelfare', label: 'RFA Welfare Checks' },
-      { key: 'dispersal', entity: 'dispersal', label: 'Dispersal Sheet' },
+      { key: 'dispersal', entity: 'dispersal', label: 'Departures' },
       { key: 'booklets', entity: 'booklets', label: 'Booklets' },
       { key: 'vcsAgencies', entity: 'vcsAgencies', label: 'SD VCS Directory' },
       { key: 'irRecords', entity: 'irRecords', label: 'IR Tracker' },

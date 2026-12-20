@@ -127,7 +127,7 @@ export const APP_PAGES_REGISTRY: AppModulePage[] = [
   },
   {
     id: 'dispersal',
-    title: 'Dispersal Sheet',
+    title: 'Departures',
     category: 'Facilities & Welfare',
     description: 'Notice issuance, departure schedules, exit briefings, and relocation tracking.'
   },

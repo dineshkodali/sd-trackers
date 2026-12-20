@@ -54,7 +54,7 @@ export const Header: React.FC = () => {
       case 'maintenance': return 'Maintenance & Defect Tracker';
       case 'spcd': return 'SPCD Case Tracker';
       case 'publicTransport': return 'Public Transport Tracker';
-      case 'dispersal': return 'Dispersal Sheet';
+      case 'dispersal': return 'Departures';
       case 'booklets': return 'Booklets to be Collected';
       case 'compliance': return 'SD-Compliance Tracker';
       case 'vcsDirectory': return 'SD VCS Support Agencies';

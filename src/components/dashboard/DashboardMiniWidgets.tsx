@@ -61,13 +61,13 @@ const CountRow: React.FC<{ label: string; value: number; tone?: string }> = ({ l
 export const MaintenanceOpenWidget: React.FC<{ onNavigate: (p: string) => void }> = ({ onNavigate }) => {
   const { maintenanceRecords, isSitePermitted } = useApp();
   const state = useWidgetState('Maintenance Tracker');
-  const open = maintenanceRecords.filter(r => r.defectStatus === 'In Process' && isSitePermitted(r.site, 'all'));
+  const open = maintenanceRecords.filter(r => r.defectStatus !== 'Completed' && isSitePermitted(r.site, 'all'));
   const priorities = ['CAT 1', 'CAT 2', 'CAT 3'] as const;
   const overdue = open.filter(r => getSlaInfo(r).state === 'overdue').length;
   return (
-    <WidgetShell title="Open maintenance" state={state} onOpen={() => onNavigate('maintenance')} openLabel="Maintenance tracker" empty={open.length === 0 ? 'No defects in process.' : null}>
+    <WidgetShell title="Open maintenance" state={state} onOpen={() => onNavigate('maintenance')} openLabel="Maintenance tracker" empty={open.length === 0 ? 'No open defects.' : null}>
       <p className="text-2xl font-semibold text-[#242424]">{open.length}</p>
-      <p className="text-[#605e5c] mb-2">Defects in process</p>
+      <p className="text-[#605e5c] mb-2">Open defects</p>
       <ul className="divide-y divide-[#edebe9]">
         <CountRow label="Overdue (past Complete By)" value={overdue} tone={overdue > 0 ? 'text-[#a4262c]' : undefined} />
         {priorities.map(p => (

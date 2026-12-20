@@ -55,6 +55,9 @@ export const RECEIVED_OPTIONS = ['Received', 'Not Received'];
 // ---------------------------------------------------------------------------------------------------------------------
 // 1. Orders & inventory
 // ---------------------------------------------------------------------------------------------------------------------
+/** Which kind of delivery was taken in; one column on every order / inventory register. */
+export const DELIVERY_INTAKE_OPTIONS = ['Food', 'Milk', 'Water', 'Dry Stock (Booker)', 'Dry Stock (Amazon)', 'Cutlery', 'Bedding'];
+const intake = () => sel('deliveryIntake', 'Delivery intake', DELIVERY_INTAKE_OPTIONS, { helperText: 'What was taken in on this delivery.' });
 const received = () => sel('receivedStatus', 'Received or not received', RECEIVED_OPTIONS, { required: true });
 
 const ORDERS: Register[] = [
@@ -62,6 +65,7 @@ const ORDERS: Register[] = [
     key: 'order_booker', title: 'Booker Orders', hostPage: 'food', dateKey: 'orderedDate', statusKey: 'receivedStatus', noun: 'Booker order',
     description: 'Booker orders: the ordered list, the requested delivery date and the delivery note once received.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('orderedDate', 'Ordered date', { required: true }), date('requestedDeliveryDate', 'Requested delivery date'),
       received(), date('receivedDate', 'Received date'),
       files('orderedList', 'Ordered list'), files('deliveryNote', 'Delivery note')
@@ -71,6 +75,7 @@ const ORDERS: Register[] = [
     key: 'order_milk', title: 'Milk Delivery', hostPage: 'food', dateKey: 'orderedDate', statusKey: 'receivedStatus', noun: 'Milk delivery',
     description: 'Milk and bread deliveries with ordered and received quantities.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('orderedDate', 'Ordered date', { required: true }), text('supplierName', 'Supplier name'),
       sel('item', 'Item', ['Brown bread', 'White bread', 'Whole milk', 'Semi-skimmed milk'], { required: true }),
       num('orderedQuantity', 'Ordered quantity', { required: true }), num('receivedQuantity', 'Received quantity'),
@@ -82,6 +87,7 @@ const ORDERS: Register[] = [
     key: 'order_water', title: 'Water Delivery', hostPage: 'food', dateKey: 'requestDate', noun: 'Water delivery',
     description: 'Water deliveries: bottles ordered and received, and empty bottles returned.',
     fields: [
+      intake(),
       date('requestDate', 'Date of request', { required: true }), date('receivedDate', 'Date received'),
       text('supplierName', 'Supplier name'), num('quantityOrdered', 'Quantity ordered', { required: true }),
       num('quantityReceived', 'Quantity received'), num('emptyBottlesReturned', 'Empty bottles returned')
@@ -91,6 +97,7 @@ const ORDERS: Register[] = [
     key: 'order_fruit_snacks', title: 'Fruits & Snacks', hostPage: 'food', dateKey: 'requestDate', statusKey: 'receivedStatus', noun: 'Fruit / snack order',
     description: 'Fruit and snack requests with quantities requested and received.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('requestDate', 'Date of request', { required: true }), date('requestedDeliveryDate', 'Requested delivery date'),
       sel('itemName', 'Item name', ['Oranges', 'Apples', 'Pears', 'Bananas', 'Cakes', 'Olives', 'Yogurts', 'Ayran drinks'], { required: true }),
       num('quantityRequested', 'Quantity requested', { required: true }), num('quantityReceived', 'Quantity received'),
@@ -101,6 +108,7 @@ const ORDERS: Register[] = [
     key: 'inventory_bedding', title: 'Bedding Inventory', hostPage: 'laundry', dateKey: 'requestDate', statusKey: 'receivedStatus', noun: 'Bedding request',
     description: 'Bedding requested for the property and what has arrived.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('requestDate', 'Date of request', { required: true }), date('requestedDeliveryDate', 'Requested delivery date'),
       text('itemName', 'Item name', { required: true }), num('quantityOrdered', 'Quantity ordered', { required: true }),
       num('quantityReceived', 'Quantity received'), date('receivedDate', 'Date of receiving'), received()
@@ -110,6 +118,7 @@ const ORDERS: Register[] = [
     key: 'order_amazon', title: 'Amazon Orders', hostPage: 'financeDeliveryNotes', dateKey: 'requestDate', statusKey: 'receivedStatus', noun: 'Amazon order',
     description: 'Amazon orders for the property and their delivery.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('requestDate', 'Date of request', { required: true }), date('requestedDeliveryDate', 'Requested delivery date'),
       text('itemName', 'Item name', { required: true }), num('quantityOrdered', 'Quantity ordered', { required: true }),
       num('quantityReceived', 'Quantity received'), date('receivedDate', 'Date of receiving'), received()
@@ -119,6 +128,7 @@ const ORDERS: Register[] = [
     key: 'inventory_cutlery', title: 'Cutlery Inventory', hostPage: 'food', dateKey: 'requestDate', statusKey: 'receivedStatus', noun: 'Cutlery request',
     description: 'Cutlery requested for the property and what has arrived.', ruleKey: 'receivedNeedsDate',
     fields: [
+      intake(),
       date('requestDate', 'Date of request', { required: true }), date('requestedDeliveryDate', 'Requested delivery date'),
       text('itemName', 'Item name', { required: true }), num('quantityOrdered', 'Quantity ordered', { required: true }),
       num('quantityReceived', 'Quantity received'), date('receivedDate', 'Date of receiving'), received()

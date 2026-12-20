@@ -34,7 +34,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({ isOpen, onClose 
     { id: 'suAttendance', name: 'SU Attendance Tracker', category: 'Safeguarding', icon: CheckCircle, desc: 'Daily attendance & absence follow-up' },
     { id: 'maintenance', name: 'Maintenance Tracker', category: 'Operations', icon: Wrench, desc: 'Property defects & repair tickets' },
     { id: 'publicTransport', name: 'Public Transport Tracker', category: 'Operations', icon: Bus, desc: 'Travel approvals, distance & circumstances' },
-    { id: 'dispersal', name: 'Dispersal Sheet', category: 'Operations', icon: PlaneTakeoff, desc: 'Departure notices, travel compliance & 2nd phase' },
+    { id: 'dispersal', name: 'Departures', category: 'Operations', icon: PlaneTakeoff, desc: 'Departure notices, travel compliance & 2nd phase' },
     { id: 'booklets', name: 'Booklets to be Collected', category: 'Operations', icon: BookOpen, desc: 'Multi-lingual IA induction booklets inventory' },
     { id: 'compliance', name: 'SD-Compliance Tracker', category: 'Compliance', icon: ShieldCheck, desc: 'FRA, Gas, Legionella & electrical safety logs' },
     { id: 'vcsDirectory', name: 'SD VCS Support Agencies', category: 'Compliance', icon: HeartHandshake, desc: 'Local voluntary, food banks & charity directory' },

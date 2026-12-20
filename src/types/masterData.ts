@@ -7,8 +7,11 @@ export type VulnerableOption = (typeof VULNERABLE_OPTIONS)[number];
 
 export const EVACUATION_PLAN_OPTIONS = [
   'PEEP – Personal Emergency Evacuation Plan',
+  'PEEIC',
   'GEEP – General Emergency Evacuation Plan'
 ] as const;
+/** A plan that needs individual assistance: PEEP or PEEIC. */
+export const needsIndividualEvacuationPlan = (plan?: string | null): boolean => /^PEE(P|IC)\b/i.test(String(plan || '').trim());
 export type EvacuationPlanOption = (typeof EVACUATION_PLAN_OPTIONS)[number];
 
 export const GP_PRACTICE_OPTIONS = [

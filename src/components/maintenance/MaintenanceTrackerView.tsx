@@ -366,8 +366,9 @@ export const MaintenanceTrackerView: React.FC = () => {
   // Overall statistics
   const stats = useMemo(() => {
     const total = filteredRecords.length;
-    const cat1Emergency = filteredRecords.filter(r => r.priority === 'CAT 1' && r.defectStatus !== 'Completed').length;
+    const cat1Emergency = filteredRecords.filter(r => normalizePriority(r.priority) === 'CAT 1' && r.defectStatus !== 'Completed').length;
     const cat2Open = filteredRecords.filter(r => normalizePriority(r.priority) === 'CAT 2' && r.defectStatus !== 'Completed').length;
+    const cat3Open = filteredRecords.filter(r => normalizePriority(r.priority) === 'CAT 3' && r.defectStatus !== 'Completed').length;
     const inProcess = filteredRecords.filter(r => r.defectStatus === 'In Process').length;
     const completed = filteredRecords.filter(r => r.defectStatus === 'Completed').length;
     const openActions = filteredRecords.filter(r => r.action === 'Open').length;
@@ -375,7 +376,7 @@ export const MaintenanceTrackerView: React.FC = () => {
     const overdue = sla.filter(x => x === 'overdue').length;
     const dueSoon = sla.filter(x => x === 'due-soon').length;
     const completedLate = sla.filter(x => x === 'completed-late').length;
-    return { total, cat1Emergency, cat2Open, inProcess, completed, openActions, overdue, dueSoon, completedLate };
+    return { total, cat1Emergency, cat2Open, cat3Open, inProcess, completed, openActions, overdue, dueSoon, completedLate };
   }, [filteredRecords, now]);
 
   // When selecting criteria in create form
@@ -1000,7 +1001,7 @@ export const MaintenanceTrackerView: React.FC = () => {
       {openOnly && <IntentFilterBanner label="Showing open defects only (not Completed or Closed)" onClear={() => { setOpenOnly(false); setCurrentPage(1); }} />}
 
       {/* KPI Metric Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-9 gap-3">
         <div className="bg-white border border-[#e1dfdd] p-3 rounded-xs shadow-xs">
           <div className="flex items-center justify-between text-[#605e5c] text-xs">
             <span>Total Tickets</span>
@@ -1056,6 +1057,15 @@ export const MaintenanceTrackerView: React.FC = () => {
           </div>
           <div className="text-2xl font-bold text-amber-800 mt-1.5">{stats.cat2Open}</div>
           <div className="text-[11px] text-amber-700 font-medium">Up to 21 Days Timescale</div>
+        </div>
+
+        <div className="bg-white border border-blue-200 bg-blue-50/40 p-3 rounded-xs shadow-xs" id="card-maintenance-cat3">
+          <div className="flex items-center justify-between text-blue-800 text-xs">
+            <span className="font-semibold">CAT 3 Open</span>
+            <Clock className="w-3.5 h-3.5 text-blue-600" />
+          </div>
+          <div className="text-2xl font-bold text-blue-800 mt-1.5">{stats.cat3Open}</div>
+          <div className="text-[11px] text-blue-700 font-medium">Up to 28 Working Days</div>
         </div>
 
         <div className="bg-white border border-sky-200 bg-sky-50/30 p-3 rounded-xs shadow-xs">

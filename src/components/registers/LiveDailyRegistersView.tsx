@@ -86,6 +86,7 @@ export const LiveDailyRegistersView: React.FC = () => {
       plan.rooms.forEach(r => addDailyRegisterRoom(r));
       plan.records.forEach(r => addDailyRegisterRecord(r));
       plan.recordUpdates.forEach(u => updateDailyRegisterRecord(u.id, u.changes));
+      plan.recordClosures.forEach(u => updateDailyRegisterRecord(u.id, u.changes));
       plan.arrivalUpdates.forEach(u => updateNewArrivalRecord(u.id, u.changes));
     } catch (err) {
       console.error('Register sync with Rooms / Service Users failed:', err);

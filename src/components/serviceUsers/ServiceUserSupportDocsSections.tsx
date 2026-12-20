@@ -5,7 +5,7 @@ import {
   DISABILITY_CATEGORY_OPTIONS, 
   DEFAULT_DISABILITY_TYPE_OPTIONS,
   GP_PRACTICE_OPTIONS, 
-  EVACUATION_PLAN_OPTIONS, 
+  EVACUATION_PLAN_OPTIONS, needsIndividualEvacuationPlan, 
   VULNERABLE_OPTIONS 
 } from '../../types/masterData';
 import { useApp } from '../../context/AppContext';
@@ -205,9 +205,9 @@ export const SUSupportNeedsSection: React.FC<SUSupportNeedsSectionProps> = ({
                 <Flame className="w-3.5 h-3.5 text-rose-600" />
                 <span>Personal Evacuation Plan</span>
               </span>
-              {personalEvacuationPlan.startsWith('PEEP') && (
+              {needsIndividualEvacuationPlan(personalEvacuationPlan) && (
                 <span className="text-[10px] font-bold px-1.5 py-0.2 bg-rose-100 text-rose-800 rounded">
-                  PEEP Required
+                  {/^PEEIC/i.test(personalEvacuationPlan) ? 'PEEIC' : 'PEEP'} Required
                 </span>
               )}
             </label>
@@ -221,7 +221,7 @@ export const SUSupportNeedsSection: React.FC<SUSupportNeedsSectionProps> = ({
               ))}
             </select>
             <p className="text-[10px] text-neutral-400 mt-0.5">
-              PEEP is required for individuals needing emergency evacuation assistance.
+              PEEP / PEEIC is required for individuals needing emergency evacuation assistance.
             </p>
           </div>
 

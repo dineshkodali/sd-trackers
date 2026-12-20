@@ -33,7 +33,8 @@ import {
   ServiceUserMaster, 
   PropertyMaster, 
   PropertyRoom, 
-  Placement
+  Placement,
+  needsIndividualEvacuationPlan
 } from '../../types/masterData';
 import { ServiceUserFormModal } from './ServiceUserFormModal';
 import { activePlacementBySu } from '../../utils/placementSelection';
@@ -328,7 +329,7 @@ export const ServiceUsersView: React.FC = () => {
   const placedCount = accessibleUsers.filter(u => activePlacementMap.has(u.id)).length;
   const unplacedCount = totalCount - placedCount;
   const vulnerableCount = accessibleUsers.filter(u => u.vulnerable === 'Yes').length;
-  const peepCount = accessibleUsers.filter(u => u.personalEvacuationPlan?.startsWith('PEEP')).length;
+  const peepCount = accessibleUsers.filter(u => needsIndividualEvacuationPlan(u.personalEvacuationPlan)).length;
 
   const filteredUsers = useMemo(() => {
     return accessibleUsers.filter(u => {
@@ -811,12 +812,12 @@ export const ServiceUsersView: React.FC = () => {
                             <span>{u.vulnerable === 'Yes' ? 'Vulnerable' : 'Standard'}</span>
                           </span>
                           <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                            u.personalEvacuationPlan?.startsWith('PEEP') 
+                            needsIndividualEvacuationPlan(u.personalEvacuationPlan) 
                               ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' 
                               : 'bg-teal-50 text-teal-800 border border-teal-200'
                           }`}>
-                            {u.personalEvacuationPlan?.startsWith('PEEP') && <Flame className="w-3 h-3 text-rose-700" />}
-                            <span>{u.personalEvacuationPlan?.startsWith('PEEP') ? 'PEEP' : 'GEEP'}</span>
+                            {needsIndividualEvacuationPlan(u.personalEvacuationPlan) && <Flame className="w-3 h-3 text-rose-700" />}
+                            <span>{(/^PEEIC/i.test(u.personalEvacuationPlan || '') ? 'PEEIC' : needsIndividualEvacuationPlan(u.personalEvacuationPlan) ? 'PEEP' : 'GEEP')}</span>
                           </span>
                         </div>
                       </td>
@@ -940,7 +941,7 @@ export const ServiceUsersView: React.FC = () => {
                               <div className="p-2.5 bg-[#fcfbf9] rounded-xs border border-[#eee]">
                                 <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider block mb-1">Personal Evacuation Plan</span>
                                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                  u.personalEvacuationPlan?.startsWith('PEEP') ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
+                                  needsIndividualEvacuationPlan(u.personalEvacuationPlan) ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
                                 }`}>
                                   {u.personalEvacuationPlan || 'GEEP – General Emergency Evacuation Plan'}
                                 </span>

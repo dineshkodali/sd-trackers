@@ -9,6 +9,8 @@
 export interface DocumentPreviewRequest {
   url: string;
   name: string;
+  /** When given, an edited Word / Excel file can be saved back to the record (as a new file named in `fileName`). */
+  onSave?: (edited: { dataUrl: string; fileName: string; size: number; type: string }) => void;
 }
 
 type Listener = (request: DocumentPreviewRequest) => void;
@@ -22,8 +24,8 @@ export function subscribeToDocumentPreview(listener: Listener): () => void {
 }
 
 /** Returns true when a preview host took the request. */
-export function requestDocumentPreview(url: string, name: string): boolean {
+export function requestDocumentPreview(url: string, name: string, onSave?: DocumentPreviewRequest['onSave']): boolean {
   if (listeners.size === 0) return false;
-  listeners.forEach(l => l({ url, name }));
+  listeners.forEach(l => l({ url, name, onSave }));
   return true;
 }

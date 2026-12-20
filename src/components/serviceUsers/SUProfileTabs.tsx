@@ -11,7 +11,8 @@ import {
   ServiceUserHouseholdMember, 
   ServiceUserSupportRecord, 
   ServiceUserDocument, 
-  UnifiedActivityItem 
+  UnifiedActivityItem,
+  needsIndividualEvacuationPlan
 } from '../../types/masterData';
 import { SUActivityTimeline } from './SUActivityTimeline';
 import { openStoredDocument, isShareableLink } from '../../utils/openStoredDocument';
@@ -78,7 +79,7 @@ export const SUOverviewTab: React.FC<SUOverviewTabProps> = ({
         <div>
           <span className="text-neutral-400 block text-[10px] uppercase font-bold tracking-wider">Evacuation Plan</span>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold mt-0.5 ${
-            serviceUser.personalEvacuationPlan?.startsWith('PEEP') ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
+            needsIndividualEvacuationPlan(serviceUser.personalEvacuationPlan) ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-teal-50 text-teal-800 border border-teal-200'
           }`}>
             {serviceUser.personalEvacuationPlan || 'GEEP – General Emergency Evacuation Plan'}
           </span>
@@ -195,7 +196,7 @@ export const SUPersonalTab: React.FC<SUPersonalTabProps> = ({ serviceUser, conta
         <div>
           <span className="text-neutral-400 block text-[10px]">Personal Evacuation Plan</span>
           <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold mt-0.5 ${
-            serviceUser.personalEvacuationPlan?.startsWith('PEEP') ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-neutral-100 text-neutral-700'
+            needsIndividualEvacuationPlan(serviceUser.personalEvacuationPlan) ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-neutral-100 text-neutral-700'
           }`}>
             {serviceUser.personalEvacuationPlan || 'GEEP – General Emergency Evacuation Plan'}
           </span>

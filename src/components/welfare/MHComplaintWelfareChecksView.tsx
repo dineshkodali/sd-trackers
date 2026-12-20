@@ -476,7 +476,7 @@ export const MHComplaintWelfareChecksView: React.FC = () => {
             dob: data.dob || '',
             portOrNassRef: data.portOrNassRef || '',
             mhTicketRef: data.mhTicketRef || '',
-            complaintCategory: data.complaintCategory || 'Facilities / Rooms',
+            complaintCategory: data.complaintCategory || 'RFA',
             receivedDate: data.receivedDate || data.date || new Date().toISOString().slice(0, 10),
             dueDate: data.dueDate || '',
             closedDate: data.closedDate || (['Resolved', 'Closed'].includes(String(data.status)) ? new Date().toISOString().slice(0, 10) : ''),

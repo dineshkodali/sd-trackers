@@ -18,11 +18,13 @@ import { ExportDropdown } from '../common/ExportDropdown';
 import { ExportColumnOption, ExportFormat, ExportScope, ExportOrientation } from '../common/ExportModal';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
+import { DEPARTURE_STATUSES, departureEmailSubject, normalizeDepartureStatus } from '../../config/departureStatuses';
+import { IconMail as Mail } from '@tabler/icons-react';
 
 const dispersalExportColumnsBase: ExportColumnOption[] = [
   { id: 'sno', label: 'S.No' },
   { id: 'siteName', label: 'Hotel / Site' },
-  { id: 'typeOfDispersal', label: 'Type of Dispersal' },
+  { id: 'typeOfDispersal', label: 'Departure Status' },
   { id: 'suName', label: 'Service User Name' },
   { id: 'suPortNassRef', label: 'Port / NASS Ref' },
   { id: 'flatRoomNumber', label: 'Room / Flat' },
@@ -34,7 +36,7 @@ const dispersalExportColumnsBase: ExportColumnOption[] = [
   { id: 'hoDispersalLetterReceived', label: 'HO Letter Received' },
   { id: 'travelled', label: 'Travelled' },
   { id: 'dateLeftProperty', label: 'Date Left Property' },
-  { id: 'incidentWarningCompleted', label: 'Warning Completed' },
+  { id: 'incidentWarningCompleted', label: 'Incident Reporting' },
   { id: 'reasonFailedToTravel', label: 'Reason Failed Travel' },
   { id: 'secondDispersalDate', label: 'Second Dispersal Date' }
 ];
@@ -108,7 +110,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
         (r.reasonFailedToTravelSecond && r.reasonFailedToTravelSecond.toLowerCase().includes(q));
 
       const matchesSite = isSitePermitted(r.siteName, siteFilter);
-      const matchesType = typeFilter === 'all' || r.typeOfDispersal === typeFilter;
+      const matchesType = typeFilter === 'all' || normalizeDepartureStatus(r.typeOfDispersal) === typeFilter;
       const matchesTravelled = travelledFilter === 'all' || r.travelled === travelledFilter;
       const matchesSecond = secondDispersalFilter === 'all' || 
         (secondDispersalFilter === 'yes' ? Boolean(r.secondDispersalDate && r.secondDispersalDate.trim()) : !r.secondDispersalDate);
@@ -156,7 +158,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
     addDispersalRecord({
       sno: dispersalRecords.length + 1,
       siteName: effectiveSite || '',
-      typeOfDispersal: data.typeOfDispersal || 'Dispersal',
+      typeOfDispersal: data.typeOfDispersal || 'Dispersed',
       dateReceived: data.dateReceived || new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
       suPortNassRef: data.suPortNassRef || '',
       reasonForDeparture: data.reasonForDeparture || 'Dispersal to Long-Term NASS accommodation',
@@ -167,14 +169,14 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
       hoDispersalLetterReceived: data.hoDispersalLetterReceived || 'Yes',
       travelled: data.travelled || 'Yes',
       dateLeftProperty: data.dateLeftProperty || '',
-      incidentWarningCompleted: data.incidentWarningCompleted || 'No need',
+      incidentWarningCompleted: data.incidentWarningCompleted || 'No',
       reasonFailedToTravel: data.reasonFailedToTravel || '',
       secondDispersalDate: data.secondDispersalDate || '',
       dateSecondLetterHanded: data.dateSecondLetterHanded || '',
       secondIaExitBriefingCompleted: data.secondIaExitBriefingCompleted || 'No',
       secondDispersalTravelled: data.secondDispersalTravelled || 'No',
       secondDateLeftProperty: data.secondDateLeftProperty || '',
-      secondIncidentWarningCompleted: data.secondIncidentWarningCompleted || 'No need',
+      secondIncidentWarningCompleted: data.secondIncidentWarningCompleted || 'No',
       reasonFailedToTravelSecond: data.reasonFailedToTravelSecond || '',
       ...data,
       attachments: Array.isArray(data.attachments) ? data.attachments : []
@@ -303,12 +305,12 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-[#242424] tracking-tight">Dispersal Sheet</h1>
+                <h1 className="text-base font-bold text-[#242424] tracking-tight">Departures</h1>
                 <span className="text-xs bg-blue-50 text-[#0078d4] font-semibold px-2 py-0.5 rounded-xs border border-blue-200">
                   {filteredRecords.length} Dispersals
                 </span>
               </div>
-              <p className="text-xs text-neutral-500">Departures, NASS transfers, exit briefings and Home Office letters.</p>
+              <p className="text-xs text-neutral-500">Departure status, exit briefings and Home Office letters. Only these departure statuses may be used, and the status goes in the subject line of the email to the CRH Service Centre.</p>
             </div>
           </div>
 
@@ -413,11 +415,8 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
             onChange={e => { setTypeFilter(e.target.value); setCurrentPage(1); }}
             className="w-full px-3 py-1.5 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs text-[#242424] focus:bg-white focus:border-[#0d9488] focus:ring-1 focus:ring-[#0d9488] outline-hidden transition-all"
           >
-            <option value="all">All Dispersal Types</option>
-            <option value="NTV (Move on Completed)">NTV (Move on Completed)</option>
-            <option value="Eviction">Eviction</option>
-            <option value="Dispersal">Dispersal</option>
-            <option value="Self-Departure (Gone to Contact)">Self-Departure (Gone to Contact)</option>
+            <option value="all">All Departure Statuses</option>
+            {DEPARTURE_STATUSES.map(st => <option key={st.value} value={st.value}>{st.value}</option>)}
           </select>
 
           <select
@@ -490,6 +489,13 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
                     <td className="p-2.5 text-right whitespace-nowrap sticky right-0 bg-white/95 backdrop-blur-xs shadow-[-2px_0_4px_rgba(0,0,0,0.04)]">
                       <RowActions className="flex items-center justify-end gap-1.5">
                         <RecordExportButton record={record as any} />
+                        <a
+                          href={`mailto:?subject=${encodeURIComponent(departureEmailSubject(record.typeOfDispersal, record.suPortNassRef))}`}
+                          className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors cursor-pointer"
+                          title={`Email the CRH Service Centre (subject: ${departureEmailSubject(record.typeOfDispersal, record.suPortNassRef)})`}
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                        </a>
                         <button
                           onClick={() => setViewingRecord(record)}
                           className="p-1 hover:bg-[#edebe9] text-[#605e5c] hover:text-[#242424] rounded-xs transition-colors cursor-pointer"
@@ -544,7 +550,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
         initialValues={{
           sno: dispersalRecords.length + 1,
           siteName: (!canAccessAllSites() && (allowedSites || []).length <= 1) ? assignedSite : (siteFilter !== 'all' ? siteFilter : (assignedSite || allowedSites[0])),
-          typeOfDispersal: 'Dispersal',
+          typeOfDispersal: 'Dispersed',
           dateReceived: new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
           suName: '',
           suPortNassRef: '',
@@ -556,7 +562,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
           hoDispersalLetterReceived: 'Yes',
           travelled: 'Yes',
           dateLeftProperty: '',
-          incidentWarningCompleted: 'No need',
+          incidentWarningCompleted: 'No',
           reasonFailedToTravel: '',
           secondDispersalDate: '',
           attachments: []
@@ -599,7 +605,7 @@ export const DispersalTableSection: React.FC<DispersalTableSectionProps> = ({
       <TableSchemaEditorModal<DispersalRecord>
         isOpen={isSchemaModalOpen}
         onClose={() => setIsSchemaModalOpen(false)}
-        moduleTitle="Dispersal Sheet"
+        moduleTitle="Departures"
         columns={columns}
         onSaveColumns={saveColumns}
         onResetToDefault={resetToDefault}

@@ -354,7 +354,7 @@ export function DynamicRecordFormModal<T = any>({
    */
   const isSuProfileColumn = (col: TableColumnConfig<T>): boolean => {
     const key = String(col.key).toLowerCase().replace(/[^a-z0-9]/g, '');
-    return ['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'nassref',
+    return ['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'suportreference', 'nassref',
       'dob', 'sudob', 'dateofbirth', 'nationality', 'preferredlanguage'].includes(key) || isDobColumn(col) || !!col.suField;
   };
   const singleSuColumn = (cols: TableColumnConfig<T>[]) => {
@@ -792,7 +792,7 @@ export function DynamicRecordFormModal<T = any>({
                 next[String(c.key)] = occ.name;
               }
               const ck = String(c.key).toLowerCase().replace(/[^a-z0-9]/g, '');
-              if (['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'nassref'].includes(ck)) {
+              if (['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'suportreference', 'nassref'].includes(ck)) {
                 next[String(c.key)] = occ.portRef || '';
               }
               if (['dob', 'dateofbirth', 'sudob'].includes(ck) && occ.dob) {
@@ -1316,7 +1316,7 @@ export function DynamicRecordFormModal<T = any>({
                               if (extra.portRef) {
                                 formColumns.forEach(c => {
                                   const ck = String(c.key).toLowerCase().replace(/[^a-z0-9]/g, '');
-                                  if (['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'nassref'].includes(ck)) {
+                                  if (['portref', 'portrefs', 'portreference', 'portornassref', 'suportnassref', 'suportreference', 'nassref'].includes(ck)) {
                                     handleChange(String(c.key), extra.portRef);
                                   }
                                 });
