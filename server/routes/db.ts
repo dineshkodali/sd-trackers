@@ -11,6 +11,7 @@ import { getSupabaseAdmin, isSupabaseConfigured, getSupabaseUrl, getSupabaseAnon
 import { runDatabaseMigrations, loadSchemaSql } from '../migrate.js';
 import { toDatabaseRow, fromDatabaseRow, TABLE_COLUMNS, DATA_TABLES, moduleLabelFor, resolveSiteId, resolveSiteName } from '../schemaAdapter.js';
 import { requireRole } from '../middleware/requireAuth.js';
+import { sanitizeRecord } from '../../src/utils/sanitizeInput.js';
 import { findWriteIssues, writeValidationMode, describeIssues } from '../writeValidation.js';
 import { getLiveSchema, getLiveColumns, invalidateLiveSchema } from '../liveSchema.js';
 import { seedReferenceData } from '../seed.js';
@@ -313,6 +314,8 @@ function sanitizeWriteBody(req: Request, def: EntityDef, isUpdate: boolean) {
  * value - and lets the write continue; WRITE_VALIDATION=strict rejects it. Returns false when it has answered the request.
  */
 function checkWriteBody(req: Request, res: Response, def: EntityDef): boolean {
+  // Clean what arrives (control characters, script elements, unsafe links) before it is checked and stored.
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) req.body = sanitizeRecord(req.body);
   const issues = findWriteIssues(req.body);
   if (issues.length === 0) return true;
   const detail = issues.map(i => `${i.field}:${i.rule}`).join(', ');

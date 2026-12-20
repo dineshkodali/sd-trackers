@@ -41,7 +41,14 @@ export const PropertyRelativeSUSelector: React.FC<PropertyRelativeSUSelectorProp
   placeholder = 'Select Service User...',
   hasError = false
 }) => {
-  const { vulnerableSUs, challengingSUs, spcdRecords, dailyRegisterRecords, newArrivalsRecords, sites, canAccessAllSites, allowedSites } = useApp();
+  const app = useApp();
+  const { sites, canAccessAllSites, allowedSites } = app;
+  // Archived or departed records never offer a person: they live in the archives only.
+  const vulnerableSUs = useMemo(() => (app.vulnerableSUs || []).filter(r => r.status !== 'Archived'), [app.vulnerableSUs]);
+  const challengingSUs = useMemo(() => (app.challengingSUs || []).filter(r => r.status !== 'Archived'), [app.challengingSUs]);
+  const spcdRecords = useMemo(() => (app.spcdRecords || []).filter(r => !r.isArchived), [app.spcdRecords]);
+  const dailyRegisterRecords = useMemo(() => (app.dailyRegisterRecords || []).filter(r => r.occupied !== 'No'), [app.dailyRegisterRecords]);
+  const newArrivalsRecords = useMemo(() => (app.newArrivalsRecords || []).filter(r => !/^(archived|departed)$/i.test(String(r.status || ''))), [app.newArrivalsRecords]);
 
   const [serviceUsers, setServiceUsers] = useState<ServiceUserMaster[]>([]);
   const [properties, setProperties] = useState<PropertyMaster[]>([]);

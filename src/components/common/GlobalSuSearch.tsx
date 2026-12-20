@@ -29,7 +29,7 @@ export const GlobalSuSearch: React.FC = () => {
     if (Date.now() - loadedAt.current < CACHE_MS || loading) return;
     setLoading(true);
     try {
-      const res = await suPropertyService.getServiceUsers(undefined, { includeArchived: true });
+      const res = await suPropertyService.getServiceUsers();
       if (res.success) {
         setUsers(res.data);
         loadedAt.current = Date.now();

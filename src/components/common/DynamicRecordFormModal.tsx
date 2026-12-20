@@ -1,3 +1,4 @@
+import { sanitizeRecord } from '../../utils/sanitizeInput';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { IconX as X, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconLock as Lock, IconBuilding as Building2, IconUserCheck as UserCheck, IconPlus as Plus, IconSettings2 as Settings2 } from '@tabler/icons-react';
 import { TableColumnConfig, SelectOption } from '../../types/tableSchema';
@@ -1051,7 +1052,7 @@ export function DynamicRecordFormModal<T = any>({
 
       const saveFn = onSave || onSubmit;
       if (saveFn) {
-        await saveFn(processed);
+        await saveFn(sanitizeRecord(processed, { stripTags: true }));
       }
       onClose();
     } catch (err: any) {
