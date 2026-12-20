@@ -226,6 +226,25 @@ export const DEFAULT_RULES = [
     createdAt: '2026-12-11T00:00:00Z',
     updatedAt: '2026-12-11T00:00:00Z'
   },
+  {
+    id: 'rule-sched-12',
+    eventCode: 'welfare.absence_alert',
+    module: 'Safeguarding',
+    title: 'No Meal Taken: Absent and Welfare Check Raised',
+    description: 'Sent when a resident takes no meal (breakfast, lunch, dinner or fruit box) in a day: attendance is set to Absent, a welfare check is raised and a follow-up is opened. Goes to the property users and manager.',
+    enabled: true,
+    minSeverity: 'All',
+    recipientRoles: ['Staff', 'Area Manager', 'General Manager'],
+    notifySiteManager: true,
+    customRecipients: [],
+    customCc: [],
+    subjectTemplate: '[WELFARE CHECK] {{suName}} took no meals on {{date}} ({{site}})',
+    bodyTemplate: '{{suName}} (room {{room}}, ref {{portRef}}) took no meal on {{date}}, so attendance is Absent and a welfare check has been raised. {{followUp}}',
+    includeMetadata: false,
+    dispatchCount: 0,
+    createdAt: '2026-12-20T00:00:00Z',
+    updatedAt: '2026-12-20T00:00:00Z'
+  },
   // Safeguarding
   {
     id: 'rule-sg-01',
