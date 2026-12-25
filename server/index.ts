@@ -36,7 +36,7 @@ import { seedReferenceData } from './seed.js';
 import { invalidateLiveSchema } from './liveSchema.js';
 import { isSupabaseConfigured } from './supabase.js';
 import { getNetworkIps } from './urlHelper.js';
-import { securityHeaders, sanitizeServerErrors } from './middleware/securityHeaders.js';
+import { securityHeaders, sanitizeServerErrors, requireHttps } from './middleware/securityHeaders.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { supabaseProxy, attachSupabaseUpgrade } from './supabaseProxy.js';
 
@@ -144,6 +144,7 @@ async function startServer() {
   const trustProxy = (process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal').trim();
   app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
   app.disable('x-powered-by');
+  app.use(requireHttps());
   app.use(securityHeaders());
   app.use(sanitizeServerErrors());
   // Same-origin Supabase gateway; mounted before body parsing so request bodies stream through untouched.

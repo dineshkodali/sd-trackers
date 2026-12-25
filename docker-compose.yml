@@ -1,11 +1,45 @@
+name: sdtracker
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: sdtracker-app
+    image: sdtracker-app
     restart: unless-stopped
-    ports:
-      - "${PORT:-3020}:3020"
     env_file:
       - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3020"
+      # Plain HTTP from outside is redirected (pages) or refused (data).
+      FORCE_HTTPS: ${FORCE_HTTPS:-true}
+    # Reachable only from this machine; the public entry point is HTTPS (below, or your own proxy).
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3020}:3020"
+    volumes:
+      - app-data:/app/server/data
+
+  # docker compose --profile https up -d --build
+  https:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

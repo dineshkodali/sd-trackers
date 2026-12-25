@@ -9,7 +9,7 @@ Safeguarding and accommodation-compliance management for people placed in contra
 | Frontend | React 19, Vite 6, Tailwind CSS 4, TypeScript 5.8 |
 | API | Express 4 (`server/`), bundled to `dist/server.cjs` with esbuild |
 | Database and auth | PostgreSQL on Supabase (Supabase Auth, Row Level Security) |
-| Hosting | AWS Amplify (static frontend) today; Docker image prepared |
+| Hosting | AWS Amplify (static frontend) today; or Docker (see below) |
 | Tests | `node:test` (business rules), Vitest + Testing Library (components), Playwright (E2E, axe), PGlite (database), k6 (performance) |
 | CI | GitHub Actions |
 
@@ -25,7 +25,6 @@ Safeguarding and accommodation-compliance management for people placed in contra
 | `.github/workflows/` | CI, test, security, performance, accessibility and Cloudflare audit workflows |
 | `docs/` | Architecture, hosting and design documents; `docs/CI-CD/` for testing and pipeline guides |
 | `security-assessment/` | (local only, not published) security assessment reports and evidence |
-| `repository-cleanup/` | Repository audit and cleanup reports; `review-before-deletion/` holds files awaiting a human decision |
 | `deploy/`, `amplify.yml`, `Dockerfile`, `docker-compose.yml` | Deployment configuration |
 | `public/`, `status/` | Static assets, report templates, status portal |
 | `design/` | iOS design pack (not part of the web app) |
@@ -77,16 +76,28 @@ There is no `supabase/` CLI project: database tests apply `db/schema.sql` and th
 
 ## Docker
 
+No API key is built into the image. The server reads them from `.env` at run time, and the browser reaches the database only through the server, so keys do not appear in the network tab.
+
+`.env` needs at least `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `AUTH_TOKEN_SECRET` and `APP_URL=https://your.domain` (plus the SMTP settings for email). Add `DOMAIN=your.domain` for the built-in HTTPS proxy.
+
 ```bash
-docker build -t sdtracker:test .
-docker run --rm -p 3020:3020 --env-file .env sdtracker:test
+docker compose --profile https up -d --build   # app + HTTPS on ports 80/443 (Caddy, automatic certificate)
+docker compose up -d --build                    # app only, on 127.0.0.1:3020, behind your own HTTPS proxy
 ```
 
-Multi-stage, non-root, health check on `/api/health`, no secrets baked in (`.dockerignore` excludes `.env*` and `server/data`). See `docs/CI-CD/deployment-guide.md`.
+HTTPS is forced by default (`FORCE_HTTPS=true`), so your own proxy must send `X-Forwarded-Proto` (see `deploy/nginx.conf.example`). Multi-stage build, non-root, health check on `/api/health`; runtime files are kept in the `app-data` volume.
+
+## Database access
+
+The publishable key is public by design, so the database rules are what protect the data. Run these in the Supabase SQL Editor:
+
+1. `db/security/01_close_anonymous_access.sql`: nobody can read or write without signing in.
+2. `db/security/02_server_only_access.sql`: server or Docker hosting only; all data then goes through the server's role and site checks.
+
+Also turn off public sign-ups (Authentication > Sign In / Providers).
 
 ## Security and confidentiality
 
 - `.env`, keys, `local/`, `server/data/` (runtime business records) and generated reports are git-ignored. Do not commit real resident, employee or financial data; use synthetic data in tests.
 - Report vulnerabilities privately to the repository owner, not in public issues.
 - Open security findings are tracked privately by the maintainers until fixed.
-- Repository hygiene decisions are in `repository-cleanup/`.

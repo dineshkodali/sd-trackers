@@ -11,7 +11,7 @@
 -- food_consumption_reports, food_box_requests
 --
 -- Grants SELECT, INSERT, UPDATE, DELETE permissions and configures RLS
--- policies for anon and authenticated roles so that the static frontend on
+-- policies for the authenticated role (never anon) so that the static frontend on
 -- AWS Amplify (or any deployment without an Express backend proxy) can query
 -- and mutate records directly via Supabase PostgREST.
 --
@@ -56,7 +56,7 @@ BEGIN
       -- Grant standard table privileges to all runtime roles
       EXECUTE format('GRANT ALL ON public.%I TO authenticated', t);
       EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
-      EXECUTE format('GRANT ALL ON public.%I TO anon', t);
+      EXECUTE format('REVOKE ALL ON public.%I FROM anon', t);
 
       -- Clean up previous versions of direct policies
       EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'direct_auth_all_' || t, t);
@@ -69,11 +69,6 @@ BEGIN
         'direct_auth_all_' || t, t
       );
 
-      -- Policy 2: Anonymous / direct client connections have full CRUD access
-      EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR ALL TO anon USING (true) WITH CHECK (true)',
-        'direct_anon_all_' || t, t
-      );
     END IF;
   END LOOP;
 END $$;
@@ -85,37 +80,37 @@ DO $$
 BEGIN
   -- Archive request & decision RPCs
   IF to_regprocedure('public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
 
   -- Household RPCs
   IF to_regprocedure('public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
 
   -- Transport funding workflow transition RPC
   IF to_regprocedure('public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB) TO authenticated;
   END IF;
 
   -- Oyster card inventory & issue/return RPCs
   IF to_regprocedure('public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
 END $$;
 

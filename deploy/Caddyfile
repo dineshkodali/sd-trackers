@@ -1,0 +1,6 @@
+# HTTPS in front of the app. Caddy obtains and renews the certificate for DOMAIN
+# and redirects HTTP to HTTPS by itself.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:3020
+}

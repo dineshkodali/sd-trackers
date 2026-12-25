@@ -226,9 +226,9 @@ export const emailNotificationService = {
       return null;
     }
     try {
-      const res = await fetchWithTimeout(getApiUrl('/api/smtp/status'), {
-        headers: getAuthHeaders()
-      }, 3000);
+      let res = await fetchWithTimeout(getApiUrl('/api/smtp/account'), { headers: getAuthHeaders() }, 3000);
+      // Non-administrators only learn whether mail is configured.
+      if (res.status === 401 || res.status === 403) res = await fetchWithTimeout(getApiUrl('/api/smtp/status'), {}, 3000);
       if (res.ok) {
         return await res.json();
       }

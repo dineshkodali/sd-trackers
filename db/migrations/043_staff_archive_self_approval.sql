@@ -69,7 +69,7 @@ END; $$ LANGUAGE plpgsql;
 REVOKE ALL ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO service_role;
 -- Direct (browser) mode, same as migration 025
-GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
 
 -- Staff may now raise archive requests: the role permission defaults to on (an admin can still switch it off in Roles).
 UPDATE public.role_permissions SET can_archive_restore = TRUE WHERE id = 'Staff' AND can_archive_restore IS NOT TRUE;

@@ -1,8 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-// Safe project fallbacks for client-side Supabase connectivity
+// The project address is not a secret. No API key is written into the source: on the Docker /
+// Node server the gateway supplies it, and static hosting must set VITE_SUPABASE_ANON_KEY.
 const DEFAULT_SUPABASE_URL = 'https://kxikojvpcyprfbyxsdaa.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Gyrx4Cg-tpjkXwitgNrLqA_jp0ZJpDd';
 
 const env = (import.meta as any).env || {};
 // Sent instead of the real key when the server gateway is in use; the server swaps in the real one.
@@ -59,7 +59,7 @@ const projectKey: string =
   env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   win.__VITE_SUPABASE_ANON_KEY__ ||
   win.__VITE_SUPABASE_PUBLISHABLE_KEY__ ||
-  DEFAULT_SUPABASE_ANON_KEY;
+  '';
 
 const supabaseUrl: string = resolveSupabaseUrl();
 const supabaseAnonKey: string = usingGateway ? GATEWAY_KEY_PLACEHOLDER : projectKey;

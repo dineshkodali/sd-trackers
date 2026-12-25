@@ -14,7 +14,9 @@ RUN npm run build
 # Stage 2: Production Runtime
 # ==========================================
 FROM node:22-alpine AS runner
-ENV NODE_ENV=production
+ENV NODE_ENV=production \
+    PORT=3020 \
+    OPEN_BROWSER=false
 WORKDIR /app
 
 COPY package*.json ./
@@ -29,6 +31,10 @@ COPY --from=builder --chown=node:node /app/db ./db
 # The server reads these relative to its working directory at runtime (status portal, report templates)
 COPY --from=builder --chown=node:node /app/status ./status
 COPY --from=builder --chown=node:node /app/public/templates ./public/templates
+
+# Files the server writes at runtime; mount a volume here so they survive redeploys
+RUN mkdir -p /app/server/data && chown node:node /app/server/data
+VOLUME ["/app/server/data"]
 
 # Run as the unprivileged user shipped in the node image
 USER node

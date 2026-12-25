@@ -1463,7 +1463,7 @@ BEGIN
   FOREACH t IN ARRAY finance_tables LOOP
     EXECUTE format('GRANT ALL ON public.%I TO authenticated', t);
     EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
-    EXECUTE format('GRANT SELECT ON public.%I TO anon', t);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon', t);
   END LOOP;
 END $$;
 
@@ -6047,5 +6047,8 @@ BEGIN
     CREATE POLICY "Allow authenticated users su_onboarding" ON public.su_onboarding FOR ALL TO authenticated USING (true) WITH CHECK (true);
   END IF;
 END $$;
+
+-- Only the server (service role) reads or writes the reminder send log.
+ALTER TABLE IF EXISTS public.scheduled_notification_log ENABLE ROW LEVEL SECURITY;
 
 NOTIFY pgrst, 'reload schema';

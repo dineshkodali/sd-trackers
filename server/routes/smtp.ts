@@ -1066,7 +1066,13 @@ function renderNotificationHtml(options: {
 // -------------------------------------------------------------
 
 // GET /api/smtp/status
-router.get('/status', async (req: Request, res: Response) => {
+// Public: configuration flags only. The mail account and host are not disclosed.
+router.get('/status', (_req: Request, res: Response) => {
+  res.json({ configured: getSmtpConfigSummary().configured, mode: 'production' });
+});
+
+// Mail server and account details, for administrators' settings screens.
+router.get('/account', requireRole(...ADMIN_ROLES), (_req: Request, res: Response) => {
   const summary = getSmtpConfigSummary();
   res.json({
     configured: summary.configured,

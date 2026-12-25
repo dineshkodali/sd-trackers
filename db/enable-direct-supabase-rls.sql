@@ -2,7 +2,7 @@
 -- Enable Direct Supabase RLS Policies for AWS Amplify / Static Hosting
 --
 -- This script enables direct read/write access for authenticated users
--- (and public/anon read access where appropriate) so that the application
+-- (anonymous visitors get nothing) so that the application
 -- hosted on AWS Amplify can connect directly to Supabase PostgREST
 -- without requiring an Express backend server.
 --
@@ -123,7 +123,7 @@ BEGIN
       -- Grant standard table privileges to all runtime roles
       EXECUTE format('GRANT ALL ON public.%I TO authenticated', t);
       EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
-      EXECUTE format('GRANT ALL ON public.%I TO anon', t);
+      EXECUTE format('REVOKE ALL ON public.%I FROM anon', t);
 
       -- Clean up previous versions of direct policies
       EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'direct_auth_all_' || t, t);
@@ -136,33 +136,24 @@ BEGIN
         'direct_auth_all_' || t, t
       );
 
-      -- Policy 2: Anonymous / direct client connections have full CRUD access
-      EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR ALL TO anon USING (true) WITH CHECK (true)',
-        'direct_anon_all_' || t, t
-      );
     END IF;
   END LOOP;
 END $$;
 
--- Allow anon to create audit logs and self-register/reset password audits
+-- Anonymous visitors get no access; earlier anonymous policies are removed.
 DO $$
 BEGIN
   IF to_regclass('public.audit_trails') IS NOT NULL THEN
     DROP POLICY IF EXISTS "direct_anon_insert_audit" ON public.audit_trails;
-    CREATE POLICY "direct_anon_insert_audit" ON public.audit_trails FOR INSERT TO anon WITH CHECK (true);
   END IF;
 
   IF to_regclass('public.profiles') IS NOT NULL THEN
     DROP POLICY IF EXISTS "direct_anon_insert_profiles" ON public.profiles;
-    CREATE POLICY "direct_anon_insert_profiles" ON public.profiles FOR INSERT TO anon WITH CHECK (true);
     DROP POLICY IF EXISTS "direct_anon_update_profiles" ON public.profiles;
-    CREATE POLICY "direct_anon_update_profiles" ON public.profiles FOR UPDATE TO anon USING (true) WITH CHECK (true);
   END IF;
 
   IF to_regclass('public.sites') IS NOT NULL THEN
     DROP POLICY IF EXISTS "direct_anon_update_sites" ON public.sites;
-    CREATE POLICY "direct_anon_update_sites" ON public.sites FOR ALL TO anon USING (true) WITH CHECK (true);
   END IF;
 END $$;
 
@@ -171,31 +162,31 @@ END $$;
 DO $$
 BEGIN
   IF to_regprocedure('public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.request_su_archive(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.decide_su_archive_request(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.add_household_member(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.remove_household_member(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.set_household_relationship(TEXT,TEXT,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.transition_transport_funding(TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,JSONB) TO authenticated;
   END IF;
   IF to_regprocedure('public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.issue_oyster_card(TEXT,TEXT,TEXT,NUMERIC,DATE,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.return_oyster_card(TEXT,NUMERIC,TEXT,TEXT,DATE,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
   IF to_regprocedure('public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT) TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION public.set_oyster_balance(TEXT,NUMERIC,TEXT,TEXT,TEXT) TO authenticated;
   END IF;
 END $$;
 

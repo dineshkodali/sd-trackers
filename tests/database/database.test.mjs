@@ -50,11 +50,8 @@ test('row level security is enabled on every public table except an explicit all
   assert.deepEqual(offenders, []);
 });
 
-// SECURITY RATCHET. Migrations 001/019/025 and db/enable-direct-supabase-rls.sql deliberately create
-// "FOR ALL TO anon USING (true)" policies so the static Amplify build can talk to Supabase directly. That means
-// anyone holding the public anon key can read/write those tables. We cannot remove them without breaking the
-// current hosting model, so the list is frozen in anon-open-baseline.json: CI fails if it GROWS, and also if it
-// shrinks (so the baseline is tightened). Regenerate deliberately with UPDATE_BASELINE=1.
+// SECURITY RATCHET. Nothing may be writable by an anonymous visitor: the anon key is public by design.
+// The accepted list in anon-open-baseline.json may only shrink. Regenerate deliberately with UPDATE_BASELINE=1.
 test('anon-open RLS policies: the set of exposed tables must not grow (security ratchet)', async () => {
   const db = await getDb();
   const r = await db.query(`SELECT DISTINCT tablename FROM pg_policies

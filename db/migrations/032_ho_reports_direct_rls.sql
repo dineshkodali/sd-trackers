@@ -31,7 +31,7 @@ BEGIN
       -- Grant standard table privileges to all runtime roles
       EXECUTE format('GRANT ALL ON public.%I TO authenticated', t);
       EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
-      EXECUTE format('GRANT ALL ON public.%I TO anon', t);
+      EXECUTE format('REVOKE ALL ON public.%I FROM anon', t);
 
       -- Clean up previous versions of direct policies
       EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'direct_auth_all_' || t, t);
@@ -47,11 +47,6 @@ BEGIN
         'direct_auth_all_' || t, t
       );
 
-      -- Policy 2: Anonymous / direct client connections have full CRUD access
-      EXECUTE format(
-        'CREATE POLICY %I ON public.%I FOR ALL TO anon USING (true) WITH CHECK (true)',
-        'direct_anon_all_' || t, t
-      );
     END IF;
   END LOOP;
 END $$;

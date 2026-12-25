@@ -229,8 +229,8 @@ ALTER TABLE public.food_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Grants
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
 
 -- Authenticated Access Policies
 DROP POLICY IF EXISTS "Allow authenticated laundry_logs" ON public.laundry_logs;
@@ -247,13 +247,9 @@ CREATE POLICY "Allow authenticated prop_user_assignments" ON public.property_use
 
 -- Anonymous Staging / API Access Policies
 DROP POLICY IF EXISTS "Allow anon laundry_logs" ON public.laundry_logs;
-CREATE POLICY "Allow anon laundry_logs" ON public.laundry_logs FOR ALL TO anon USING (true) WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow anon hot_food_logs" ON public.hot_food_logs;
-CREATE POLICY "Allow anon hot_food_logs" ON public.hot_food_logs FOR ALL TO anon USING (true) WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow anon audit_trails" ON public.audit_trails;
-CREATE POLICY "Allow anon audit_trails" ON public.audit_trails FOR ALL TO anon USING (true) WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow anon prop_user_assignments" ON public.property_user_assignments;
-CREATE POLICY "Allow anon prop_user_assignments" ON public.property_user_assignments FOR ALL TO anon USING (true) WITH CHECK (true);

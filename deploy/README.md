@@ -7,11 +7,11 @@ This directory contains configuration templates and guides for deploying the **S
 ### 1. Docker & Docker Compose (Recommended for VPS / Dedicated Server)
 The application includes a production-ready container definition:
 - Root [`Dockerfile`](../Dockerfile): Multi-stage container build compiling frontend assets and hosting the Node.js/Express backend.
-- Root [`docker-compose.yml`](../docker-compose.yml): Runs the containerized application on port 3020 with all environment variables.
+- Root [`docker-compose.yml`](../docker-compose.yml): Runs the application on `127.0.0.1:3020`, with an optional HTTPS proxy ([`Caddyfile`](./Caddyfile)) under the `https` profile. See the Docker section of the root [README](../README.md).
 
 To start:
 ```bash
-docker-compose up -d --build
+docker compose --profile https up -d --build
 ```
 
 ### 2. Nginx Reverse Proxy with SSL

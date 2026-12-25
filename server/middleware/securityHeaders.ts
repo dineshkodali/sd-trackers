@@ -18,6 +18,29 @@ function originOf(url?: string): string | null {
   }
 }
 
+const isHttpsForced = () => String(process.env.FORCE_HTTPS || '').toLowerCase() === 'true';
+
+/**
+ * With FORCE_HTTPS=true, plain HTTP is turned away: page loads are redirected and
+ * anything that carries data is refused (a redirect would come after the body had
+ * already crossed the network). req.secure relies on the reverse proxy sending
+ * X-Forwarded-Proto. Health checks and local access stay on HTTP.
+ */
+export function requireHttps() {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!isHttpsForced() || req.secure || req.path === '/api/health') return next();
+    const host = String(req.headers.host || '');
+    if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)) return next();
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      // Prefer the configured address so a forged Host header cannot choose the target.
+      const origin = originOf(process.env.APP_URL) || originOf(process.env.PUBLIC_URL);
+      const target = origin ? new URL(origin).host : host;
+      return res.redirect(308, `https://${target}${req.originalUrl}`);
+    }
+    res.status(403).json({ error: 'HTTPS is required.' });
+  };
+}
+
 export function buildContentSecurityPolicy(allowInlineScripts = false): string {
   // The browser reaches Supabase only through this origin (/supabase proxy), so the
   // database host is deliberately absent from this header. Use CSP_CONNECT_SRC to add hosts.
@@ -43,6 +66,7 @@ export function buildContentSecurityPolicy(allowInlineScripts = false): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'self'",
+    ...(isHttpsForced() ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 }
 

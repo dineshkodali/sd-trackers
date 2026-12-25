@@ -6,9 +6,9 @@ version: 1
 # Amplify Hosting serves static files. For /api/* calls to reach your Express backend,
 # EITHER:
 #   1. Set VITE_API_URL in Amplify Console (App settings > Environment variables)
-#      e.g. VITE_API_URL = https://api.trackers.sdcdms.co.uk (or http://YOUR_VPS_IP:3020)
+#      e.g. VITE_API_URL = https://api.trackers.sdcdms.co.uk (https only)
 #   2. OR set a Rewrite Rule in Amplify Console (App settings > Rewrites and redirects):
-#      Order 1: /api/<*> -> http://YOUR_BACKEND_IP:3020/api/<*> (200 Rewrite)
+#      Order 1: /api/<*> -> https://YOUR_BACKEND_DOMAIN/api/<*> (200 Rewrite)
 #      Order 2: </^[^.]+$|\.(?!(css|...)$)([^.]+$)/> -> /index.html (200 Rewrite)
 # ==============================================================================
 frontend:
@@ -17,6 +17,12 @@ frontend:
       commands:
         # Install exact dependencies with cached offline preference for fast builds
         - npm ci --cache .npm --prefer-offline
+        # Without a backend the browser needs the publishable key; none is kept in the source
+        - |
+          if [ -z "$VITE_SUPABASE_ANON_KEY$VITE_SUPABASE_PUBLISHABLE_KEY" ] && [ -z "$VITE_API_URL" ]; then
+            echo "[Amplify Build] ERROR: set VITE_SUPABASE_ANON_KEY (static hosting) or VITE_API_URL (backend)."
+            exit 1
+          fi
         # Diagnostic check for API backend routing
         - |
           if [ -n "$VITE_API_URL" ]; then
