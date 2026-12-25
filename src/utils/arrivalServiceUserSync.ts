@@ -8,6 +8,7 @@ export interface ArrivalSyncInput {
   portReference?: string;
   name: string;
   dob?: string;
+  gender?: string;
   country?: string;
   language?: string;
   contactNumber?: string;
@@ -83,13 +84,18 @@ async function syncArrivalCore(
   }
 
   // Reuse an existing Service User if this person is already registered
-  const all = await suPropertyService.getServiceUsers();
+  const all = await suPropertyService.getServiceUsers(undefined, { includeArchived: true });
   const ref = norm(arrival.portReference);
   const fullName = norm(`${firstName} ${lastName}`);
   let su = (all.data || []).find(u =>
     (ref && norm(u.externalReference) === ref) ||
-    (arrival.dob && u.dateOfBirth === arrival.dob && norm(`${u.firstName} ${u.lastName}`) === fullName)
+    (arrival.dob && u.dateOfBirth === arrival.dob && norm(`${u.firstName} ${u.lastName}`) === fullName) ||
+    // Nothing else to tell them apart: the same name at the same site is the same person, not a second profile.
+    (!ref && !arrival.dob && u.siteId === siteId && norm(`${u.firstName} ${u.lastName}`) === fullName)
   );
+  if (su && (su.status === 'Archived' || su.archiveStatus === 'Archived')) {
+    return { serviceUser: su, created: false, placed: false, warnings: [...warnings, `${arrival.name} has an archived profile (${su.suReference}). Restore it to show them in the Service Users list.`] };
+  }
   let created = false;
   // Only a real category is sent: "None" is the profile's default, so there is nothing to record for it.
   const hasDisability = !!arrival.disabilityCategory && !['none', 'no', 'n/a'].includes(arrival.disabilityCategory.trim().toLowerCase());
@@ -106,6 +112,7 @@ async function syncArrivalCore(
     const res = await suPropertyService.createServiceUser({
       firstName, lastName,
       dateOfBirth: arrival.dob || undefined,
+      gender: arrival.gender || undefined,
       nationality: arrival.country || undefined,
       preferredLanguage: arrival.language || 'English',
       status: 'Active',
@@ -121,6 +128,7 @@ async function syncArrivalCore(
       const retry = await suPropertyService.createServiceUser({
         firstName, lastName,
         dateOfBirth: arrival.dob || undefined,
+      gender: arrival.gender || undefined,
         nationality: arrival.country || undefined,
         preferredLanguage: arrival.language || 'English',
         status: 'Active',
@@ -143,6 +151,11 @@ async function syncArrivalCore(
   // Existing Service User: the room chosen on the arrival is their room. No placement yet -> place them;
   // placed elsewhere -> move them; already in that room -> nothing to do.
   if (placementData) {
+    // A returning resident is active again, otherwise the register would release their bed straight away.
+    if (su.status === 'Discharged' || su.status === 'Inactive') {
+      const res = await suPropertyService.updateServiceUser(su.id, { status: 'Active' });
+      if (!res.success) warnings.push(res.error || 'The profile could not be set back to Active.');
+    }
     const active = await suPropertyService.getPlacements({ suId: su.id, status: 'Active' });
     const current = pickActivePlacement(active.data || []);
     if (!current) {

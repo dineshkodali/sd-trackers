@@ -75,6 +75,10 @@ export const FinanceSupplierModal: React.FC<FinanceSupplierModalProps> = ({
       setError('Please enter a supplier name');
       return;
     }
+    if (!email.trim() || !phone.trim()) {
+      setError('Please enter the supplier contact email and phone');
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
@@ -210,7 +214,7 @@ export const FinanceSupplierModal: React.FC<FinanceSupplierModalProps> = ({
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#323130] mb-1">
-                  Contact Email (Optional)
+                  Contact Email *
                 </label>
                 <div className="relative">
                   <Mail className="w-3.5 h-3.5 text-[#8a8886] absolute left-2.5 top-2" />
@@ -218,6 +222,7 @@ export const FinanceSupplierModal: React.FC<FinanceSupplierModalProps> = ({
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
+                    required
                     placeholder="orders@supplier.co.uk"
                     className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-[#8a8886] rounded-xs focus:outline-none focus:border-[#0d9488]"
                   />
@@ -226,7 +231,7 @@ export const FinanceSupplierModal: React.FC<FinanceSupplierModalProps> = ({
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#323130] mb-1">
-                  Contact Phone (Optional)
+                  Contact Phone *
                 </label>
                 <div className="relative">
                   <Phone className="w-3.5 h-3.5 text-[#8a8886] absolute left-2.5 top-2" />
@@ -234,6 +239,7 @@ export const FinanceSupplierModal: React.FC<FinanceSupplierModalProps> = ({
                     type="tel"
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
+                    required
                     placeholder="+44 20 ..."
                     className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-[#8a8886] rounded-xs focus:outline-none focus:border-[#0d9488]"
                   />

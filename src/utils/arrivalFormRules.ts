@@ -55,6 +55,7 @@ export interface ArrivalFormData {
   portReference?: string; name?: string; dob?: string; country?: string; language?: string; contactNumber?: string; email?: string;
   checkInDate?: string; hotel?: string; room?: string; aspenCard?: string; status?: string;
   disabilityCategory?: string; disabilityType?: string;
+  gender?: string;
   gpRegistered?: string; gpPractice?: string; pharmacy?: string; nhsNumber?: string;
   suComments?: string; dietaryRequirements?: string; availableToBook?: string;
 }
@@ -186,9 +187,13 @@ export function arrivalFormErrors(data: ArrivalFormData, today: string, only?: F
 
 export { digitsOnly };
 
-/** Extra rules when a new arrival is first registered: contact details and the room are mandatory (the room is chosen with the hotel). */
+/** Extra rules when a new arrival is first registered: identity, contact details and the room are mandatory (the room is chosen with the hotel). */
 export function arrivalCreateErrors(data: ArrivalFormData): Record<string, string> {
   const out: Record<string, string> = {};
+  if (!String(data.dob ?? '').trim()) out.dob = 'Date of birth is required.';
+  if (!String(data.gender ?? '').trim()) out.gender = 'Gender is required.';
+  if (!String(data.country ?? '').trim()) out.country = 'Country is required.';
+  if (!String(data.language ?? '').trim()) out.language = 'Language is required.';
   if (!String(data.contactNumber ?? '').trim()) out.contactNumber = 'Contact number is required.';
   if (!String(data.email ?? '').trim()) out.email = 'Email is required.';
   if (!String(data.hotel ?? '').trim()) out.hotel = 'Hotel is required.';

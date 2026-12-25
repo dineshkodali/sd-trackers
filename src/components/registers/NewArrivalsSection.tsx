@@ -20,6 +20,8 @@ import { sanitizeArrival, arrivalFormErrors, arrivalCreateErrors } from '../../u
 import { londonToday } from '../../utils/operationsRules';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
+import { registerEntryId, dedupeArrivals, arrivalsWithoutProfile } from '../../utils/registerEntry';
+import type { ServiceUserMaster } from '../../types/masterData';
 import {
   isDraftArrival, isOnboardingComplete, onboardingProgress, checklistOnlyFields, mergeArrivalFormIntoOnboarding, saveOnboarding, emptyOnboarding,
   type ArrivalOnboarding
@@ -29,7 +31,7 @@ import { suTrackerService } from '../../services/suTrackerService';
 import { suPropertyService } from '../../services/suPropertyService';
 
 /** Form fields that belong to the Service User's profile, not to the arrival record. */
-const INTAKE_KEYS = ['disabilityCategory', 'disabilityType', 'suComments', 'dietaryRequirements', 'availableToBook', 'gpRegistered', 'gpPractice', 'pharmacy', 'nhsNumber'];
+const INTAKE_KEYS = ['gender', 'disabilityCategory', 'disabilityType', 'suComments', 'dietaryRequirements', 'availableToBook', 'gpRegistered', 'gpPractice', 'pharmacy', 'nhsNumber'];
 
 interface NewArrivalsSectionProps {
   selectedSite: string;
@@ -122,10 +124,53 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     return 'Brit Hotel';
   }, [selectedSite, assignedSite]);
 
+  const queue = useMemo(() => dedupeArrivals(newArrivalsRecords), [newArrivalsRecords]);
+
+  // Arrivals recorded without a Service User profile do not appear in the Service Users list: offer to create them.
+  const [profiles, setProfiles] = useState<ServiceUserMaster[] | null>(null);
+  const [isCreatingProfiles, setIsCreatingProfiles] = useState(false);
+  const loadProfiles = React.useCallback(async () => {
+    const res = await suPropertyService.getServiceUsers(undefined, { includeArchived: true });
+    if (res.success) setProfiles(res.data);
+  }, []);
+  useEffect(() => {
+    void loadProfiles();
+    const onChange = () => { void loadProfiles(); };
+    window.addEventListener('sdtracker:masterDataUpdated', onChange);
+    return () => window.removeEventListener('sdtracker:masterDataUpdated', onChange);
+  }, [loadProfiles]);
+  const missingProfiles = useMemo(
+    () => profiles ? arrivalsWithoutProfile(newArrivalsRecords, profiles).filter(a => isSitePermitted(a.hotel, selectedSite)) : [],
+    [profiles, newArrivalsRecords, selectedSite, isSitePermitted]
+  );
+  const createMissingProfiles = async () => {
+    if (savingRef.current) return;
+    const names = missingProfiles.slice(0, 10).map(a => `- ${a.name} (${a.portReference || 'no Port Ref'})`).join('\n');
+    if (!window.confirm(`Create a Service User profile for ${missingProfiles.length} arrival(s)?\n\n${names}${missingProfiles.length > 10 ? '\n- ...' : ''}`)) return;
+    savingRef.current = true;
+    setIsCreatingProfiles(true);
+    const problems: string[] = [];
+    try {
+      // One at a time, so room capacity is checked against the placements just made.
+      for (const a of missingProfiles) {
+        const sync = await syncArrivalToServiceUser({
+          portReference: a.portReference, name: a.name, dob: a.dob, country: a.country, language: a.language,
+          contactNumber: a.contactNumber, email: a.email, hotel: a.hotel, room: a.room, checkInDate: a.checkInDate
+        }, sites as any);
+        problems.push(...sync.warnings.map(w => `${a.name}: ${w}`));
+      }
+    } finally {
+      await loadProfiles();
+      savingRef.current = false;
+      setIsCreatingProfiles(false);
+    }
+    if (problems.length) alert(problems.join('\n'));
+  };
+
   const arrivalCounts = useMemo(() => {
     let pending = 0;
     let allocated = 0;
-    newArrivalsRecords.forEach(r => {
+    queue.forEach(r => {
       if (isOnboardingComplete(r) || r.status === 'Onboarded') return;
       if (isSitePermitted(r.hotel, selectedSite)) {
         if (isArrivalAllocated(r, dailyRegisterRecords).allocated) {
@@ -136,10 +181,10 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       }
     });
     return { pending, allocated, total: pending + allocated };
-  }, [newArrivalsRecords, dailyRegisterRecords, selectedSite, isSitePermitted]);
+  }, [queue, dailyRegisterRecords, selectedSite, isSitePermitted]);
 
   const filteredArrivals = useMemo(() => {
-    return newArrivalsRecords.filter(r => {
+    return queue.filter(r => {
       if (isOnboardingComplete(r) || r.status === 'Onboarded') return false;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q || 
@@ -157,7 +202,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       if (allocationFilter === 'allocated') return isAlloc;
       return true;
     });
-  }, [newArrivalsRecords, searchQuery, selectedSite, isSitePermitted, allocationFilter, dailyRegisterRecords]);
+  }, [queue, searchQuery, selectedSite, isSitePermitted, allocationFilter, dailyRegisterRecords]);
 
   const sortedArrivals = useMemo(() => {
     return [...filteredArrivals].sort((a: any, b: any) => {
@@ -210,7 +255,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
 
   // Registering an arrival collects the contact details and the hotel + room together (all mandatory); the onboarding
   // checklist is then completed from the Service User profile, where the person stays a Draft until it is 100%.
-  const MANDATORY_ON_CREATE = ['contactNumber', 'email', 'hotel', 'room', 'aspenCard', 'dietaryRequirements', 'gpRegistered'];
+  const MANDATORY_ON_CREATE = ['dob', 'gender', 'country', 'language', 'contactNumber', 'email', 'hotel', 'room', 'aspenCard', 'dietaryRequirements', 'gpRegistered'];
   const createColumns = useMemo(() => formColumns.map(c => MANDATORY_ON_CREATE.includes(String(c.key)) ? { ...c, required: true } : c), [formColumns]);
   const editColumnsFor = (_a: NewArrivalRecord) => editColumns;
 
@@ -292,7 +337,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
 
     // One save: the Service User profile (with its room), the health / GP details and the completed checklist.
     const sync = await syncArrivalToServiceUser({
-      portReference: data.portReference, name: data.name || '', dob: data.dob, country: data.country, language: data.language,
+      portReference: data.portReference, name: data.name || '', dob: data.dob, gender: data.gender, country: data.country, language: data.language,
       contactNumber: data.contactNumber, email: data.email, hotel: allocatedRoom.hotel, room: allocatedRoom.roomNo, checkInDate,
       disabilityCategory: data.disabilityCategory, disabilityType: data.disabilityType
     }, sites as any);
@@ -318,7 +363,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
     // Occupy the room in the Live Daily Register. The person is now a Service User, so no arrival-queue record is kept.
     checkIntoRegister({
       hotel: allocatedRoom.hotel, roomNo: allocatedRoom.roomNo, floor: allocatedRoom.floor, portRef: data.portReference || '', name: data.name || '',
-      checkInDate, contactNo: data.contactNumber, email: data.email, aspenCard: data.aspenCard || '', dob: data.dob, nationality: data.country, language: data.language
+      checkInDate, contactNo: data.contactNumber, email: data.email, aspenCard: data.aspenCard || '', gender: data.gender, dob: data.dob, nationality: data.country, language: data.language
     });
     if (lines.length) alert(lines.join('\n'));
     navigateToRecord('suUsers', su.id, data.portReference || '');
@@ -341,11 +386,12 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
   };
 
   /** Puts the person in the Live Daily Register for their room (the room list then shows it as occupied). */
-  const checkIntoRegister = (p: { hotel: string; roomNo: string; floor?: string; portRef: string; name: string; checkInDate: string; contactNo?: string; email?: string; aspenCard?: string; dob?: string; nationality?: string; language?: string }) => {
+  const checkIntoRegister = (p: { hotel: string; roomNo: string; floor?: string; portRef: string; name: string; checkInDate: string; contactNo?: string; email?: string; aspenCard?: string; dob?: string; nationality?: string; language?: string; gender?: string }) => {
     addDailyRegisterRecord({
+      id: registerEntryId(p.portRef, p.name, p.checkInDate),
       hotel: p.hotel, roomNo: p.roomNo, floor: p.floor || undefined, registerDate: p.checkInDate,
       dailyOccupancy: { [p.checkInDate]: 'Occupied' }, portRef: p.portRef, name: p.name, checkInDate: p.checkInDate,
-      contactNo: p.contactNo, email: p.email, aspenCard: p.aspenCard || '', dob: p.dob, nationality: p.nationality, language: p.language,
+      contactNo: p.contactNo, email: p.email, aspenCard: p.aspenCard || '', gender: p.gender, dob: p.dob, nationality: p.nationality, language: p.language,
       singleBed: 1, doubleBed: 0, singleBunk: 0, doubleBunk: 0, cot: 0, occupied: 'Yes', isVoid: 'No', availableToBook: 'No'
     } as any);
   };
@@ -467,6 +513,18 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-[#0d9488]' : ''}`} />
             <span>{isSyncing ? 'Syncing...' : 'Sync Live DB'}</span>
           </button>
+
+          {canCreateRecord() && missingProfiles.length > 0 && (
+            <button
+              onClick={createMissingProfiles}
+              disabled={isCreatingProfiles}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xs cursor-pointer"
+              title="These arrivals have no Service User profile, so they are not in the Service Users list"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{isCreatingProfiles ? 'Creating...' : `Add ${missingProfiles.length} to Service Users`}</span>
+            </button>
+          )}
 
           {canCreateRecord() && (
             <button

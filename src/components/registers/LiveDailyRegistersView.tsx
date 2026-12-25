@@ -21,6 +21,8 @@ import {
 } from '../../utils/guestStats';
 import { isArrivalAllocated } from '../../utils/roomAllocation';
 import { dedupeRooms, registerOverview } from '../../utils/registerCounts';
+import { dedupeArrivals, currentResidents } from '../../utils/registerEntry';
+import { useAllServiceUsers } from '../../hooks/useAllServiceUsers';
 
 export type DailyRegisterTab =
   | 'dailyRegister'
@@ -84,7 +86,9 @@ export const LiveDailyRegistersView: React.FC = () => {
         arrivals
       );
       plan.rooms.forEach(r => addDailyRegisterRoom(r));
-      plan.records.forEach(r => addDailyRegisterRecord(r));
+      // A New Arrival save may have checked the person in while the plan was being built.
+      const have = new Set(latest.current.dailyRegisterRecords.map(r => r.id));
+      plan.records.filter(r => !have.has(r.id)).forEach(r => addDailyRegisterRecord(r));
       plan.recordUpdates.forEach(u => updateDailyRegisterRecord(u.id, u.changes));
       plan.recordClosures.forEach(u => updateDailyRegisterRecord(u.id, u.changes));
       plan.arrivalUpdates.forEach(u => updateNewArrivalRecord(u.id, u.changes));
@@ -145,7 +149,6 @@ export const LiveDailyRegistersView: React.FC = () => {
     return intent?.date || new Date().toISOString().slice(0, 10);
   });
   const [searchQuery, setSearchQuery] = useState('');
-  const [occupancyFilter, setOccupancyFilter] = useState<'all' | 'Occupied' | 'Vacant'>('all');
 
   // Unified dynamic action triggers
   const [createTrigger, setCreateTrigger] = useState(0);
@@ -184,12 +187,16 @@ export const LiveDailyRegistersView: React.FC = () => {
     return dailyRegisterRecords.filter(r => isSiteMatch(r.hotel, effectiveSite));
   }, [dailyRegisterRecords, effectiveSite]);
 
+  // The Daily Register lists who lives here now; the table, filters and export all use this.
+  const serviceUsers = useAllServiceUsers();
+  const residentRecords = useMemo(() => currentResidents(scopedRecords, serviceUsers), [scopedRecords, serviceUsers]);
+
   const scopedArrivals = useMemo(() => {
     return newArrivalsRecords.filter(a => isSiteMatch(a.hotel, effectiveSite));
   }, [newArrivalsRecords, effectiveSite]);
 
   const scopedPendingArrivals = useMemo(() => {
-    return scopedArrivals.filter(a => !isArrivalAllocated(a, dailyRegisterRecords).allocated);
+    return dedupeArrivals(scopedArrivals).filter(a => !isArrivalAllocated(a, dailyRegisterRecords).allocated);
   }, [scopedArrivals, dailyRegisterRecords]);
 
   const scopedEvictions = useMemo(() => {
@@ -197,8 +204,8 @@ export const LiveDailyRegistersView: React.FC = () => {
   }, [evictionRecords, effectiveSite]);
 
   const guestFilteredCount = useMemo(
-    () => filterRegisterRecords(scopedRecords, guestCtx, guestFilter, registerDate).length,
-    [scopedRecords, guestCtx, guestFilter, registerDate]
+    () => filterRegisterRecords(residentRecords, guestCtx, guestFilter, registerDate).length,
+    [residentRecords, guestCtx, guestFilter, registerDate]
   );
 
   // Headline counts: each room and each person once, for the chosen date.
@@ -217,10 +224,10 @@ export const LiveDailyRegistersView: React.FC = () => {
       effectiveSite,
       registerDate,
       scopedRooms,
-      scopedRecords,
+      scopedRecords: activeTab === 'dailyRegister' ? residentRecords : scopedRecords,
       scopedArrivals,
       searchQuery,
-      occupancyFilter
+      occupancyFilter: 'all'
     });
   }, [
     activeTab,
@@ -230,7 +237,7 @@ export const LiveDailyRegistersView: React.FC = () => {
     scopedRecords,
     scopedArrivals,
     searchQuery,
-    occupancyFilter
+    residentRecords
   ]);
 
   const handleExportPreview = (options: {
@@ -341,7 +348,7 @@ export const LiveDailyRegistersView: React.FC = () => {
               filteredRecordCount={exportConfig.filteredCount}
               defaultOrientation="landscape"
               availableColumns={exportConfig.columns}
-              suRecords={scopedRecords}
+              suRecords={residentRecords}
               getPreviewData={handleExportPreview}
               onExport={handlePerformExport}
               buttonVariant="toolbar"
@@ -443,17 +450,7 @@ export const LiveDailyRegistersView: React.FC = () => {
             />
           </div>
 
-          {activeTab === 'dailyRegister' ? (
-            <select
-              value={occupancyFilter}
-              onChange={e => setOccupancyFilter(e.target.value as any)}
-              className="w-full px-2.5 py-1 bg-[#fbfbfa] border border-[#e5e5e5] rounded-xs text-xs text-[#242424] focus:bg-white focus:border-[#0d9488] focus:ring-1 focus:ring-[#0d9488] outline-hidden transition-all cursor-pointer"
-            >
-              <option value="all">All Rooms</option>
-              <option value="Occupied">Occupied Only</option>
-              <option value="Vacant">Vacant Only</option>
-            </select>
-          ) : (
+          {activeTab !== 'dailyRegister' && (
             <div className="flex items-center justify-end">
               <span className="text-[10px] bg-teal-50 text-[#0d9488] font-bold px-2 py-0.5 rounded border border-teal-200">
                 {activeResidentsCount} SUs · {availableBedspaces} Beds Free · {scopedRooms.length} Rooms
@@ -467,7 +464,7 @@ export const LiveDailyRegistersView: React.FC = () => {
             value={guestFilter}
             onChange={setGuestFilter}
             shown={guestFilteredCount}
-            total={scopedRecords.length}
+            total={residentRecords.length}
             defaultOpen={!!intent && isGuestFilterActive(intent.filter)}
             familyNote={guestCtxError && guestFilter.family !== 'all' ? `Family groups could not be loaded, so family size uses the people sharing a room. ${guestCtxError}` : null}
           />
@@ -485,7 +482,6 @@ export const LiveDailyRegistersView: React.FC = () => {
             registerDate={registerDate}
             onDateChange={setRegisterDate}
             searchQuery={searchQuery}
-            occupancyFilter={occupancyFilter}
             guestFilter={guestFilter}
             guestContext={guestCtx}
             createTrigger={createTrigger}

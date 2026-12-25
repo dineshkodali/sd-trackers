@@ -441,7 +441,7 @@ interface AppContextType {
   deleteDailyRegisterRoom: (id: string) => void;
 
   dailyRegisterRecords: DailyRegisterRecord[];
-  addDailyRegisterRecord: (record: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  addDailyRegisterRecord: (record: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => void;
   updateDailyRegisterRecord: (id: string, updates: Partial<DailyRegisterRecord>) => void;
   deleteDailyRegisterRecord: (id: string) => void;
 
@@ -4288,21 +4288,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [dailyRegisterRooms, updateDailyRegisterRoom]);
 
   // --- CRUD: Daily Register Records (daily_register_records) ---
-  const addDailyRegisterRecord = useCallback((data: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const addDailyRegisterRecord = useCallback((data: Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => {
     const now = new Date().toISOString();
     const newRecord: DailyRegisterRecord = {
       ...data,
-      id: 'dr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      id: data.id || 'dr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       createdAt: now,
       updatedAt: now
     };
     const hotel = newRecord.hotel || 'Hotel';
-    setDailyRegisterRecords(prev => [newRecord, ...prev]);
+    setDailyRegisterRecords(prev => [newRecord, ...prev.filter(r => r.id !== newRecord.id)]);
     persistCreate('dailyRegisterRecords', 'Register entry', setDailyRegisterRecords, newRecord, {
       action: 'CREATE', module: 'Live Daily Registers', targetItem: `Register: ${newRecord.name} (Room ${newRecord.roomNo})`, site: hotel,
       details: `Logged register occupancy for ${newRecord.name} in Room ${newRecord.roomNo}.`
     });
-    reconcileRegisterRooms([newRecord, ...dailyRegisterRecords], [newRecord]);
+    reconcileRegisterRooms([newRecord, ...dailyRegisterRecords.filter(r => r.id !== newRecord.id)], [newRecord]);
   }, [persistCreate, reconcileRegisterRooms, dailyRegisterRecords, newArrivalsRecords, reportPersistFailure]);
 
   const updateDailyRegisterRecord = useCallback((id: string, updates: Partial<DailyRegisterRecord>) => {

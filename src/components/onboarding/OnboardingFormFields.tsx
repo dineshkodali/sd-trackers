@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { openStoredDocument } from '../../utils/openStoredDocument';
 import { IconCloudUpload as UploadCloud, IconTrash as Trash2, IconCircleCheck as Check, IconPlus as Plus } from '@tabler/icons-react';
 import {
   YES, NO, fieldProblem, isSkipped, newCustomItem, customItemProblem,
@@ -7,6 +8,13 @@ import {
 
 export const inputCls = 'w-full px-2.5 py-1.5 border border-[#cbd5e1] rounded-xs text-xs bg-white focus:border-[#0d9488] outline-hidden disabled:bg-[#f1f5f9]';
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
+
+/** Opens an uploaded file in the app. A plain link to its data: URL is blocked by the browser. */
+export const AttachmentLink: React.FC<{ file: OnboardingAttachment; className?: string }> = ({ file, className }) => (
+  <button type="button" onClick={() => openStoredDocument(file.dataUrl || file.url, file.name)} className={`text-left cursor-pointer ${className || ''}`} title="Open file">
+    {file.name}
+  </button>
+);
 
 const FileField: React.FC<{ files: OnboardingAttachment[]; disabled: boolean; actor: string; onChange: (f: OnboardingAttachment[]) => void }> = ({ files, disabled, actor, onChange }) => {
   const ref = useRef<HTMLInputElement>(null);
@@ -29,7 +37,7 @@ const FileField: React.FC<{ files: OnboardingAttachment[]; disabled: boolean; ac
     <div className="space-y-1.5">
       {files.map(f => (
         <div key={f.id} className="flex items-center justify-between gap-2 px-2 py-1 border border-[#e2e8f0] rounded-xs bg-white">
-          <a href={f.dataUrl || f.url} target="_blank" rel="noreferrer" className="text-[#0d9488] font-medium truncate hover:underline">{f.name}</a>
+          <AttachmentLink file={f} className="text-[#0d9488] font-medium truncate hover:underline" />
           {!disabled && <button type="button" aria-label={`Remove ${f.name}`} onClick={() => onChange(files.filter(x => x.id !== f.id))} className="text-rose-600 hover:text-rose-800"><Trash2 className="w-3.5 h-3.5" /></button>}
         </div>
       ))}

@@ -10,6 +10,8 @@ import { ServiceUserFormHeader, SUTabType } from './ServiceUserFormHeader';
 import { ServiceUserFormFooter } from './ServiceUserFormFooter';
 import { pickActivePlacement, activePlacementBySu } from '../../utils/placementSelection';
 import { ensureDone } from '../../utils/writeFeedback';
+import { suFormProblems } from '../../utils/suFormRules';
+import { londonToday } from '../../utils/operationsRules';
 import { 
   SUSupportNeedsSection, 
   SUDocumentsUploadSection, 
@@ -47,7 +49,7 @@ export const ServiceUserFormModal: React.FC<ServiceUserFormModalProps> = ({
   const [lastName, setLastName] = useState('');
   const [preferredName, setPreferredName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [gender, setGender] = useState('Male');
+  const [gender, setGender] = useState('');
   const [nationality, setNationality] = useState('');
   const [preferredLanguage, setPreferredLanguage] = useState('English');
   const [interpreterRequired, setInterpreterRequired] = useState(false);
@@ -105,7 +107,7 @@ export const ServiceUserFormModal: React.FC<ServiceUserFormModalProps> = ({
 
   const resetForm = () => {
     setFirstName(''); setMiddleName(''); setLastName(''); setPreferredName('');
-    setDateOfBirth(''); setGender('Male'); setNationality(''); setPreferredLanguage('English');
+    setDateOfBirth(''); setGender(''); setNationality(''); setPreferredLanguage('English');
     setInterpreterRequired(false); setStatus('Active'); setExternalReference(''); setCaseReference('');
     const today = new Date().toISOString().split('T')[0];
     setReferralDate(today); setArrivalDate(today);
@@ -128,7 +130,7 @@ export const ServiceUserFormModal: React.FC<ServiceUserFormModalProps> = ({
         setLastName(serviceUserToEdit.lastName);
         setPreferredName(serviceUserToEdit.preferredName || '');
         setDateOfBirth(serviceUserToEdit.dateOfBirth || '');
-        setGender(serviceUserToEdit.gender || 'Male');
+        setGender(serviceUserToEdit.gender && serviceUserToEdit.gender !== 'Not Specified' ? serviceUserToEdit.gender : '');
         setNationality(serviceUserToEdit.nationality || '');
         setPreferredLanguage(serviceUserToEdit.preferredLanguage || 'English');
         setInterpreterRequired(!!serviceUserToEdit.interpreterRequired);
@@ -239,9 +241,12 @@ export const ServiceUserFormModal: React.FC<ServiceUserFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName.trim() || !lastName.trim()) {
-      setErrorMsg('First name and last name are required.');
-      setActiveTab('personal');
+    const problems = suFormProblems({
+      firstName, lastName, dateOfBirth, gender, nationality, preferredLanguage, externalReference, arrivalDate, mobile, email, siteId
+    }, londonToday());
+    if (problems.length) {
+      setErrorMsg(`Please complete: ${problems.map(p => p.message).join(' ')}`);
+      setActiveTab(problems[0].tab);
       return;
     }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AttachmentLink } from './OnboardingFormFields';
 import { IconClipboardCheck as ClipboardCheck, IconCircleCheck as Check, IconCircle as Circle } from '@tabler/icons-react';
 import { ONBOARDING_FIELDS, fieldProblem, isSkipped, onboardingProgress, type ArrivalOnboarding } from '../../utils/arrivalOnboarding';
 
@@ -32,7 +33,7 @@ export const SUOnboardingTab: React.FC<{ onboarding?: ArrivalOnboarding | null }
                   <span className={ok ? 'font-semibold text-[#1e293b]' : 'font-semibold text-[#94a3b8]'}>{f.label}</span>
                   {skipped ? <span className="block text-[#64748b]">Not needed</span>
                     : f.kind === 'file'
-                      ? files.map(a => <a key={a.id} href={a.dataUrl || a.url} target="_blank" rel="noreferrer" className="block text-[#0d9488] truncate hover:underline">{a.name}</a>)
+                      ? files.map(a => <AttachmentLink key={a.id} file={a} className="block text-[#0d9488] truncate hover:underline" />)
                       : <span className="block text-[#475569] break-words">{o.values?.[f.key] || '—'}</span>}
                 </span>
               </li>
@@ -48,7 +49,7 @@ export const SUOnboardingTab: React.FC<{ onboarding?: ArrivalOnboarding | null }
               <li key={i.id} className="p-2 border border-[#e2e8f0] rounded-xs">
                 <span className="font-semibold text-[#1e293b]">{i.title}</span>
                 {i.kind === 'file'
-                  ? (i.files || []).map(a => <a key={a.id} href={a.dataUrl || a.url} target="_blank" rel="noreferrer" className="block text-[#0d9488] truncate hover:underline">{a.name}</a>)
+                  ? (i.files || []).map(a => <AttachmentLink key={a.id} file={a} className="block text-[#0d9488] truncate hover:underline" />)
                   : <span className="block text-[#475569] whitespace-pre-wrap break-words">{i.text || '—'}</span>}
               </li>
             ))}

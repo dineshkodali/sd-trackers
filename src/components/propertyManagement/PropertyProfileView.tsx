@@ -130,7 +130,7 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newContactName.trim() || !property) return;
+    if (!newContactName.trim() || !newContactRole.trim() || !newContactPhone.trim() || !property) return;
     await suPropertyDetailsService.savePropertyContact({
       propertyId: property.id,
       name: newContactName.trim(),
@@ -430,7 +430,7 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
                 <form onSubmit={handleAddContact} className="p-3 bg-neutral-50 border border-neutral-300 rounded-xs grid grid-cols-1 sm:grid-cols-4 gap-2">
                   <input
                     type="text"
-                    placeholder="Contact Name"
+                    placeholder="Contact Name *"
                     value={newContactName}
                     onChange={e => setNewContactName(e.target.value)}
                     required
@@ -438,16 +438,18 @@ export const PropertyProfileView: React.FC<PropertyProfileViewProps> = ({
                   />
                   <input
                     type="text"
-                    placeholder="Role (e.g. Caretaker, Plumber)"
+                    placeholder="Role (e.g. Caretaker, Plumber) *"
                     value={newContactRole}
                     onChange={e => setNewContactRole(e.target.value)}
+                    required
                     className="p-1.5 bg-white border rounded-xs text-xs"
                   />
                   <input
                     type="tel"
-                    placeholder="Phone Number"
+                    placeholder="Phone Number *"
                     value={newContactPhone}
                     onChange={e => setNewContactPhone(e.target.value)}
+                    required
                     className="p-1.5 bg-white border rounded-xs text-xs"
                   />
                   <div className="flex items-center gap-2">

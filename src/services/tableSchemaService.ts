@@ -1,4 +1,5 @@
 import { TableColumnConfig } from '../types/tableSchema';
+import { applyMandatoryFields } from '../utils/mandatoryFields';
 import { apiService } from './apiService';
 import { isUserAssignmentField } from '../utils/userSelectOptions';
 
@@ -208,16 +209,16 @@ export const tableSchemaService = {
       }
     }
 
-    if (!Array.isArray(saved) || saved.length === 0) return defaultColumns;
+    if (!Array.isArray(saved) || saved.length === 0) return applyMandatoryFields(moduleKey, defaultColumns);
     try {
       let filteredSaved = saved;
       if (moduleKey === 'credit_card_bills' || (SCHEMA_ALIASES['credit_card_bills'] && SCHEMA_ALIASES['credit_card_bills'].includes(moduleKey))) {
         filteredSaved = saved.filter(col => col.key !== 'billNumber' && col.key !== 'purchaseReference');
       }
-      return withRequiredColumns(moduleKey, merge(filteredSaved, defaultColumns), defaultColumns);
+      return applyMandatoryFields(moduleKey, withRequiredColumns(moduleKey, merge(filteredSaved, defaultColumns), defaultColumns));
     } catch (e) {
       console.warn(`[TableSchemaService] Failed to apply schema for ${moduleKey}:`, e);
-      return defaultColumns;
+      return applyMandatoryFields(moduleKey, defaultColumns);
     }
   },
 
@@ -276,6 +277,6 @@ export const tableSchemaService = {
         failureReporter?.(`Table layout for ${moduleKey} was not reset: ${res.error}`);
       }
     });
-    return defaultColumns;
+    return applyMandatoryFields(moduleKey, defaultColumns);
   }
 };

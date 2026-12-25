@@ -104,10 +104,10 @@ test('notes and dietary limits', () => {
 
 test('the form lists the fields in working order, with disability and the profile-only fields kept out of the table', () => {
   const keys = NEW_ARRIVALS_TABLE_COLUMNS.map(c => String(c.key));
-  assert.deepEqual(keys, ['portReference', 'name', 'dob', 'country', 'language', 'contactNumber', 'email', 'checkInDate', 'hotel', 'room', 'aspenCard', 'status',
+  assert.deepEqual(keys, ['portReference', 'name', 'dob', 'gender', 'country', 'language', 'contactNumber', 'email', 'checkInDate', 'hotel', 'room', 'aspenCard', 'status',
     'disabilityCategory', 'disabilityType', 'gpRegistered', 'gpPractice', 'pharmacy', 'nhsNumber', 'suComments', 'dietaryRequirements', 'availableToBook']);
   const hidden = NEW_ARRIVALS_TABLE_COLUMNS.filter(c => c.visibleInTable === false).map(c => String(c.key));
-  assert.deepEqual(hidden, keys.slice(12));
+  assert.deepEqual(hidden, ['gender', ...keys.slice(13)]);
   const gp = NEW_ARRIVALS_TABLE_COLUMNS.find(c => c.key === 'gpPractice')!;
   const ph = NEW_ARRIVALS_TABLE_COLUMNS.find(c => c.key === 'pharmacy')!;
   assert.notEqual(gp.optionCategory, ph.optionCategory);     // two separate lists, as on the GP Registrations page
@@ -127,7 +127,7 @@ test('disability fills a blank profile, never replaces a recorded one, and None 
 });
 
 import { arrivalCreateErrors } from '../src/utils/arrivalFormRules.ts';
-test('registering an arrival needs phone, email, hotel and room together', () => {
-  assert.deepEqual(Object.keys(arrivalCreateErrors({ name: 'A' })).sort(), ['aspenCard', 'contactNumber', 'dietaryRequirements', 'email', 'gpRegistered', 'hotel', 'room']);
-  assert.deepEqual(arrivalCreateErrors({ contactNumber: '07123 456789', email: 'a@b.co', hotel: 'Alpha', room: '12', aspenCard: 'ASP123', dietaryRequirements: 'None', gpRegistered: 'No' }), {});
+test('registering an arrival needs identity, phone, email, hotel and room together', () => {
+  assert.deepEqual(Object.keys(arrivalCreateErrors({ name: 'A' })).sort(), ['aspenCard', 'contactNumber', 'country', 'dietaryRequirements', 'dob', 'email', 'gender', 'gpRegistered', 'hotel', 'language', 'room']);
+  assert.deepEqual(arrivalCreateErrors({ dob: '1990-01-01', gender: 'Female', country: 'Sudan', language: 'Arabic', contactNumber: '07123 456789', email: 'a@b.co', hotel: 'Alpha', room: '12', aspenCard: 'ASP123', dietaryRequirements: 'None', gpRegistered: 'No' }), {});
 });

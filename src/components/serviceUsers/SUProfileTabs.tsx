@@ -440,7 +440,7 @@ export const SUHouseholdTab: React.FC<SUHouseholdTabProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !dateOfBirth) return;
     if (onAddMember) {
       await onAddMember({
         name: name.trim(),
@@ -501,11 +501,12 @@ export const SUHouseholdTab: React.FC<SUHouseholdTabProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">Date of Birth</label>
+              <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">Date of Birth *</label>
               <input
                 type="date"
                 value={dateOfBirth}
                 onChange={e => setDateOfBirth(e.target.value)}
+                required
                 className="w-full px-2 py-1 bg-white border border-neutral-300 rounded text-xs"
               />
             </div>

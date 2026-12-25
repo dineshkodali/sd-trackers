@@ -751,6 +751,7 @@ export const NEW_ARRIVALS_TABLE_COLUMNS: TableColumnConfig<NewArrivalRecord>[] =
   { key: 'portReference', label: 'Port Reference', type: 'text', required: true, placeholder: 'MST/9412027', section: '1. Identity', validate: arrivalCheck('portReference') },
   { key: 'name', label: 'Full Name', type: 'text', required: true, section: '1. Identity', validate: arrivalCheck('name') },
   { key: 'dob', label: 'Date of Birth', type: 'date', section: '1. Identity', validate: arrivalCheck('dob') },
+  { key: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other', 'Prefer not to say'], fixedOptions: true, ...PROFILE_ONLY, section: '1. Identity' },
   { key: 'country', label: 'Country', type: 'text', section: '1. Identity', validate: arrivalCheck('country') },
   { key: 'language', label: 'Language', type: 'select', options: LANGUAGE_OPTIONS, allowQuickAdd: false, section: '1. Identity', validate: arrivalCheck('language') },
   // 2. Contact

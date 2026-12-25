@@ -869,6 +869,7 @@ export interface NewArrivalRecord {
    * Intake-only details typed in the New Arrivals form. They are saved to the Service User's profile (Support, GP and
    * booking sections) and are NOT stored on the arrival record, so sensitive details are not copied into a second place.
    */
+  gender?: string;
   suComments?: string;
   dietaryRequirements?: string;
   availableToBook?: string;

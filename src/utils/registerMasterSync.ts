@@ -2,10 +2,12 @@ import { suPropertyService } from '../services/suPropertyService';
 import { isOutOfUse, isPlaceholderRoom } from './roomManagementLogic';
 import { roomKey } from './roomAllocation';
 import { activePlacementBySu } from './placementSelection';
+import { registerEntryId, residentName } from './registerEntry';
+import { apiService } from '../services/apiService';
 import type { DailyRegisterRoom, DailyRegisterRecord, NewArrivalRecord } from '../types';
 
 type NewRoom = Omit<DailyRegisterRoom, 'id' | 'createdAt' | 'updatedAt'>;
-type NewRecord = Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'>;
+type NewRecord = Omit<DailyRegisterRecord, 'id' | 'createdAt' | 'updatedAt'> & { id: string };
 
 export interface RegisterSyncPlan {
   rooms: NewRoom[];
@@ -30,11 +32,12 @@ export async function buildRegisterSyncPlan(
   registerRecords: DailyRegisterRecord[],
   arrivals: NewArrivalRecord[] = []
 ): Promise<RegisterSyncPlan> {
-  const [propsRes, roomsRes, plcRes, suRes] = await Promise.all([
+  const [propsRes, roomsRes, plcRes, suRes, contactsRes] = await Promise.all([
     suPropertyService.getProperties(),
     suPropertyService.getRooms(),
     suPropertyService.getPlacements({ status: 'Active' }),
-    suPropertyService.getServiceUsers(undefined, { includeArchived: true })
+    suPropertyService.getServiceUsers(undefined, { includeArchived: true }),
+    apiService.fetchEntityRecords<any>('suContacts')
   ]);
 
   const properties = propsRes.data || [];
@@ -98,7 +101,7 @@ export async function buildRegisterSyncPlan(
     const su = serviceUsers.find(u => u.id === p.suId);
     const loc = hotelByRoomId.get(p.roomId);
     if (!su || !loc) return;
-    const name = `${su.firstName} ${su.lastName}`.trim();
+    const name = residentName(su.firstName, su.lastName);
     const ref = su.externalReference || su.suReference || '';
     const key = norm(ref) || norm(name);
     if (seen.has(key)) return;
@@ -111,7 +114,13 @@ export async function buildRegisterSyncPlan(
       }
     } else {
       const checkIn = (p.startDate || su.arrivalDate || new Date().toISOString()).slice(0, 10);
+      const contact = (contactsRes.data || []).find((c: any) => c.suId === su.id);
+      const arrival = arrivals.find(a => norm(ref) && norm(a.portReference) === norm(ref));
       records.push({
+        id: registerEntryId(ref, name, checkIn),
+        contactNo: contact?.mobile || arrival?.contactNumber || '',
+        email: contact?.email || arrival?.email || '',
+        aspenCard: arrival?.aspenCard || '',
         hotel: loc.hotel,
         roomNo: loc.roomNo,
         floor: loc.floor || undefined,
@@ -150,7 +159,7 @@ export async function buildRegisterSyncPlan(
     if (!left) return;
     const r = norm(u.externalReference || u.suReference);
     if (r) knownRefs.add(r);
-    const n = norm(`${u.firstName} ${u.lastName}`);
+    const n = norm(residentName(u.firstName, u.lastName));
     if (n) knownNames.add(n);
   });
   const activeKeys = new Set<string>();
@@ -159,7 +168,7 @@ export async function buildRegisterSyncPlan(
     if (!su) return;
     const r = norm(su.externalReference || su.suReference);
     if (r) activeKeys.add(`ref:${r}`);
-    activeKeys.add(`name:${norm(`${su.firstName} ${su.lastName}`)}`);
+    activeKeys.add(`name:${norm(residentName(su.firstName, su.lastName))}`);
   });
   const today = new Date().toISOString().slice(0, 10);
   activeRecords.forEach(r => {

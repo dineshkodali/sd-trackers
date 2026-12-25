@@ -25,17 +25,17 @@ import { exportTableToPdf } from '../../utils/pdfExport';
 import { evaluateRegisterAllocation } from '../../utils/roomAllocation';
 import { roomChoices } from '../../utils/interconnectingRooms';
 import { NO_GUEST_FILTER, buildGuests, emptyGuestContext, filterRegisterRecords, type GuestContext, type GuestFilter } from '../../utils/guestStats';
-import { suPropertyService } from '../../services/suPropertyService';
-import { ServiceUserMaster, needsIndividualEvacuationPlan } from '../../types/masterData';
+import { needsIndividualEvacuationPlan } from '../../types/masterData';
 import { RecordExportButton } from '../common/RecordExportButton';
 import { RowActions } from '../common/RowActions';
+import { currentResidents, findProfile } from '../../utils/registerEntry';
+import { useAllServiceUsers } from '../../hooks/useAllServiceUsers';
 
 interface DailyRegisterSectionProps {
   selectedSite: string;
   registerDate: string;
   onDateChange?: (date: string) => void;
   searchQuery?: string;
-  occupancyFilter?: 'all' | 'Occupied' | 'Vacant';
   createTrigger?: number;
   exportTrigger?: { format: 'csv' | 'pdf'; ts: number } | null;
   customizeTrigger?: number;
@@ -49,7 +49,6 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
   registerDate,
   onDateChange,
   searchQuery: externalSearchQuery,
-  occupancyFilter: externalOccupancyFilter,
   createTrigger,
   exportTrigger,
   customizeTrigger,
@@ -67,7 +66,8 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
     canDeleteRecord,
     currentUserRole,
     assignedSite,
-    isSitePermitted
+    isSitePermitted,
+    navigateToRecord
   } = useApp();
 
   const {
@@ -78,10 +78,8 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
   } = useTableSchema<DailyRegisterRecord>('dailyRegisterRecords', DAILY_REGISTER_TABLE_COLUMNS);
 
   const [localSearchQuery, setLocalSearchQuery] = useState('');
-  const [localOccupancyFilter, setLocalOccupancyFilter] = useState<'all' | 'Occupied' | 'Vacant'>('all');
   
   const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : localSearchQuery;
-  const occupancyFilter = externalOccupancyFilter !== undefined ? externalOccupancyFilter : localOccupancyFilter;
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -89,39 +87,8 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // Inspection & Service User Safeguarding Cross-reference
-  const [serviceUsers, setServiceUsers] = useState<ServiceUserMaster[]>([]);
+  const serviceUsers = useAllServiceUsers();
   const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    let active = true;
-    suPropertyService.getServiceUsers(selectedSite !== 'all' ? selectedSite : undefined)
-      .then(res => {
-        if (active && res.success && res.data) {
-          setServiceUsers(res.data);
-        }
-      })
-      .catch(err => console.warn('Could not load Service Users for Register:', err));
-    return () => { active = false; };
-  }, [selectedSite]);
-
-  const suByPortRef = useMemo(() => {
-    const map = new Map<string, ServiceUserMaster>();
-    serviceUsers.forEach(u => {
-      if (u.externalReference?.trim()) {
-        map.set(u.externalReference.trim().toLowerCase(), u);
-      }
-    });
-    return map;
-  }, [serviceUsers]);
-
-  const suByName = useMemo(() => {
-    const map = new Map<string, ServiceUserMaster>();
-    serviceUsers.forEach(u => {
-      const name = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
-      if (name) map.set(name, u);
-    });
-    return map;
-  }, [serviceUsers]);
 
   const toggleRowExpand = (e: React.SyntheticEvent, id: string) => {
     e.stopPropagation();
@@ -155,7 +122,8 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
   const guestCtx = useMemo(() => guestContext ?? emptyGuestContext(), [guestContext]);
 
   const filteredRecords = useMemo(() => {
-    const base = dailyRegisterRecords.filter(r => {
+    // Current residents only, one row each; departures and history are on the Departures page.
+    const base = currentResidents(dailyRegisterRecords, serviceUsers).filter(r => {
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q || 
         r.name.toLowerCase().includes(q) ||
@@ -165,40 +133,12 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
         (r.language && r.language.toLowerCase().includes(q));
 
       const matchesSite = isSitePermitted(r.hotel, selectedSite);
-      const matchesOcc = occupancyFilter === 'all' || 
-        (occupancyFilter === 'Occupied' ? (r.occupied === 'Yes' || !r.occupied) : r.occupied === 'No');
-
-      return matchesSearch && matchesSite && matchesOcc;
+      return matchesSearch && matchesSite;
     });
     const filtered = filterRegisterRecords(base, guestCtx, guestFilter, registerDate);
 
-    // Deduplicate active occupants so duplicate records for the same Port Ref or resident do not appear simultaneously
-    const unique = new Map<string, DailyRegisterRecord>();
-    const nonOccupied: DailyRegisterRecord[] = [];
-
-    for (const rec of filtered) {
-      const isOccupied = rec.occupied === 'Yes' || !rec.occupied;
-      if (!isOccupied) {
-        nonOccupied.push(rec);
-        continue;
-      }
-      const ref = (rec.portRef || '').trim().toLowerCase();
-      const name = (rec.name || '').trim().toLowerCase();
-      const key = ref || (name ? `${name}|${(rec.dob || '').trim()}` : `id:${rec.id}`);
-      const existing = unique.get(key);
-      if (!existing) {
-        unique.set(key, rec);
-      } else {
-        const dateA = rec.checkInDate || rec.registerDate || rec.createdAt || '';
-        const dateB = existing.checkInDate || existing.registerDate || existing.createdAt || '';
-        if (dateA >= dateB) {
-          unique.set(key, rec);
-        }
-      }
-    }
-
-    return [...Array.from(unique.values()), ...nonOccupied];
-  }, [dailyRegisterRecords, searchQuery, selectedSite, occupancyFilter, isSitePermitted, guestCtx, guestFilter, registerDate]);
+    return filtered;
+  }, [dailyRegisterRecords, searchQuery, selectedSite, serviceUsers, isSitePermitted, guestCtx, guestFilter, registerDate]);
 
   // Age and Aspen card for each row, worked out by the same rules as the filters and the Dashboard.
   const guestByRecord = useMemo(
@@ -223,6 +163,9 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
       }
     };
   }), [columns, dailyRegisterRooms, dailyRegisterRecords]);
+
+  // A new register entry needs the resident's details; editing an old row does not force them.
+  const createColumns = useMemo(() => formColumns.map(c => ['dob', 'gender', 'nationality', 'language', 'contactNo', 'email'].includes(String(c.key)) ? { ...c, required: true } : c), [formColumns]);
 
   const sortedRecords = useMemo(() => {
     return [...filteredRecords].sort((a: any, b: any) => {
@@ -395,8 +338,7 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
                 </tr>
               ) : (
                 paginatedRecords.map(rec => {
-                  const matchedSu = (rec.portRef ? suByPortRef.get(rec.portRef.trim().toLowerCase()) : null) || 
-                    suByName.get(rec.name.trim().toLowerCase());
+                  const matchedSu = findProfile(rec, serviceUsers);
                   const isExpanded = expandedRowIds.has(rec.id);
 
                   return (
@@ -423,7 +365,18 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
                       <td className="p-2.5 font-mono text-indigo-700">{rec.portRef}</td>
                       <td className="p-2.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-[#242424]">{rec.name}</span>
+                          {matchedSu ? (
+                            <button
+                              type="button"
+                              onClick={() => navigateToRecord('suUsers', matchedSu.id, rec.portRef || rec.name)}
+                              className="font-semibold text-[#0f766e] hover:underline cursor-pointer text-left"
+                              title="Open this Service User's profile"
+                            >
+                              {rec.name}
+                            </button>
+                          ) : (
+                            <span className="font-semibold text-[#242424]" title="No Service User profile matches this entry">{rec.name}</span>
+                          )}
                           {needsIndividualEvacuationPlan(matchedSu?.personalEvacuationPlan) && (
                             <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-300" title="Resident has an active Personal Emergency Evacuation Plan">
                               <Flame className="w-2.5 h-2.5 text-rose-600" />
@@ -605,7 +558,7 @@ export const DailyRegisterSection: React.FC<DailyRegisterSectionProps> = ({
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         title="Log Service User to Daily Register"
-        columns={formColumns}
+        columns={createColumns}
         initialValues={{
           hotel: selectedSite !== 'all' ? selectedSite : (assignedSite || 'Brit Hotel'),
           roomNo: '',

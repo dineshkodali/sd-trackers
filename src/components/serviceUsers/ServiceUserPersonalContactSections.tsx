@@ -91,7 +91,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
         />
       </div>
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Date of Birth</label>
+        <label className="block text-neutral-600 font-medium mb-1">Date of Birth <span className="text-red-500">*</span></label>
         <input
           type="date"
           value={dateOfBirth}
@@ -100,12 +100,13 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
         />
       </div>
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Gender</label>
+        <label className="block text-neutral-600 font-medium mb-1">Gender <span className="text-red-500">*</span></label>
         <select
           value={gender}
           onChange={e => setGender(e.target.value)}
           className="w-full px-2.5 py-1.5 bg-white border border-[#e5e5e5] rounded-xs text-xs focus:outline-none focus:border-[#0d9488]"
         >
+          <option value="" disabled>Select gender</option>
           <option value="Male">Male</option>
           <option value="Female">Female</option>
           <option value="Non-binary">Non-binary</option>
@@ -117,7 +118,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Nationality</label>
+        <label className="block text-neutral-600 font-medium mb-1">Nationality <span className="text-red-500">*</span></label>
         <input
           type="text"
           value={nationality}
@@ -127,7 +128,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
         />
       </div>
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Preferred Language</label>
+        <label className="block text-neutral-600 font-medium mb-1">Preferred Language <span className="text-red-500">*</span></label>
         <input
           type="text"
           value={preferredLanguage}
@@ -168,7 +169,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
       <h4 className="text-xs font-bold text-neutral-800 mb-2 uppercase tracking-wider">Reference &amp; Dates</h4>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div>
-          <label className="block text-neutral-600 font-medium mb-1">Home Office / Port Ref</label>
+          <label className="block text-neutral-600 font-medium mb-1">Home Office / Port Ref <span className="text-red-500">*</span></label>
           <input
             type="text"
             value={externalReference}
@@ -197,7 +198,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({
           />
         </div>
         <div>
-          <label className="block text-neutral-600 font-medium mb-1">Arrival Date</label>
+          <label className="block text-neutral-600 font-medium mb-1">Arrival Date <span className="text-red-500">*</span></label>
           <input
             type="date"
             value={arrivalDate}
@@ -239,7 +240,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     <h4 className="text-xs font-bold text-neutral-800">Primary Contact Details</h4>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Mobile Number</label>
+        <label className="block text-neutral-600 font-medium mb-1">Mobile Number <span className="text-red-500">*</span></label>
         <input
           type="tel"
           value={mobile}
@@ -259,7 +260,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         />
       </div>
       <div>
-        <label className="block text-neutral-600 font-medium mb-1">Email Address</label>
+        <label className="block text-neutral-600 font-medium mb-1">Email Address <span className="text-red-500">*</span></label>
         <input
           type="email"
           value={email}
