@@ -189,7 +189,7 @@ export const SUExportModal: React.FC<Props> = ({ serviceUser, loaded, onClose })
         </div>
 
         <div className="px-4 py-3 space-y-2.5 overflow-y-auto">
-          {period === 'range' && <p className="text-[11px] text-[#605e5c]">Profile details are always included. Records without a date are left out and counted on the summary.</p>}
+          {period === 'range' && <p className="text-[11px] text-[#605e5c]">Profile, household and family details are included in full. Other records without a date are left out and counted on the summary.</p>}
           {rest.loading && <p className="text-neutral-400">Loading the remaining sections…</p>}
           {rest.failed.length > 0 && (
             <p className="text-[#a4262c] bg-[#fdf3f2] border border-[#f5b8b5] rounded-xs px-2 py-1">Could not load: {rest.failed.join(', ')}. The export will not include them.</p>

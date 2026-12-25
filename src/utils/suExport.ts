@@ -60,13 +60,15 @@ export function buildExportTables(sections: ExportSection[], choice: ExportChoic
           rows: section.items.filter(i => wanted.has(i.label)).map(i => [i.label, i.value]),
         };
       }
-      const records = range ? section.records.filter(r => inRange(r, section.dateKey, range)) : section.records;
+      // A section with no date field (household, family) cannot be date filtered, so it is kept whole
+      const byDate = range && section.dateKey ? range : null;
+      const records = byDate ? section.records.filter(r => inRange(r, section.dateKey, byDate)) : section.records;
       return {
         id: section.id,
         title: section.title,
         headers: columns.map(c => c.label),
         rows: records.map(r => columns.map(c => exportCellValue(r, c.id))),
-        undated: range ? section.records.filter(r => !isoDay(r?.[section.dateKey])).length : 0,
+        undated: byDate ? section.records.filter(r => !isoDay(r?.[section.dateKey])).length : 0,
       };
     });
 }

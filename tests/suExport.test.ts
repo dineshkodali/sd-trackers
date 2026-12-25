@@ -41,6 +41,16 @@ test('profile details are never filtered by date', () => {
   assert.equal(t.rows.length, 3);
 });
 
+test('sections with no date field are kept whole in a date range', () => {
+  const household: ExportSection = {
+    id: 'household', title: 'Household', kind: 'records', dateKey: '',
+    records: [{ name: 'A' }, { name: 'B' }],
+  };
+  const [t] = buildExportTables([household], { range: { from: '2030-01-01' } });
+  assert.equal(t.rows.length, 2);
+  assert.equal(t.undated, 0);
+});
+
 test('only chosen sections and fields are exported', () => {
   const officer = sectionColumns(welfare).find(c => c.label === 'Officer Name')!;
   const tables = buildExportTables([welfare, profile], { sectionIds: ['welfare'], fields: { welfare: [officer.id] } });
