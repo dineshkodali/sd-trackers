@@ -36,7 +36,7 @@
     "@tailwindcss/vite": "^4.1.14",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.23.1",
-    "@vitejs/plugin-react": "^5.0.4",
+    "@vitejs/plugin-react": "^6.3.0",
     "docx": "^9.7.2",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
