@@ -5,6 +5,7 @@ import { repositoryDocsForServiceUser } from '../../utils/repositoryDocuments';
 import { getServiceUserRecords } from '../../utils/serviceUserRecords';
 import { SUPeepTab } from './SUPeepTab';
 import { SUExportModal } from './SUExportModal';
+import { SUProfileHeader } from './SUProfileHeader';
 import { maskNhsNumber } from '../../utils/nhsNumber';
 import type { ExportSection } from '../../utils/suExport';
 import { SUAttendanceTab } from './SUAttendanceTab';
@@ -13,7 +14,7 @@ import { RecordDetailModal } from '../common/RecordDetailModal';
 import { IconEye as EyeIcon, IconClipboardCheck as ClipboardCheck } from '@tabler/icons-react';
 import { SUIncidentsTab, SUReferralsTab, SUGpTab, SUTransportTab, SUOtherWelfareTable } from './SURecordTabs';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
-import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight, IconBuilding as Building2, IconDoorEnter as DoorOpen, IconEdit as Edit3, IconArrowsLeftRight as ArrowRightLeft, IconFileText as FileText, IconUserMinus as UserMinus, IconTrash as Trash2, IconDownload as Download } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { suPropertyService } from '../../services/suPropertyService';
 import { suPropertyDetailsService } from '../../services/suPropertyDetailsService';
 import { useApp } from '../../context/AppContext';
@@ -53,7 +54,6 @@ import { SUAllDetails } from './SUAllDetails';
 import { SUFoodIntakeTab } from './SUFoodIntakeTab';
 import { canEditSuTrackers } from '../../utils/suTrackerAccess';
 import { peepFromDisability } from '../../utils/arrivalOnboarding';
-import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
 import { ensureDone } from '../../utils/writeFeedback';
 import { 
@@ -445,16 +445,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
 
   const pg1 = usePagedRows(suWelfare);
 
-  // Export: null = closed; ids left out = every section ticked
-  const [exporting, setExporting] = useState<{ ids?: string[] } | null>(null);
+  const [exporting, setExporting] = useState(false);
   const canExport = canPageAction('suUsers', 'export');
-  /** Which export sections each tab shows. Register tabs and the rest match by id. */
-  const EXPORT_IDS: Record<string, string[]> = {
-    overview: ['profile'], personal: ['profile', 'details'], accommodation: ['accommodation'],
-    household: ['household', 'family'], welfare: ['welfare', 'welfareRfa', 'welfareMh'],
-    incidents: ['incidents', 'challenging'], gp: ['gpRegistration', 'gp'], transport: ['transport', 'oyster']
-  };
-  const tabExportIds = activeRegisterGroup ? ['registers'] : EXPORT_IDS[activeTab] || [activeTab];
 
   const exportSections = (): ExportSection[] => {
     const pairs = (items: [string, unknown][]) => items.map(([label, value]) => ({ label, value: String(value ?? '').trim() || '—' }));
@@ -546,113 +538,28 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
       {/* Main Profile In-Page Container */}
       <div className="bg-white border border-[#e5e5e5] rounded-xs shadow-2xs overflow-hidden flex flex-col">
         {/* Profile Header */}
-        <div className="p-5 border-b border-[#e5e5e5] bg-[#faf9f8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="font-mono text-xs bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] px-2 py-0.5 rounded-xs font-bold">
-                {serviceUser.suReference}
-              </span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                serviceUser.status === 'Active' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-neutral-100 text-neutral-700 border-neutral-300'
-              }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${serviceUser.status === 'Active' ? 'bg-emerald-500' : 'bg-neutral-400'}`}></span>
-                {serviceUser.status}
-              </span>
-              {onboarding && (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${isDraft ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
-                  {isDraft ? `DRAFT · onboarding ${obProgress.percent}%` : 'Onboarded'}
-                </span>
-              )}
-              {serviceUser.interpreterRequired && (
-                <span className="text-[11px] font-semibold px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xs">
-                  Interpreter Needed
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-xl font-bold text-[#242424] tracking-tight">
-              {serviceUser.firstName} {serviceUser.middleName} {serviceUser.lastName}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500 mt-2">
-              <span className="flex items-center gap-1 font-medium text-[#242424]">
-                <Building2 className="w-3.5 h-3.5 text-[#0d9488]" />
-                {currentSite?.name || 'Unassigned Site'}
-              </span>
-              <span className="flex items-center gap-1 font-medium text-[#242424]">
-                <DoorOpen className="w-3.5 h-3.5 text-[#0d9488]" />
-                {currentProperty ? currentProperty.propertyName : 'No Property'}
-                {currentRoom ? ` — Room ${currentRoom.roomNumber}` : ''}
-              </span>
-              {serviceUser.dateOfBirth && (
-                <span>DOB: <strong>{serviceUser.dateOfBirth}</strong></span>
-              )}
-              {serviceUser.nationality && (
-                <span>Nationality: <strong>{serviceUser.nationality}</strong></span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <OnboardingRing percent={hasChecklist ? obProgress.percent : 0} onClick={() => setChecklistOpen(true)} title={!hasChecklist ? 'Onboarding checklist: not started' : undefined} />
-            {canCRUD && (
-              <button
-                onClick={() => onEditSU(serviceUser)}
-                className="px-3.5 py-1.5 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Service User</span>
-              </button>
-            )}
-            {canCRUD && (
-              <button
-                onClick={() => setIsMoveModalOpen(true)}
-                className="px-3 py-1.5 bg-white hover:bg-[#edebe9] text-neutral-700 border border-[#d1d1d1] rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-teal-700" />
-                <span>Move Room</span>
-              </button>
-            )}
-            {canExport && (
-              <button
-                type="button"
-                onClick={() => setExporting({})}
-                disabled={loading}
-                className="px-3 py-1.5 bg-white hover:bg-[#edebe9] disabled:opacity-50 text-neutral-700 border border-[#d1d1d1] rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-teal-700" />
-                <span>Export Records</span>
-              </button>
-            )}
-            <button
-              onClick={() => setIsDocModalOpen(true)}
-              className="px-3 py-1.5 bg-white hover:bg-[#edebe9] text-neutral-700 border border-[#d1d1d1] rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-teal-700" />
-              <span>Upload Document</span>
-            </button>
-            {canCRUD && serviceUser.status === 'Active' && (
-              <button
-                onClick={handleDischarge}
-                className="px-3 py-1.5 bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Discharge Resident and release room"
-              >
-                <UserMinus className="w-3.5 h-3.5 text-amber-600" />
-                <span>Discharge Resident</span>
-              </button>
-            )}
-            {canCRUD && (
-              <button
-                onClick={handleDeleteSU}
-                className="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="Delete Service User record and cascade"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span>Delete</span>
-              </button>
-            )}
-          </div>
-        </div>
+        <SUProfileHeader
+          reference={serviceUser.suReference}
+          firstName={serviceUser.firstName}
+          lastName={serviceUser.lastName}
+          fullName={[serviceUser.firstName, serviceUser.middleName, serviceUser.lastName].filter(Boolean).join(' ')}
+          status={serviceUser.status}
+          site={currentSite?.name || 'Unassigned'}
+          property={currentProperty?.propertyName}
+          room={currentRoom?.roomNumber}
+          dateOfBirth={serviceUser.dateOfBirth}
+          nationality={serviceUser.nationality}
+          interpreterRequired={serviceUser.interpreterRequired}
+          onboarding={onboarding ? { draft: isDraft, percent: obProgress.percent } : undefined}
+          onOpenChecklist={() => setChecklistOpen(true)}
+          onEdit={canCRUD ? () => onEditSU(serviceUser) : undefined}
+          onMove={canCRUD ? () => setIsMoveModalOpen(true) : undefined}
+          onExport={canExport ? () => setExporting(true) : undefined}
+          exportDisabled={loading}
+          onUpload={() => setIsDocModalOpen(true)}
+          onDischarge={canCRUD && serviceUser.status === 'Active' ? handleDischarge : undefined}
+          onDelete={canCRUD ? handleDeleteSU : undefined}
+        />
 
         {/* Archive workflow and family grouping */}
         <div className="px-4 py-3 border-b border-[#e5e5e5] space-y-2">
@@ -664,18 +571,6 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
 
         {/* Tab Content Body */}
         <div className="p-6">
-          {canExport && activeTab !== 'overview' && (
-            <div className="flex justify-end mb-3">
-              <button
-                type="button"
-                onClick={() => setExporting({ ids: tabExportIds })}
-                disabled={loading}
-                className="px-2.5 py-1 border border-[#d1d1d1] rounded-xs text-[11px] font-semibold text-[#0f766e] hover:bg-[#f0fdfa] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" /> Export this section
-              </button>
-            </div>
-          )}
           {activeTab === 'overview' && (
             <SUOverviewTab
               serviceUser={serviceUser}
@@ -937,9 +832,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
         />
       )}
 
-      {exporting && (
-        <SUExportModal serviceUser={serviceUser} loaded={exportSections()} initialSectionIds={exporting.ids} onClose={() => setExporting(null)} />
-      )}
+      {exporting && <SUExportModal serviceUser={serviceUser} loaded={exportSections()} onClose={() => setExporting(false)} />}
 
       {viewing && (
         <RecordDetailModal
