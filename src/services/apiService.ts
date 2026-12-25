@@ -125,7 +125,7 @@ export interface AuditTrailPayload {
   user?: string;
   userId?: string;
   role?: string;
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'ARCHIVE' | 'RESTORE' | 'SETTINGS_UPDATE' | 'ROLE_CHANGE' | 'LOGIN' | 'LOGOUT';
+  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'ARCHIVE' | 'RESTORE' | 'SETTINGS_UPDATE' | 'ROLE_CHANGE' | 'LOGIN' | 'LOGOUT' | 'EXPORT';
   details: string;
   site?: string;
   entityType?: string;

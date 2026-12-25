@@ -21,6 +21,8 @@ export interface PdfTableExportOptions {
   themeColor?: [number, number, number];
   columnStyles?: Record<number, { cellWidth?: number | 'auto' | 'wrap'; halign?: 'left' | 'center' | 'right' }>;
   isCompact?: boolean;
+  /** Always lay each record out as a wrapping form card, so long text is never cut off. */
+  asCards?: boolean;
 }
 
 export interface DashboardReportData {
@@ -276,10 +278,40 @@ class PdfDoc {
 const MAX_TABLE_COLUMNS = 9;
 
 export function exportTableToPdf(options: PdfTableExportOptions): void {
+  const doc = new PdfDoc(options.orientation || 'landscape');
+  const footer = renderTable(doc, options);
+  stampFooters(doc, footer);
+  doc.download(options.filename);
+}
+
+/** Several tables in one file, each starting on its own page with its own heading. */
+export function exportSectionsToPdf(sections: PdfTableExportOptions[], filename: string): void {
+  if (!sections.length) return;
+  const doc = new PdfDoc('landscape');
+  let footer: PageFooter = () => {};
+  sections.forEach((section, index) => {
+    if (index > 0) doc.addPage();
+    footer = renderTable(doc, { ...section, orientation: 'landscape' });
+  });
+  stampFooters(doc, footer);
+  doc.download(filename);
+}
+
+type PageFooter = (pageNum: number, totalPages: number) => void;
+
+function stampFooters(doc: PdfDoc, footer: PageFooter): void {
+  const total = doc.pageCount;
+  for (let p = 0; p < total; p++) {
+    doc.setPage(p);
+    footer(p + 1, total);
+  }
+}
+
+/** Draws one table onto the document from its current page and returns that document's page footer. */
+function renderTable(doc: PdfDoc, options: PdfTableExportOptions): PageFooter {
   const {
     title,
     subtitle,
-    filename,
     headers,
     rows,
     metadata = [],
@@ -288,7 +320,6 @@ export function exportTableToPdf(options: PdfTableExportOptions): void {
     isCompact = false
   } = options;
 
-  const doc = new PdfDoc(orientation);
   const pageWidth = doc.width;
   const pageHeight = doc.height;
   const numCols = Math.max(1, headers.length);
@@ -383,7 +414,7 @@ export function exportTableToPdf(options: PdfTableExportOptions): void {
   // Wide exports (full form data) cannot fit as table columns without being cut
   // off, so each record is laid out as a form card that wraps over as many pages
   // as it needs.
-  if (numCols > MAX_TABLE_COLUMNS) {
+  if (numCols > MAX_TABLE_COLUMNS || options.asCards) {
     const gridCols = orientation === 'landscape' ? 3 : 2;
     const gap = 10;
     const fieldW = (printableWidth - gap * (gridCols - 1)) / gridCols;
@@ -473,13 +504,7 @@ export function exportTableToPdf(options: PdfTableExportOptions): void {
       y += 10;
     });
 
-    const pages = doc.pageCount;
-    for (let p = 0; p < pages; p++) {
-      doc.setPage(p);
-      drawPageFooter(p + 1, pages);
-    }
-    doc.download(filename);
-    return;
+    return drawPageFooter;
   }
 
   // Dynamically adapt typography and dimensions based on column count
@@ -605,14 +630,7 @@ export function exportTableToPdf(options: PdfTableExportOptions): void {
     currentY += rowHeight;
   });
 
-  // Stamp footers on all generated pages
-  const totalPages = doc.pageCount;
-  for (let p = 0; p < totalPages; p++) {
-    doc.setPage(p);
-    drawPageFooter(p + 1, totalPages);
-  }
-
-  doc.download(filename);
+  return drawPageFooter;
 }
 
 export function exportDashboardSummaryPdf(data: DashboardReportData): void {

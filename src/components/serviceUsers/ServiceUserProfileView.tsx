@@ -4,13 +4,16 @@ import { pickActivePlacement } from '../../utils/placementSelection';
 import { repositoryDocsForServiceUser } from '../../utils/repositoryDocuments';
 import { getServiceUserRecords } from '../../utils/serviceUserRecords';
 import { SUPeepTab } from './SUPeepTab';
+import { SUExportModal } from './SUExportModal';
+import { maskNhsNumber } from '../../utils/nhsNumber';
+import type { ExportSection } from '../../utils/suExport';
 import { SUAttendanceTab } from './SUAttendanceTab';
 import { SUHealthcareCard } from './SUHealthcareCard';
 import { RecordDetailModal } from '../common/RecordDetailModal';
 import { IconEye as EyeIcon, IconClipboardCheck as ClipboardCheck } from '@tabler/icons-react';
 import { SUIncidentsTab, SUReferralsTab, SUGpTab, SUTransportTab, SUOtherWelfareTable } from './SURecordTabs';
 import { BulkActionToolbar } from '../common/BulkActionToolbar';
-import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight, IconBuilding as Building2, IconDoorEnter as DoorOpen, IconEdit as Edit3, IconArrowsLeftRight as ArrowRightLeft, IconFileText as FileText, IconUserMinus as UserMinus, IconTrash as Trash2 } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft, IconChevronRight as ChevronRight, IconBuilding as Building2, IconDoorEnter as DoorOpen, IconEdit as Edit3, IconArrowsLeftRight as ArrowRightLeft, IconFileText as FileText, IconUserMinus as UserMinus, IconTrash as Trash2, IconDownload as Download } from '@tabler/icons-react';
 import { suPropertyService } from '../../services/suPropertyService';
 import { suPropertyDetailsService } from '../../services/suPropertyDetailsService';
 import { useApp } from '../../context/AppContext';
@@ -84,7 +87,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   onRefreshData
 }) => {
   const {
-    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
+    sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, canPageAction, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords,
     updateNewArrivalRecord, users: appUsers, currentUserName, currentUserRole
@@ -441,6 +444,71 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
   const activeRegisterGroup = SU_REGISTER_GROUPS.find(g => `reg:${g.id}` === activeTab);
 
   const pg1 = usePagedRows(suWelfare);
+
+  // Export: null = closed; ids left out = every section ticked
+  const [exporting, setExporting] = useState<{ ids?: string[] } | null>(null);
+  const canExport = canPageAction('suUsers', 'export');
+  /** Which export sections each tab shows. Register tabs and the rest match by id. */
+  const EXPORT_IDS: Record<string, string[]> = {
+    overview: ['profile'], personal: ['profile', 'details'], accommodation: ['accommodation'],
+    household: ['household', 'family'], welfare: ['welfare', 'welfareRfa', 'welfareMh'],
+    incidents: ['incidents', 'challenging'], gp: ['gpRegistration', 'gp'], transport: ['transport', 'oyster']
+  };
+  const tabExportIds = activeRegisterGroup ? ['registers'] : EXPORT_IDS[activeTab] || [activeTab];
+
+  const exportSections = (): ExportSection[] => {
+    const pairs = (items: [string, unknown][]) => items.map(([label, value]) => ({ label, value: String(value ?? '').trim() || '—' }));
+    const rows = (id: string, title: string, dateKey: string, records: any[]): ExportSection => ({ id, title, kind: 'records', dateKey, records });
+    const ids = (list: { id: string }[]) => new Set(list.map(r => r.id));
+    const c: any = shownContact || {};
+    const incidentIds = ids(suRecords.incidents);
+    const otherIds = ids(suRecords.otherWelfare);
+    const details = suDetailSections({
+      arrival: arrivalRecord, register: suRegisterRows, onboarding, gp: gpRow,
+      needs: parseSUNeeds(supportRecords), showNhs: canViewNhsNumber(currentUserRole)
+    });
+    // Health and needs share one section; the arrival, register and checklist keep their own
+    const detailItems = (list: typeof details) => list.flatMap(d => d.items.map(i => ({
+      label: list.length > 1 ? `${d.title}: ${i.label}` : i.label,
+      value: [i.value, ...(i.files || []).map((x: any) => x.name)].filter(Boolean).join(', ')
+    })));
+    return [
+      { id: 'profile', title: 'Personal & Contact', kind: 'fields', items: pairs([
+        ['SU reference', serviceUser.suReference], ['Port reference', serviceUser.externalReference], ['Case reference', serviceUser.caseReference],
+        ['First name', serviceUser.firstName], ['Middle name', serviceUser.middleName], ['Last name', serviceUser.lastName], ['Preferred name', serviceUser.preferredName],
+        ['Status', serviceUser.status], ['Date of birth', serviceUser.dateOfBirth], ['Gender', serviceUser.gender], ['Nationality', serviceUser.nationality],
+        ['Preferred language', serviceUser.preferredLanguage], ['Interpreter required', serviceUser.interpreterRequired ? 'Yes' : 'No'],
+        ['Referral date', serviceUser.referralDate], ['Arrival date', serviceUser.arrivalDate], ['Vulnerable', serviceUser.vulnerable],
+        ['Disability category', serviceUser.disabilityCategory], ['Disability type', serviceUser.disabilityType],
+        ['Evacuation plan', serviceUser.personalEvacuationPlan], ['GP registration', serviceUser.gpRegistration],
+        ['Property', currentProperty?.propertyName], ['Room', currentRoom?.roomNumber], ['Site', currentSite?.name],
+        ['Mobile', c.mobile], ['Alternative phone', c.alternativePhone], ['Email', c.email], ['Preferred contact method', c.preferredContactMethod],
+        ['Emergency contact name', c.emergencyContactName], ['Emergency contact relationship', c.emergencyContactRelationship],
+        ['Emergency contact phone', c.emergencyContactPhone], ['Emergency contact email', c.emergencyContactEmail]
+      ]) },
+      { id: 'details', title: 'Health, Arrival & Register', kind: 'fields', items: detailItems(details.filter(d => d.title !== 'Onboarding checklist')) },
+      ...(onboarding ? [{ id: 'onboarding', title: 'Onboarding Checklist', kind: 'fields' as const, items: detailItems(details.filter(d => d.title === 'Onboarding checklist')) }] : []),
+      rows('accommodation', 'Accommodation', 'startDate', placementHistory),
+      rows('household', 'Household', '', household),
+      rows('support', 'Support', 'startDate', supportRecords),
+      rows('documents', 'Documents', 'createdAt', [...documents, ...repositoryDocsForServiceUser(repositoryDocuments, serviceUser)]),
+      rows('welfare', 'Welfare Checks', 'checkDatetime', suWelfare),
+      rows('welfareRfa', 'RFA Welfare Checks', 'date', (rfaWelfareRecords || []).filter(r => otherIds.has(r.id))),
+      rows('welfareMh', 'MH Complaint Welfare Checks', 'date', (mhComplaintWelfareRecords || []).filter(r => otherIds.has(r.id))),
+      rows('incidents', 'Incident Reports', 'date', (irRecords || []).filter(r => incidentIds.has(r.id))),
+      rows('challenging', 'Challenging Behaviour', 'dateOfIncident', (challengingSUs || []).filter(r => incidentIds.has(r.id))),
+      rows('referrals', 'SG Referrals', 'dateReferred', suRecords.referrals),
+      ...(gpRow ? [{ id: 'gpRegistration', title: 'GP Registration', kind: 'fields' as const, items: pairs([
+        ['GP practice', gpRow.gpPractice], ['Pharmacy', gpRow.pharmacy],
+        ['NHS number', canViewNhsNumber(currentUserRole) ? gpRow.nhsNumber : maskNhsNumber(gpRow.nhsNumber)]
+      ]) }] : []),
+      rows('gp', 'GP Appointments', 'appointmentDate', suRecords.gp),
+      rows('transport', 'Public Transport', 'appointmentDate', suRecords.transport),
+      rows('foodSurveys', 'Food Surveys', 'createdAt', suFood),
+      rows('roomChecks', 'Room Checks', 'inspectionDate', suRooms),
+      rows('activity', 'Activity', 'date', activityItems)
+    ];
+  };
   return (
     <div className="space-y-3.5 animate-in fade-in duration-150">
       {/* Breadcrumb Navigation Bar */}
@@ -545,6 +613,17 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
                 <span>Move Room</span>
               </button>
             )}
+            {canExport && (
+              <button
+                type="button"
+                onClick={() => setExporting({})}
+                disabled={loading}
+                className="px-3 py-1.5 bg-white hover:bg-[#edebe9] disabled:opacity-50 text-neutral-700 border border-[#d1d1d1] rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-teal-700" />
+                <span>Export Records</span>
+              </button>
+            )}
             <button
               onClick={() => setIsDocModalOpen(true)}
               className="px-3 py-1.5 bg-white hover:bg-[#edebe9] text-neutral-700 border border-[#d1d1d1] rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -585,6 +664,18 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
 
         {/* Tab Content Body */}
         <div className="p-6">
+          {canExport && activeTab !== 'overview' && (
+            <div className="flex justify-end mb-3">
+              <button
+                type="button"
+                onClick={() => setExporting({ ids: tabExportIds })}
+                disabled={loading}
+                className="px-2.5 py-1 border border-[#d1d1d1] rounded-xs text-[11px] font-semibold text-[#0f766e] hover:bg-[#f0fdfa] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Export this section
+              </button>
+            </div>
+          )}
           {activeTab === 'overview' && (
             <SUOverviewTab
               serviceUser={serviceUser}
@@ -844,6 +935,10 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
             onRefreshData();
           }}
         />
+      )}
+
+      {exporting && (
+        <SUExportModal serviceUser={serviceUser} loaded={exportSections()} initialSectionIds={exporting.ids} onClose={() => setExporting(null)} />
       )}
 
       {viewing && (
