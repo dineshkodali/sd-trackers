@@ -173,6 +173,27 @@ export function clearDirectSupabaseFallback(): void {
   }
 }
 
+let staticHost: boolean | undefined;
+
+/**
+ * Static hosting on its own domain has no /api: it answers with a web page instead of JSON.
+ * Asked once. A server that is down (5xx) is not treated as static.
+ */
+function isStaticHost(): boolean {
+  if (staticHost !== undefined) return staticHost;
+  if (getApiBaseUrl()) return (staticHost = false);
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/health', false);
+    xhr.send();
+    const type = xhr.getResponseHeader('content-type') || '';
+    staticHost = xhr.status > 0 && xhr.status < 500 && /html|xml/i.test(type);
+  } catch {
+    staticHost = false;
+  }
+  return staticHost;
+}
+
 export function shouldPreferDirectSupabase(): boolean {
   if (typeof window !== 'undefined') {
     // Only prefer direct mode if explicitly configured by the user/admin
@@ -187,7 +208,7 @@ export function shouldPreferDirectSupabase(): boolean {
     }
     // Only purely static client hosts without an Express server proxy
     const host = window.location.hostname;
-    if (host.includes('amplifyapp.com')) {
+    if (host.includes('amplifyapp.com') || isStaticHost()) {
       return true;
     }
   }
