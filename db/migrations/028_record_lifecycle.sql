@@ -284,7 +284,7 @@ BEGIN
 
     -- Block or unblock sign-in.
     BEGIN
-      UPDATE auth.users SET banned_until = CASE WHEN new_state = 'Active' THEN NULL ELSE 'infinity'::TIMESTAMPTZ END WHERE id::TEXT = p_id;
+      UPDATE auth.users SET banned_until = CASE WHEN new_state = 'Active' THEN NULL ELSE '2999-01-01'::TIMESTAMPTZ END WHERE id::TEXT = p_id;
     EXCEPTION WHEN insufficient_privilege THEN
       RAISE WARNING 'Could not update auth.users.banned_until for %; sign-in is still blocked by the profile status.', p_id;
     END;

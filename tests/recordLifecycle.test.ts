@@ -98,6 +98,8 @@ test('migration 028: lifecycle is database-enforced, restore is Super Admin only
   assert.match(sql, /INSERT INTO public\.record_lifecycle_events/);
   assert.match(sql, /INSERT INTO public\.audit_trails/);
   assert.match(sql, /banned_until/);
+  // Supabase Auth cannot read an infinite timestamp: listing users then fails with "Database error finding users".
+  assert.ok(!/banned_until = [^;]*'infinity'/i.test(sql), 'the sign-in block uses a real far-future date');
   assert.ok(!/DROP TABLE/i.test(sql.split('-- ROLLBACK')[0]), 'no destructive statements outside the rollback notes');
   assert.ok(!/GRANT[^;]*lifecycle_apply\(TEXT, TEXT, TEXT, UUID, TEXT\)[^;]*TO[^;]*authenticated/i.test(sql), 'the actor-supplied function is not callable by browsers');
 });
