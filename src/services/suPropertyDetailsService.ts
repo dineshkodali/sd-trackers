@@ -1,3 +1,4 @@
+import { mergeContacts } from '../utils/suContactSync';
 import { apiService, WriteResult } from './apiService';
 import {
   ServiceUserContact,
@@ -17,17 +18,32 @@ export const suPropertyDetailsService = {
   // ---------------------------------------------------------------------------
   // SU Contacts, Household, Support, Documents
   // ---------------------------------------------------------------------------
-  async getSUContacts(suId: string): Promise<ServiceUserContact[]> {
+  /** The stored rows, one or more. Used where every row must be seen (saving). */
+  async getSUContactRows(suId: string): Promise<ServiceUserContact[]> {
     const res = await apiService.fetchEntityRecords<ServiceUserContact>('suContacts', { eq: { su_id: suId } });
     return res.success && res.data ? res.data : [];
   },
 
+  /** The Service User's contact details as one record (at most one item). */
+  async getSUContacts(suId: string): Promise<ServiceUserContact[]> {
+    const merged = mergeContacts(await this.getSUContactRows(suId));
+    return merged ? [merged] : [];
+  },
+
   async saveSUContact(contact: ServiceUserContact): Promise<WriteResult<ServiceUserContact>> {
-    return await apiService.saveEntityRecord<ServiceUserContact>('suContacts', contact, {
-      action: 'UPDATE',
-      module: 'Service Users',
-      details: `Updated contact details for SU ${contact.suId}`
-    });
+    // Every row the person already has gets the same details, so an older one cannot bring back a cleared value
+    const rows = await this.getSUContactRows(contact.suId);
+    const targets = rows.length ? rows.map(r => ({ ...contact, id: r.id, createdAt: r.createdAt })) : [contact];
+    let result!: WriteResult<ServiceUserContact>;
+    for (const target of targets) {
+      result = await apiService.saveEntityRecord<ServiceUserContact>('suContacts', { ...target, updatedAt: new Date().toISOString() }, {
+        action: 'UPDATE',
+        module: 'Service Users',
+        details: `Updated contact details for SU ${contact.suId}`
+      });
+      if (!result.success) return result;
+    }
+    return result;
   },
 
   async getSUHousehold(suId: string): Promise<ServiceUserHouseholdMember[]> {

@@ -182,7 +182,7 @@ export const suPropertyService = {
     // Optional contact creation
     if (contact && (contact.mobile || contact.email || contact.emergencyContactName)) {
       await apiService.saveEntityRecord<ServiceUserContact>('suContacts', {
-        id: crypto.randomUUID(),
+        id: `ct-${suId}`,
         suId,
         mobile: contact.mobile?.trim() || '',
         alternativePhone: contact.alternativePhone?.trim() || '',

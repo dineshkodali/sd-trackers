@@ -588,11 +588,12 @@ export async function saveSUAdditionalDetails({
 }) {
   // Save contact
   if (contactData) {
-    await suPropertyDetailsService.saveSUContact({
+    const saved = await suPropertyDetailsService.saveSUContact({
       id: `ct-${suId}`,
       suId,
       ...contactData
     });
+    if (saved && !saved.success) alert(`The contact details could not be saved: ${saved.error || 'unknown error'}`);
   }
 
   // Support: each part is its own row for THIS Service User (updated in place, never re-added or shared)

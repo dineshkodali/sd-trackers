@@ -13,7 +13,7 @@ import { exportTableToCsv } from '../../utils/csvExport';
 import { exportTableToPdf } from '../../utils/pdfExport';
 import { evaluateRegisterAllocation, isArrivalAllocated } from '../../utils/roomAllocation';
 import { roomChoices } from '../../utils/interconnectingRooms';
-import { syncArrivalToServiceUser } from '../../utils/arrivalServiceUserSync';
+import { syncArrivalToServiceUser, syncArrivalContactEdit } from '../../utils/arrivalServiceUserSync';
 import { applyArrivalProfileDetails } from '../../services/arrivalProfileService';
 import { hasAnyDetail, type ArrivalProfileDetails } from '../../utils/arrivalProfileSync';
 import { sanitizeArrival, arrivalFormErrors, arrivalCreateErrors } from '../../utils/arrivalFormRules';
@@ -382,6 +382,7 @@ export const NewArrivalsSection: React.FC<NewArrivalsSectionProps> = ({
       return;
     }
     updateNewArrivalRecord(editingRecord.id, { ...editingRecord, ...data });
+    syncArrivalContactEdit(editingRecord, { ...editingRecord, ...data }).then(warning => { if (warning) alert(warning); }).catch(() => undefined);
     setEditingRecord(null);
   };
 

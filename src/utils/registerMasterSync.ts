@@ -1,3 +1,4 @@
+import { mergeContacts } from './suContactSync';
 import { suPropertyService } from '../services/suPropertyService';
 import { isOutOfUse, isPlaceholderRoom } from './roomManagementLogic';
 import { roomKey } from './roomAllocation';
@@ -114,7 +115,7 @@ export async function buildRegisterSyncPlan(
       }
     } else {
       const checkIn = (p.startDate || su.arrivalDate || new Date().toISOString()).slice(0, 10);
-      const contact = (contactsRes.data || []).find((c: any) => c.suId === su.id);
+      const contact = mergeContacts((contactsRes.data || []).filter((c: any) => c.suId === su.id));
       const arrival = arrivals.find(a => norm(ref) && norm(a.portReference) === norm(ref));
       records.push({
         id: registerEntryId(ref, name, checkIn),

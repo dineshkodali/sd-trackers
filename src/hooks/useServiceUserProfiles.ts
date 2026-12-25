@@ -4,6 +4,7 @@ import { suPropertyService } from '../services/suPropertyService';
 import { apiService } from '../services/apiService';
 import type { ServiceUserContact } from '../types/masterData';
 import { createSiteResolver } from '../utils/operationsRules';
+import { mergeContactsBySu } from '../utils/suContactSync';
 import type { SelectScope, SuMasterData } from '../utils/serviceUserProfile';
 
 /**
@@ -27,7 +28,7 @@ async function fetchMaster(): Promise<Omit<SuMasterData, 'sites'>> {
     properties: props.success ? props.data || [] : [],
     rooms: rooms.success ? rooms.data || [] : [],
     // Contact details are optional: a failure leaves phone / email blank, it does not block picking a person.
-    contacts: contacts.success ? ((contacts as any).data || []) : []
+    contacts: contacts.success ? mergeContactsBySu((contacts as any).data || []) : []
   };
 }
 

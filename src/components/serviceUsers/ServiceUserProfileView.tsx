@@ -42,6 +42,11 @@ import { SuProfileTabBar } from './SuProfileTabBar';
 import { SuRegisterRecords } from './SuRegisterRecords';
 import { SU_PROFILE_GROUPS } from '../../config/siteRegisters';
 import { ensureSuContact } from '../../utils/arrivalServiceUserSync';
+import { fillContactBlanks } from '../../utils/suContactSync';
+import { suDetailSections } from '../../utils/suDetails';
+import { canViewNhsNumber } from '../../utils/suTrackerAccess';
+import { parseSUNeeds } from './ServiceUserSupportDocsSections';
+import { SUAllDetails } from './SUAllDetails';
 import { peepFromDisability } from '../../utils/arrivalOnboarding';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
@@ -80,7 +85,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     sites, welfareChecks, foodSurveys, roomChecks, canManageSuUsers, requestConfirmation, canAccessPage, dailyRegisterRecords, navigateToRecord,
     irRecords, challengingSUs, referrals, rfaWelfareRecords, mhComplaintWelfareRecords,
     gpAppointmentRecords, publicTransportRecords, documents: repositoryDocuments, newArrivalsRecords,
-    updateNewArrivalRecord, users: appUsers, currentUserName
+    updateNewArrivalRecord, users: appUsers, currentUserName, currentUserRole
   } = useApp();
   // An archived record is read-only for routine edits; it changes only through an approved restore request
   const isArchived = serviceUser.status === 'Archived' || serviceUser.archiveStatus === 'Archived';
@@ -124,7 +129,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
 
       const plcs = plcsRes.success && plcsRes.data ? plcsRes.data : [];
       setPlacementHistory(plcs);
-      if (cts && cts.length > 0) setContact(cts[0]);
+      setContact(cts?.[0] || null);
       if (Array.isArray(hhRes)) setHousehold(hhRes);
       if (Array.isArray(spRes)) setSupportRecords(spRes);
       if (Array.isArray(docRes)) setDocuments(docRes);
@@ -358,6 +363,24 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onbLoaded, serviceUser.id]);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [gpRow, setGpRow] = useState<any | null>(null);
+  useEffect(() => {
+    let live = true;
+    setGpRow(null);
+    suTrackerService.getGpRegistrationForSu(serviceUser.id).then(res => { if (live) setGpRow((res as any).data || null); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [serviceUser.id]);
+  // This person's register rows (by Port Ref), newest first
+  const suRegisterRows = (() => {
+    const ref = (serviceUser.externalReference || serviceUser.suReference || '').trim().toLowerCase();
+    return ref ? (dailyRegisterRecords || []).filter(r => (r.portRef || '').trim().toLowerCase() === ref).sort((a, b) => String(b.checkInDate || '').localeCompare(String(a.checkInDate || ''))) : [];
+  })();
+  // Phone / email typed on the checklist, arrival or register are shown when the profile's own are blank
+  const shownContact = fillContactBlanks(serviceUser.id, contact?.suId === serviceUser.id ? contact : null, [
+    { mobile: onboarding?.values?.contactNumber, email: onboarding?.values?.email },
+    { mobile: arrivalRecord?.contactNumber, email: arrivalRecord?.email },
+    ...suRegisterRows.map(r => ({ mobile: r.contactNo, email: r.email }))
+  ]);
   const [gpPractices, setGpPractices] = useState<string[]>([]);
   const autoOpened = React.useRef(false);
   // A freshly registered arrival opens straight onto its checklist (once).
@@ -574,7 +597,13 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
           )}
 
           {activeTab === 'personal' && (
-            <SUPersonalTab serviceUser={serviceUser} contact={contact} />
+            <div className="space-y-4">
+              <SUPersonalTab serviceUser={serviceUser} contact={shownContact} />
+              <SUAllDetails sections={suDetailSections({
+                arrival: arrivalRecord, register: suRegisterRows, onboarding, gp: gpRow,
+                needs: parseSUNeeds(supportRecords), showNhs: canViewNhsNumber(currentUserRole)
+              })} />
+            </div>
           )}
 
           {activeTab === 'accommodation' && (
