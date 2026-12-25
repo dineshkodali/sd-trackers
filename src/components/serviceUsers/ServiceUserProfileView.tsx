@@ -47,6 +47,8 @@ import { suDetailSections } from '../../utils/suDetails';
 import { canViewNhsNumber } from '../../utils/suTrackerAccess';
 import { parseSUNeeds } from './ServiceUserSupportDocsSections';
 import { SUAllDetails } from './SUAllDetails';
+import { SUFoodIntakeTab } from './SUFoodIntakeTab';
+import { canEditSuTrackers } from '../../utils/suTrackerAccess';
 import { peepFromDisability } from '../../utils/arrivalOnboarding';
 import { OnboardingRing } from '../onboarding/OnboardingRing';
 import { suTrackerService } from '../../services/suTrackerService';
@@ -427,6 +429,7 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
     { id: 'transport', label: `Public Transport (${suRecords.transport.length})` },
     { id: 'peep', label: 'PEEP' },
     ...(canAccessPage('suAttendance') ? [{ id: 'attendance', label: 'Attendance' }] : []),
+    ...(canAccessPage('food') && canEditSuTrackers(currentUserRole) ? [{ id: 'foodIntake', label: 'Food Intake' }] : []),
     // Shown only when the date of birth says the person is under 18
     ...(isChildByDob(serviceUser.dateOfBirth) ? [{ id: 'education', label: 'Education' }] : []),
     { id: 'foodSurveys', label: `Food Surveys (${suFood.length})` },
@@ -689,6 +692,8 @@ export const ServiceUserProfileView: React.FC<ServiceUserProfileViewProps> = ({
               <SUGpTab rows={suRecords.gp} />
             </div>
           )}
+          {activeTab === 'foodIntake' && canAccessPage('food') && canEditSuTrackers(currentUserRole) && <SUFoodIntakeTab suId={serviceUser.id} canEdit={!isArchived} />}
+
           {activeTab === 'attendance' && canAccessPage('suAttendance') && <SUAttendanceTab suId={serviceUser.id} reference={serviceUser.externalReference || serviceUser.suReference} />}
           {activeTab === 'peep' && <SUPeepTab suId={serviceUser.id} searchText={serviceUser.externalReference || serviceUser.suReference} />}
           {activeTab === 'transport' && (

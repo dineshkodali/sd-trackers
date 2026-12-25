@@ -16,6 +16,7 @@ export const SU_TAB_PRIORITY: string[] = [
   'household',
   'documents',
   'attendance',
+  'foodIntake',
   'education',
   'roomChecks',
   'foodSurveys',

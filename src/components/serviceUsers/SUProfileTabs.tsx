@@ -1,3 +1,5 @@
+import { IconUser as User, IconHash as Hash, IconHeartbeat as HeartPulse, IconPhone as Phone, IconLifebuoy as LifeBuoy } from '@tabler/icons-react';
+import { DetailCard, Field, FieldGrid, Chip } from './SUDetailCard';
 import React, { useState } from 'react';
 import { usePagedRows } from '../common/Pagination';
 import { IconArrowsLeftRight as ArrowRightLeft, IconPlus as Plus, IconFileText as FileText, IconTrash as Trash2, IconEye as Eye, IconLink as Link2, IconEdit as Edit3 } from '@tabler/icons-react';
@@ -118,151 +120,71 @@ export interface SUPersonalTabProps {
   contact?: ServiceUserContact | null;
 }
 
-export const SUPersonalTab: React.FC<SUPersonalTabProps> = ({ serviceUser, contact }) => (
-  <div className="space-y-4">
-    <div className="bg-white p-4 rounded-xs border border-neutral-200 space-y-4">
-      <h3 className="font-bold text-xs text-neutral-800 border-b pb-2">Personal &amp; Demographic Information</h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Full Name</span>
-          <strong className="text-neutral-800">{serviceUser.firstName} {serviceUser.middleName} {serviceUser.lastName}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Preferred Name</span>
-          <strong className="text-neutral-800">{serviceUser.preferredName || 'None'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Date of Birth</span>
-          <strong className="text-neutral-800">{serviceUser.dateOfBirth || 'Not specified'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Gender</span>
-          <strong className="text-neutral-800">{serviceUser.gender || 'Not specified'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Nationality</span>
-          <strong className="text-neutral-800">{serviceUser.nationality || 'Not specified'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Preferred Language</span>
-          <strong className="text-neutral-800">{serviceUser.preferredLanguage || 'English'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Interpreter Required</span>
-          <strong className={serviceUser.interpreterRequired ? 'text-amber-700' : 'text-neutral-800'}>
-            {serviceUser.interpreterRequired ? 'Yes (Required)' : 'No'}
-          </strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Account Status</span>
-          <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
-            serviceUser.status === 'Active' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-neutral-100 text-neutral-700'
-          }`}>
-            {serviceUser.status}
-          </span>
-        </div>
+export const SUPersonalTab: React.FC<SUPersonalTabProps> = ({ serviceUser, contact }) => {
+  const needsPeep = needsIndividualEvacuationPlan(serviceUser.personalEvacuationPlan);
+  const tel = (v?: string) => v ? <a href={`tel:${v.replace(/\s+/g, '')}`} className="text-[#0f766e] hover:underline">{v}</a> : undefined;
+  const mail = (v?: string) => v ? <a href={`mailto:${v}`} className="text-[#0f766e] hover:underline break-all">{v}</a> : undefined;
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
+      <div className="xl:col-span-2 space-y-3">
+        <DetailCard title="Personal details" icon={<User className="w-3.5 h-3.5" />}>
+          <FieldGrid>
+            <Field label="Full name" value={[serviceUser.firstName, serviceUser.middleName, serviceUser.lastName].filter(Boolean).join(' ')} />
+            <Field label="Preferred name" value={serviceUser.preferredName} empty="None" />
+            <Field label="Date of birth" value={serviceUser.dateOfBirth} />
+            <Field label="Gender" value={serviceUser.gender} />
+            <Field label="Nationality" value={serviceUser.nationality} />
+            <Field label="Preferred language" value={serviceUser.preferredLanguage || 'English'} />
+            <Field label="Interpreter" value={serviceUser.interpreterRequired ? <Chip tone="warn">Required</Chip> : 'Not required'} />
+            <Field label="Account status" value={<Chip tone={serviceUser.status === 'Active' ? 'good' : 'neutral'}>{serviceUser.status}</Chip>} />
+          </FieldGrid>
+        </DetailCard>
+
+        <DetailCard title="References" icon={<Hash className="w-3.5 h-3.5" />}>
+          <FieldGrid wide>
+            <Field label="SU master ref" value={serviceUser.suReference} mono />
+            <Field label="Home Office / Port ref" value={serviceUser.externalReference} mono />
+            <Field label="Case reference" value={serviceUser.caseReference} mono />
+            <Field label="Arrival date" value={serviceUser.arrivalDate || serviceUser.referralDate} />
+          </FieldGrid>
+        </DetailCard>
+
+        <DetailCard title="Needs, safeguarding & health" icon={<HeartPulse className="w-3.5 h-3.5" />}>
+          <FieldGrid>
+            <Field label="Vulnerable" value={<Chip tone={serviceUser.vulnerable === 'Yes' ? 'warn' : 'neutral'}>{serviceUser.vulnerable === 'Yes' ? 'Yes' : 'No'}</Chip>} />
+            <Field label="Evacuation plan" value={<Chip tone={needsPeep ? 'bad' : 'neutral'}>{serviceUser.personalEvacuationPlan || 'GEEP – General Emergency Evacuation Plan'}</Chip>} />
+            <Field label="GP registration" value={serviceUser.gpRegistration} />
+            <Field label="Disability category" value={serviceUser.disabilityCategory} empty="None" />
+            <Field label="Disability type / notes" value={serviceUser.disabilityType} />
+          </FieldGrid>
+        </DetailCard>
       </div>
 
-      <h3 className="font-bold text-xs text-neutral-800 border-b pb-2 pt-2">Case &amp; Reference Identifiers</h3>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div>
-          <span className="text-neutral-400 block text-[10px]">SU Master Ref</span>
-          <strong className="text-teal-700 font-mono">{serviceUser.suReference}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Home Office / Port Ref</span>
-          <strong className="text-neutral-800 font-mono">{serviceUser.externalReference || '—'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Case Reference</span>
-          <strong className="text-neutral-800 font-mono">{serviceUser.caseReference || '—'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Referral / Arrival Date</span>
-          <strong className="text-neutral-800">{serviceUser.arrivalDate || serviceUser.referralDate || '—'}</strong>
-        </div>
-      </div>
+      <div className="space-y-3">
+        <DetailCard title="Contact" icon={<Phone className="w-3.5 h-3.5" />} aside={<Chip>{contact?.preferredContactMethod || 'Mobile'} preferred</Chip>}>
+          <dl className="space-y-3.5">
+            <Field label="Mobile phone" value={tel(contact?.mobile)} empty="Not provided" />
+            <Field label="Alternative phone" value={tel(contact?.alternativePhone)} />
+            <Field label="Email address" value={mail(contact?.email)} empty="Not provided" />
+          </dl>
+        </DetailCard>
 
-      <h3 className="font-bold text-xs text-neutral-800 border-b pb-2 pt-2">Needs, Safeguarding &amp; Health</h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Vulnerable</span>
-          <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold mt-0.5 ${
-            serviceUser.vulnerable === 'Yes' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-neutral-100 text-neutral-700'
-          }`}>
-            {serviceUser.vulnerable === 'Yes' ? 'Yes' : 'No'}
-          </span>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Personal Evacuation Plan</span>
-          <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold mt-0.5 ${
-            needsIndividualEvacuationPlan(serviceUser.personalEvacuationPlan) ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-neutral-100 text-neutral-700'
-          }`}>
-            {serviceUser.personalEvacuationPlan || 'GEEP – General Emergency Evacuation Plan'}
-          </span>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">GP Registration</span>
-          <strong className="text-neutral-800 block mt-0.5">{serviceUser.gpRegistration || '—'}</strong>
-        </div>
-        <div>
-          <span className="text-neutral-400 block text-[10px]">Disability Category</span>
-          <strong className="text-neutral-800 block mt-0.5">{serviceUser.disabilityCategory || 'None'}</strong>
-        </div>
-        <div className="col-span-2">
-          <span className="text-neutral-400 block text-[10px]">Disability Type / Notes</span>
-          <strong className="text-neutral-800 block mt-0.5">{serviceUser.disabilityType || '—'}</strong>
-        </div>
+        <DetailCard title="Emergency contact" icon={<LifeBuoy className="w-3.5 h-3.5" />}>
+          {!(contact?.emergencyContactName || contact?.emergencyContactPhone || contact?.emergencyContactEmail) ? (
+            <p className="text-xs text-[#a19f9d]">No emergency contact recorded.</p>
+          ) : (
+            <dl className="space-y-3.5">
+              <Field label="Name" value={contact?.emergencyContactName} />
+              <Field label="Relationship" value={contact?.emergencyContactRelationship} />
+              <Field label="Phone" value={tel(contact?.emergencyContactPhone)} />
+              <Field label="Email" value={mail(contact?.emergencyContactEmail)} />
+            </dl>
+          )}
+        </DetailCard>
       </div>
     </div>
-
-    {/* Primary & Emergency Contact Cards - 100% Parity with Edit Form */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div className="bg-white p-4 rounded-xs border border-neutral-200 space-y-3">
-        <h3 className="font-bold text-xs text-neutral-800 border-b pb-2 flex items-center justify-between">
-          <span>Primary Contact Details</span>
-          <span className="text-[10px] text-teal-700 font-medium font-mono">{contact?.preferredContactMethod || 'Mobile'} Preferred</span>
-        </h3>
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Mobile Phone</span>
-            <strong className="text-neutral-800">{contact?.mobile || 'Not provided'}</strong>
-          </div>
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Alternative Phone</span>
-            <strong className="text-neutral-800">{contact?.alternativePhone || '—'}</strong>
-          </div>
-          <div className="col-span-2">
-            <span className="text-neutral-400 block text-[10px]">Email Address</span>
-            <strong className="text-neutral-800">{contact?.email || '—'}</strong>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white p-4 rounded-xs border border-neutral-200 space-y-3">
-        <h3 className="font-bold text-xs text-neutral-800 border-b pb-2">Emergency Contact Details</h3>
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Contact Name</span>
-            <strong className="text-neutral-800">{contact?.emergencyContactName || 'Not recorded'}</strong>
-          </div>
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Relationship</span>
-            <strong className="text-neutral-800">{contact?.emergencyContactRelationship || '—'}</strong>
-          </div>
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Emergency Phone</span>
-            <strong className="text-neutral-800">{contact?.emergencyContactPhone || '—'}</strong>
-          </div>
-          <div>
-            <span className="text-neutral-400 block text-[10px]">Emergency Email</span>
-            <strong className="text-neutral-800">{contact?.emergencyContactEmail || '—'}</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-);
+  );
+};
 
 export interface SUAccommodationTabProps {
   currentProperty: PropertyMaster | null;
