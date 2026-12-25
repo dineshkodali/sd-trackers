@@ -21,19 +21,116 @@ REVOKE ALL ON FUNCTION public.is_active_staff() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_active_staff() TO authenticated, service_role;
 
 DO $$
-DECLARE t RECORD;
+DECLARE
+  t TEXT;
+  -- The application's own tables: staff work in all of these. They get the rule even when
+  -- another rule already exists, because that rule may not let staff read.
+  app_tables TEXT[] := ARRAY[
+    'profiles',
+    'sites',
+    'user_groups',
+    'property_user_assignments',
+    'laundry_logs',
+    'hot_food_logs',
+    'audit_trails',
+    'referrals',
+    'vulnerable_residents',
+    'challenging_behavior',
+    'maintenance_records',
+    'spcd_records',
+    'escalations',
+    'documents',
+    'data_change_requests',
+    'password_audit_logs',
+    'email_notification_rules',
+    'email_notification_logs',
+    'public_transport_records',
+    'compliance_records',
+    'gp_appointments',
+    'rfa_welfare_checks',
+    'dispersal_records',
+    'booklet_collections',
+    'vcs_agencies',
+    'field_options',
+    'role_permissions',
+    'app_settings',
+    'table_schemas',
+    'audit_logs',
+    'food_records',
+    'laundry_records',
+    'properties',
+    'property_rooms',
+    'property_facilities',
+    'property_assets',
+    'property_compliance',
+    'property_documents',
+    'property_contacts',
+    'service_users',
+    'service_user_contacts',
+    'service_user_household',
+    'service_user_support',
+    'service_user_documents',
+    'placements',
+    'welfare_checks',
+    'food_surveys',
+    'food_meal_ratings',
+    'room_checks',
+    'room_check_items',
+    'ir_records',
+    'food_wastage_records',
+    'daily_register_rooms',
+    'daily_register_records',
+    'new_arrivals_records',
+    'eviction_records',
+    'room_beds',
+    'inventory_items',
+    'property_inventory_stock',
+    'room_inventory',
+    'inventory_movements',
+    'room_kit_templates',
+    'room_issues',
+    'room_activity_log',
+    'mh_complaint_welfare_checks',
+    'daily_laundry_logs',
+    'housekeeping_logs',
+    'housekeeping_room_logs',
+    'food_consumption_reports',
+    'food_box_requests',
+    'gp_registrations',
+    'peep_plans',
+    'peep_plan_history',
+    'su_attendance_records',
+    'absence_followups',
+    'su_hc2_details',
+    'oyster_cards',
+    'oyster_card_events',
+    'su_meal_records',
+    'su_meal_record_history',
+    'su_education_details',
+    'family_groups',
+    'family_members',
+    'su_archive_requests',
+    'transport_funding_requests',
+    'transport_funding_status_history',
+    'oyster_card_transactions',
+    'ho_report_templates',
+    'ho_report_records',
+    'ho_report_audit_logs',
+    'service_user_report_history'
+  ];
 BEGIN
   FOR t IN
     SELECT c.relname FROM pg_class c
     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
-      AND NOT EXISTS (
+      AND (c.relname = ANY (app_tables) OR NOT EXISTS (
         SELECT 1 FROM pg_policies p
         WHERE p.schemaname = 'public' AND p.tablename = c.relname
-          AND p.roles && ARRAY['authenticated', 'public']::name[])
+          AND p.roles && ARRAY['authenticated', 'public']::name[]))
   LOOP
+    EXECUTE format('DROP POLICY IF EXISTS staff_access ON public.%I', t);
     EXECUTE format(
       'CREATE POLICY staff_access ON public.%I FOR ALL TO authenticated USING ((SELECT public.is_active_staff())) WITH CHECK ((SELECT public.is_active_staff()))',
-      t.relname);
+      t);
   END LOOP;
 END $$;
 
@@ -44,6 +141,6 @@ CREATE POLICY own_profile ON public.profiles FOR SELECT TO authenticated USING (
 NOTIFY pgrst, 'reload schema';
 COMMIT;
 
-SELECT count(*) AS tables_opened_to_staff,
-       (SELECT count(*) FROM public.profiles WHERE coalesce(status, 'Active') = 'Active') AS active_staff
-FROM pg_policies WHERE schemaname = 'public' AND policyname = 'staff_access';
+-- Anything listed here can still hide rows from staff; empty is the good result
+SELECT tablename, policyname, cmd, qual FROM pg_policies
+WHERE schemaname = 'public' AND permissive = 'RESTRICTIVE';
